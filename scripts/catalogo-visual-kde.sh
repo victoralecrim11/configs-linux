@@ -153,6 +153,10 @@ register_one() {
       [[ "$EUID" -ne 0 ]] || { echo "Nao execute com sudo." >&2; return 1; }
       install_tela || { echo "Nao foi possivel instalar Tela-dark." >&2; return 1; }
     fi
+    if [[ "$name" == garuda-dr460nized && "$dry" == 0 ]]; then
+      [[ "$EUID" -ne 0 ]] || { echo "Nao execute com sudo." >&2; return 1; }
+      install_garuda || return 1
+    fi
     printf '[EXISTE] %s (preservado, nao sobrescrito)\n' "$name"
     return 0
   fi
