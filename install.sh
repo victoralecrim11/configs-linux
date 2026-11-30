@@ -43,7 +43,7 @@ help_text() {
   cat <<'HELP'
 Linux Hybrid Setup 3.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
-  --profile premium   KDE visual + Krema (alias: visual)
+  --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
   --profile dev-fullstack  NVM, Node.js LTS, Java, Python, PHP e ferramentas de desenvolvimento (alias: dev)
   --profile full      Premium + Dev Fullstack
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
@@ -57,7 +57,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-docker       Incluir Docker (se nao houver podman-docker)
   --with-dotnet       Incluir .NET SDK 10 e feed Microsoft se necessario
   --with-vscode       Incluir VS Code e feed Microsoft se necessario
-  --with-visual-presets  Registrar os 4 presets KDE (Premium/Full; nao ativa)
+  --with-visual-presets  Registrar presets KDE; Cinnamon possui catalogo integrado
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
 
@@ -178,14 +178,18 @@ if (( DRY_RUN )); then
       info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb"
   fi
   if (( CINNAMON_BACKEND )); then
-    info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem mudancas KDE/Cinnamon."
+    info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem ajustes KDE."
   elif [[ "$DISTRO_BACKEND" == cachyos ]]; then
     info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, CachyOS Package Installer e Flathub; atalhos Windows KDE."
   else
     info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Discover e Flathub; atalhos Windows KDE."
   fi
   if (( WITH_VISUAL_PRESETS )); then
-    info "Presets opcionais: Sweet, Layan e dois Breeze (somente registra, nao aplica; baixa temas de terceiros)."
+    if (( CINNAMON_BACKEND )); then
+      info "Presets Cinnamon integrados; temas externos exigem instalacao manual."
+    else
+      info "Presets opcionais KDE (somente registra, nao aplica; baixa temas de terceiros)."
+    fi
   else
     info "Presets visuais nao sao registrados por padrao; use --with-visual-presets no Premium/Full."
   fi
@@ -320,4 +324,4 @@ if (( CINNAMON_BACKEND )); then
 else
   info "Para alternar a barra: bash scripts/perfis-kde.sh listar"
 fi
-info "Faca logout/login caso o Plasma ou a Krema ainda nao reflitam as novas configuracoes."
+info "Faca logout/login se a sessao ainda nao refletir as novas configuracoes."
