@@ -422,7 +422,7 @@ O script anterior `alternar-barra-kde.sh` continua disponível para compatibilid
 
 ### Quais arquivos e recursos entram no perfil?
 
-- **Configuração KDE:** `plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kdeglobals`, `kwinrc`, `ksplashrc`, `kcmfonts`, `kremarc` e override de autostart do Krema (se existir).
+- **Configuração KDE:** `plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kdeglobals`, `kwinrc`, `ksplashrc`, `kscreenlockerrc`, `kcmfonts`, `kremarc` e override de autostart do Krema (se existir).
 - **Com `--recursos`:** dados de usuário em `~/.local/share/plasma/look-and-feel`, `plasma/desktoptheme`, `color-schemes`, `aurorae/themes`, `icons`, `wallpapers` e `fonts`.
 - **Não entra automaticamente:** pacotes instalados por APT, plugins externos do KWin, widgets ausentes, conteúdo de `/usr/share`, wallpapers fora dos diretórios listados ou fontes instaladas em outros caminhos.
 
@@ -476,3 +476,16 @@ bash scripts/perfis-kde.sh restaurar-ultimo
 ```
 
 Registrar o preset só baixa/instala os arquivos de tema na conta do usuário, sem rodar o instalador upstream que alteraria o desktop imediatamente. O papel de parede anime do trem, fontes e widgets exatos **não** são incluídos: imagem fornecida como referência, não como arquivo redistribuível. A identidade visual ainda depende da versão do Plasma e dos widgets existentes. Para uma dock inferior funcional, é necessária a Krema; sem ela, o gerenciador sinaliza dependência ausente.
+
+
+### Política compartilhada de wallpapers KDE
+
+O módulo `lib/kde-wallpaper.sh` resolve a imagem ao aplicar cada preset e configura os desktops retornados pelo Plasma e a tela de bloqueio. Garuda usa Maldrakor; Layan usa uma imagem instalada do pacote Layan; Breeze usa Nuvole/Next (variante escura quando disponível); Sweet e Catppuccin usam SVGs originais gerados localmente, não as imagens dos vídeos. Se um recurso obrigatório estiver ausente, o script avisa e não força outra imagem. A política é aplicada a snapshots com metadado `catalog_recipe`, inclusive antigos, sem sobrescrevê-los. Snapshots pessoais sem esse metadado e backups de recuperação mantêm as configurações capturadas; snapshots pessoais antigos sem `kscreenlockerrc` precisam ser atualizados após configurar a tela de bloqueio desejada. A verificação de recursos testa existência e tamanho não zero, não valida a decodificação completa. O dry-run não cria imagens nem altera a sessão.
+
+```bash
+bash scripts/perfis-kde.sh aplicar garuda-dr460nized --dry-run
+bash scripts/perfis-kde.sh aplicar garuda-dr460nized
+bash tests/smoke.sh
+```
+
+Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, monitores e tela de bloqueio em uma sessão Plasma real.
