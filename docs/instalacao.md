@@ -2,13 +2,13 @@
 
 Documentação ampliada dos perfis de instalação. Consulte também [Status de instalação](status-instalacao.md), [Problemas comuns](solucao-de-problemas.md) e o [README principal](../README.md).
 
-## LMDE 7 — suporte Cinnamon
+## LMDE 7 / Mint 22.3 — Cinnamon
 
-O **LMDE 7 Gigi** é baseado em Debian 13, mas usa Cinnamon (não KDE). O suporte do instalador é limitado a `--profile dev-fullstack` e inclui `mintinstall` em vez de Discover. `premium`/`full` e perfis visuais KDE são bloqueados. Para download, VirtualBox, comandos de instalação, testes e extras veja [Guia LMDE 7](lmde7.md). `--check-session` verifica somente KDE Wayland e não deve ser usado como requisito para o Dev no Cinnamon.
+Suporte experimental para Dev Fullstack, Premium e Full. Premium/Full usam Plank em Cinnamon X11 e não executam scripts KDE. Veja [guia LMDE](lmde7.md) e [perfis Cinnamon](perfis-cinnamon.md). A loja é mintinstall. Os procedimentos KDE abaixo não se aplicam ao Cinnamon.
 
 ## Comece aqui: instalador multidistro v3
 
-O instalador `install.sh` **detecta automaticamente a distribuição** usando `/etc/os-release`. Na versão 3, a instalação está disponível para **Kubuntu/Ubuntu 26.04**, **Debian 13**, **CachyOS com KDE Plasma 6** e **LMDE 7 para Dev Fullstack apenas**. Arch genérico, Fedora e openSUSE podem ser detectados, mas continuam bloqueados.
+O instalador `install.sh` **detecta automaticamente a distribuição** usando `/etc/os-release`. Na versão 3, a instalação está disponível para **Kubuntu/Ubuntu 26.04**, **Debian 13**, **CachyOS com KDE Plasma 6** e **LMDE 7 / Mint 22.3 Cinnamon**. Arch genérico, Fedora e openSUSE podem ser detectados, mas continuam bloqueados.
 
 
 ### Instalação do zero
