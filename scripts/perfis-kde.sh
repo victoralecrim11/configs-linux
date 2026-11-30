@@ -14,7 +14,7 @@ ACTIVE="$ROOT/.ativo"
 LEGACY="$DATA_DIR/kubuntu-hybrid/perfis-alternancia"
 PLASMA="plasma-org.kde.plasma.desktop-appletsrc"
 AUTOSTART="autostart/com.bhyoo.krema.autostart.desktop"
-FILES=("$PLASMA" plasmashellrc kdeglobals kwinrc ksplashrc kscreenlockerrc kcmfonts kremarc "$AUTOSTART")
+FILES=("$PLASMA" plasmashellrc plasmarc kdeglobals kwinrc ksplashrc kscreenlockerrc kcmfonts kremarc "$AUTOSTART")
 RESOURCES=(plasma/look-and-feel plasma/desktoptheme color-schemes aurorae/themes icons wallpapers fonts)
 
 die() { printf 'ERRO: %s\n' "$*" >&2; exit 1; }
@@ -587,6 +587,40 @@ apply_profile() {
     restore_config "$backup" || true
     systemctl --user start plasma-plasmashell.service || true
     die "Restauracao interrompida; veja backup: $backup"
+  fi
+  # Refresh catalog appearance even when the snapshot predates the recipe.
+  local appearance_recipe appearance_icons appearance_style appearance_colors appearance_look appearance_decoration
+  appearance_recipe="$(read_metadata "$dir/info" catalog_recipe)"
+  if [[ -z "$custom_dir" ]]; then
+    case "$appearance_recipe" in
+      sweet-kde-videoyt)
+        appearance_icons=candy-icons; appearance_style=Sweet; appearance_colors=Sweet
+        appearance_look=Sweet; appearance_decoration=__aurorae__svg__Sweet-Dark ;;
+      catppuccin-mocha-videoyt)
+        appearance_icons=Tela-dark; appearance_style=default; appearance_colors=CatppuccinMochaMauve
+        appearance_look=Catppuccin-Mocha-Mauve; appearance_decoration=__aurorae__svg__CatppuccinMocha-Classic ;;
+      *) appearance_icons= ;;
+    esac
+    if [[ -n "$appearance_icons" ]]; then
+      if [[ ! -f "$DATA_DIR/icons/$appearance_icons/index.theme" && ! -f "$HOME/.icons/$appearance_icons/index.theme" && ! -f "/usr/share/icons/$appearance_icons/index.theme" ]]; then
+        msg "AVISO: tema de icones $appearance_icons ausente; execute instalar-preset $appearance_recipe."
+        appearance_icons=breeze
+      fi
+      if ! (
+        kwriteconfig6 --file "$CONFIG_DIR/kdeglobals" --group KDE --key LookAndFeelPackage "$appearance_look" &&
+        kwriteconfig6 --file "$CONFIG_DIR/kdeglobals" --group Icons --key Theme "$appearance_icons" &&
+        kwriteconfig6 --file "$CONFIG_DIR/kdeglobals" --group General --key ColorScheme "$appearance_colors" &&
+        kwriteconfig6 --file "$CONFIG_DIR/plasmarc" --group Theme --key name "$appearance_style" &&
+        kwriteconfig6 --file "$CONFIG_DIR/kwinrc" --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae &&
+        kwriteconfig6 --file "$CONFIG_DIR/kwinrc" --group org.kde.kdecoration2 --key theme "$appearance_decoration"
+      ); then
+        restore_config "$backup" || true
+        systemctl --user start plasma-plasmashell.service || true
+        die "Falha ao atualizar aparencia do preset; backup: $backup"
+      fi
+      # Rebuild only the user's KDE icon cache while Plasma Shell is stopped.
+      rm -f -- "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache" || true
+    fi
   fi
   # Snapshots Layan antigos podem apontar para Tela-dark sem os recursos.
   # Corrige somente a configuracao ativa, preservando o snapshot original.
