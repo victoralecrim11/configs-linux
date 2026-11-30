@@ -1,6 +1,21 @@
 # Configs Linux — KDE Plasma
 
-Scripts para preparar e personalizar o KDE Plasma 6 no **Debian 13**, **Kubuntu/Ubuntu 26.04 LTS** e **CachyOS** (Pacman). Inclui instalação de ferramentas, temas, barra de tarefas e gerenciamento de perfis visuais com backup.
+Scripts para preparar e personalizar o KDE Plasma 6 no **Debian 13**, **Kubuntu/Ubuntu 26.04 LTS** e **CachyOS** (Pacman), com suporte adicional ao **perfil Dev Fullstack do LMDE 7 Cinnamon**. Inclui instalação de ferramentas, temas, barra de tarefas e gerenciamento de perfis visuais com backup.
+
+## Linux Mint LMDE 7 (Cinnamon)
+
+**Compatibilidade parcial:** somente `--profile dev-fullstack` está homologado no LMDE 7 Gigi (Debian 13). Os perfis `premium`, `full` e os scripts de visual/atalhos KDE exigem Plasma e não devem ser utilizados no Cinnamon. O script mantém a loja `mintinstall`, configura Flatpak/Flathub e instala fontes e ferramentas de desenvolvimento sem instalar Discover KDE.
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/victoralecrim11/configs-linux.git
+cd configs-linux
+bash install.sh --detect
+bash install.sh --profile dev-fullstack --dry-run
+bash install.sh --profile dev-fullstack
+```
+
+**Veja o passo a passo completo para instalar o LMDE 7 no VirtualBox e usar o script:** [docs/lmde7.md](docs/lmde7.md). O `--check-session` valida exclusivamente KDE Wayland, portanto falhará no Cinnamon mesmo quando o perfil de desenvolvimento estiver liberado.
 
 ## Instalação rápida
 
@@ -250,6 +265,7 @@ Atalhos nativos: `Win+D`, `Win+L`, `Win+Tab`, `Win+V`, `Win+setas`, `Alt+Tab` e 
 | [Recursos Sweet](docs/recursos-visuais.md) | Origem e limites da instalação automática |
 | [Atalhos KDE](docs/recursos-visuais.md#fontes-e-atalhos) | Teclas Windows e notas de compatibilidade |
 | [Instalação](docs/instalacao.md) | Perfis, distribuições e opções |
+| [LMDE 7 no VirtualBox](docs/lmde7.md) | Tutorial de VM, compatibilidade Cinnamon e perfil Dev Fullstack |
 | [Status de instalação](docs/status-instalacao.md) | Registro automático e verificação dos pacotes |
 | [Perfis visuais KDE](docs/perfis-visuais.md) | Criar, editar e alternar configurações |
 | [Solução de problemas](docs/solucao-de-problemas.md) | Sudo, Wayland, Krema, APT e restauração |

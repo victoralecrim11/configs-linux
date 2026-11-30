@@ -19,6 +19,20 @@ cat > "$TMP/mock/krema" <<'SH'
 exit 0
 SH
 chmod +x "$TMP/mock/"*
+# NVM/Node/npm tambem fazem parte do inventario. Simule-os no HOME isolado,
+# sem depender de instalacoes do runner nem baixar ferramentas.
+export NVM_DIR="$HOME/.nvm"
+mkdir -p "$NVM_DIR/versions/node/v22.0.0/bin"
+cat > "$NVM_DIR/nvm.sh" <<'SH'
+nvm() {
+  [[ "$1" == use && "$2" == default ]] || return 1
+  export PATH="$NVM_DIR/versions/node/v22.0.0/bin:$PATH"
+}
+SH
+for executable in node npm; do
+  printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
+  chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
+done
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
@@ -76,6 +90,15 @@ install_status_write dev falhou none instalador 'simulacao'
 output="$(bash "$PROJECT_ROOT/install.sh" --status)"
 grep -qE '^dev-fullstack +falhou ' <<< "$output"
 echo '[OK] falha de etapa e status preservados'
+
+# NVM ausente deve invalidar o inventario mesmo com todos os pacotes presentes.
+mv "$NVM_DIR/nvm.sh" "$NVM_DIR/nvm.sh.disabled"
+if install_status_check dev none; then
+  echo '[ERRO] Dev sem NVM passou na verificacao.' >&2; exit 1
+fi
+[[ "$INSTALL_STATUS_MISSING" == *nvm-node-npm* ]]
+mv "$NVM_DIR/nvm.sh.disabled" "$NVM_DIR/nvm.sh"
+echo '[OK] NVM ausente invalida inventario Dev'
 
 # Apenas nomes conhecidos podem ser gravados.
 if install_status_write '../unsafe' concluido none instalador '' >/dev/null; then

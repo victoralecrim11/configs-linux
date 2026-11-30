@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux Hybrid Installer 3.0: Debian/Kubuntu + CachyOS com backend separado.
+# Linux Hybrid Installer 3.0: Debian/Kubuntu, LMDE 7 Cinnamon (dev) e CachyOS.
 # Suporte de instalacao: Ubuntu/Kubuntu 26.04, Debian 13 e CachyOS KDE.
 set -Eeuo pipefail
 
@@ -61,7 +61,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
 
-Suportadas: Kubuntu/Ubuntu 26.04, Debian 13 e CachyOS (KDE Plasma 6 / Wayland para Premium).
+Suportadas: Kubuntu/Ubuntu 26.04, Debian 13, LMDE 7 (somente Dev Fullstack) e CachyOS (KDE Plasma 6 / Wayland para Premium).
 Outras distros (inclusive Arch generico): diagnosticadas, mas instalacao BLOQUEADA.
 Os extras dev sao opcionais para evitar adicionar repositorios sem necessidade.
 Sem --profile, escolha interativa quando executado no terminal.
@@ -107,6 +107,9 @@ if (( LIST_PROFILES )); then
   exit 0
 fi
 if [[ -n "$VERIFY_PROFILE" ]]; then
+  if [[ "$DISTRO_BACKEND" == lmde && "$VERIFY_PROFILE" != dev && "$VERIFY_PROFILE" != dev-fullstack ]]; then
+    die "LMDE 7 Cinnamon: somente verificacao do perfil dev-fullstack e suportada."
+  fi
   case "$VERIFY_PROFILE" in premium|dev|dev-fullstack|full) ;; *) die "Perfil invalido em --verify-profile." ;; esac
   [[ "$VERIFY_PROFILE" != dev-fullstack ]] || VERIFY_PROFILE=dev
   record_file="$(install_status_root)/$VERIFY_PROFILE.state"
@@ -124,11 +127,11 @@ if (( CHECK_SESSION )); then
   exit 1
 fi
 (( PLATFORM_OK )) ||
-  die "Distribuicao/versao nao homologada. Suportadas: Ubuntu/Kubuntu 26.04, Debian 13 e CachyOS."
+  die "Distribuicao/versao nao homologada. Suportadas: Ubuntu/Kubuntu 26.04, Debian 13, LMDE 7 (Dev Fullstack) e CachyOS."
 
 if [[ -z "$PROFILE" ]]; then
   if (( DRY_RUN )); then
-    PROFILE="full"
+    PROFILE="$([[ "$DISTRO_BACKEND" == lmde ]] && printf dev || printf full)"
   else
     [[ -t 0 ]] || die "Informe --profile premium|dev-fullstack|full em execucao nao interativa."
     printf '\nEscolha o perfil:\n  1) Premium (visual KDE + Krema)\n  2) Dev Fullstack\n  3) Full (ambos)\n'
@@ -140,6 +143,9 @@ fi
 # Mantem "dev" como identificador interno para preservar registros dev.state antigos.
 [[ "$PROFILE" != "dev-fullstack" ]] || PROFILE="dev"
 case "$PROFILE" in premium|dev|full) ;; *) die "Perfil invalido: $PROFILE" ;; esac
+if [[ "$DISTRO_BACKEND" == lmde && "$PROFILE" != dev ]]; then
+  die "LMDE 7 Cinnamon: apenas dev-fullstack e homologado. Premium/Full exigem KDE Plasma."
+fi
 
 if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOTNET || WITH_VSCODE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
@@ -162,10 +168,12 @@ if (( DRY_RUN )); then
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain de compilacao, Python 3, Java 21, Maven, PHP/Composer, CLI, NVM oficial v0.40.3 e Node.js LTS (usuario; Bash/Zsh)"
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER dotnet=$WITH_DOTNET vscode=$WITH_VSCODE"
-    [[ "$WITH_DOTNET" -eq 0 || "$DISTRO_BACKEND" != debian ]] ||
+    [[ "$WITH_DOTNET" -eq 0 || "$DISTRO_BACKEND" != debian && "$DISTRO_BACKEND" != lmde ]] ||
       info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb"
   fi
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then
+  if [[ "$DISTRO_BACKEND" == lmde ]]; then
+    info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem mudancas KDE/Cinnamon."
+  elif [[ "$DISTRO_BACKEND" == cachyos ]]; then
     info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, CachyOS Package Installer e Flathub; atalhos Windows KDE."
   else
     info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Discover e Flathub; atalhos Windows KDE."
@@ -186,7 +194,7 @@ fi
 [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash. Use bash install.sh."
 require_cmd sudo
 case "$DISTRO_BACKEND" in
-  ubuntu|debian)
+  ubuntu|debian|lmde)
     require_cmd apt-get
     require_cmd dpkg-query
     require_cmd apt-cache

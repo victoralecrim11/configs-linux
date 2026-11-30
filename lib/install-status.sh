@@ -9,7 +9,9 @@ install_status_packages() {
   # Componentes compartilhados pelos perfis dev-fullstack, premium e full.
   printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter \
     flatpak
-  if [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
+  if [[ "${DISTRO_BACKEND:-}" == lmde ]]; then
+    printf '%s\n' mintinstall
+  elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
     printf '%s\n' cachyos-packageinstaller
   else
     printf '%s\n' plasma-discover plasma-discover-backend-flatpak kde-config-flatpak
@@ -132,6 +134,10 @@ install_status_display() {
   local root="$(install_status_root)"
   printf '%-15s %-16s %-14s %-16s %s\n' 'PERFIL' 'REGISTRO' 'PACOTES' 'ORIGEM' 'DETALHES'
   for name in premium dev full; do
+    if [[ "${DISTRO_BACKEND:-}" == lmde && "$name" != dev ]]; then
+      printf '%-15s %-16s %-14s %-16s %s\n' "$name" "nao suportado" "-" "-" "Requer KDE Plasma; LMDE utiliza Cinnamon"
+      continue
+    fi
     display_name="$name"
     [[ "$name" != dev ]] || display_name=dev-fullstack
     file="$root/$name.state"

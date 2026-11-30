@@ -69,7 +69,7 @@ pacman_install_safe() {
 
 package_install_safe() {
   case "${DISTRO_BACKEND:-}" in
-    ubuntu|debian) apt_install_safe "$@" ;;
+    ubuntu|debian|lmde) apt_install_safe "$@" ;;
     cachyos) pacman_install_safe "$@" ;;
     *) die "Backend sem instalador: ${DISTRO_BACKEND:-desconhecido}" ;;
   esac

@@ -30,6 +30,13 @@ detect_platform() {
       DISTRO_FAMILY="apt"
       [[ "$DISTRO_VERSION" == 26.04 || "$DISTRO_VERSION" == 26.04.* ]] && DISTRO_BACKEND="ubuntu"
       ;;
+    linuxmint)
+      DISTRO_FAMILY="apt"
+      # LMDE 7 (Gigi) usa Debian 13, sem herdar repositorios Ubuntu.
+      if [[ "$DISTRO_VERSION" == 7 || "$DISTRO_VERSION" == 7.* ]] && [[ " $ID_LIKE " == *" debian "* ]]; then
+        DISTRO_BACKEND="lmde"
+      fi
+      ;;
     debian)
       DISTRO_FAMILY="apt"
       [[ "$DISTRO_VERSION" == 13 || "$DISTRO_VERSION" == 13.* ]] && DISTRO_BACKEND="debian"

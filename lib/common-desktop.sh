@@ -21,6 +21,6 @@ setup_common_desktop() {
     bash "$PROJECT_ROOT/scripts/atalhos-windows-kde.sh" --apply ||
       warn "Atalhos nao foram aplicados integralmente; veja Configuracoes > Atalhos."
   else
-    warn "Sessao KDE ausente: fontes instaladas, atalhos KDE devem ser aplicados no login KDE."
+    info "Desktop nao-KDE: fontes instaladas; configuracoes visuais e atalhos KDE preservados."
   fi
 }
