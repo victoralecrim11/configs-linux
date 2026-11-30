@@ -6,7 +6,7 @@ flatpak_flathub_exists() {
   flatpak remotes "$scope" --columns=name 2>/dev/null | grep -Fxq flathub
 }
 flatpak_store_packages() {
-  if [[ "${DISTRO_BACKEND:-}" == lmde ]]; then
+  if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
     # LMDE traz o Mint Software Manager (mintinstall); nao instalar Discover KDE.
     printf '%s\n' flatpak mintinstall
   elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
@@ -20,7 +20,7 @@ setup_flatpak_discover() {
   local -a packages
   mapfile -t packages < <(flatpak_store_packages)
   [[ "${DISTRO_BACKEND:-}" != cachyos ]] || store="CachyOS Package Installer"
-  [[ "${DISTRO_BACKEND:-}" != lmde ]] || store="Gerenciador de Aplicativos do Mint"
+  [[ "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] || store="Gerenciador de Aplicativos do Mint"
   package_install_safe "Flatpak e $store" "${packages[@]}"
   for pkg in "${packages[@]}"; do
     has_package "$pkg" || die "Integracao Flatpak incompleta: pacote ausente: $pkg"

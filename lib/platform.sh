@@ -35,6 +35,8 @@ detect_platform() {
       # LMDE 7 (Gigi) usa Debian 13, sem herdar repositorios Ubuntu.
       if [[ "$DISTRO_VERSION" == 7 || "$DISTRO_VERSION" == 7.* ]] && [[ " $ID_LIKE " == *" debian "* ]]; then
         DISTRO_BACKEND="lmde"
+      elif [[ "$DISTRO_VERSION" == 22.3 ]] && [[ " $ID_LIKE " == *" ubuntu "* ]]; then
+        DISTRO_BACKEND="mint"
       fi
       ;;
     debian)

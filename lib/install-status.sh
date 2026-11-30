@@ -9,7 +9,7 @@ install_status_packages() {
   # Componentes compartilhados pelos perfis dev-fullstack, premium e full.
   printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter \
     flatpak
-  if [[ "${DISTRO_BACKEND:-}" == lmde ]]; then
+  if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
     printf '%s\n' mintinstall
   elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
     printf '%s\n' cachyos-packageinstaller
@@ -18,6 +18,10 @@ install_status_packages() {
   fi
   case "$1" in
     premium)
+      if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
+        printf '%s\n' plank papirus-icon-theme dconf-cli
+        return
+      fi
       printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema
       ;;
     dev)
@@ -92,7 +96,7 @@ install_status_check() {
     fi
   fi
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
-  if [[ "$profile" != dev ]] && ! command -v krema >/dev/null 2>&1; then
+  if [[ "$profile" != dev && "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
       INSTALL_STATUS_MISSING+=",krema-executavel"
     fi
@@ -134,10 +138,6 @@ install_status_display() {
   local root="$(install_status_root)"
   printf '%-15s %-16s %-14s %-16s %s\n' 'PERFIL' 'REGISTRO' 'PACOTES' 'ORIGEM' 'DETALHES'
   for name in premium dev full; do
-    if [[ "${DISTRO_BACKEND:-}" == lmde && "$name" != dev ]]; then
-      printf '%-15s %-16s %-14s %-16s %s\n' "$name" "nao suportado" "-" "-" "Requer KDE Plasma; LMDE utiliza Cinnamon"
-      continue
-    fi
     display_name="$name"
     [[ "$name" != dev ]] || display_name=dev-fullstack
     file="$root/$name.state"
