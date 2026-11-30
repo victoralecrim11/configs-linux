@@ -13,7 +13,7 @@ session() {
   [[ "$EUID" != 0 ]] || die "Execute como usuario normal."
   detect_platform || die "Distro nao suportada."
   [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]] || die "Use apenas LMDE 7 ou Mint 22.3."
-  [[ "${XDG_CURRENT_DESKTOP,,}" == *cinnamon* && "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Entre em Cinnamon X11 para usar Plank."
+  [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Entre em Cinnamon X11 para usar Plank."
   require_cmd dconf; require_cmd gsettings
 }
 backup() {
@@ -84,7 +84,8 @@ case "$cmd" in
       gsettings set org.cinnamon desktop-effects true
       # Move apenas o painel unico; preserva applets e layouts multi-monitor.
       panels="$(gsettings get org.cinnamon panels-enabled)"
-      if [[ "$panels" =~ ^\[\'([0-9]+):([0-9]+):bottom\'\]$ ]]; then
+      panel_pattern="^\\['([0-9]+):([0-9]+):bottom'\\]$"
+      if [[ "$panels" =~ $panel_pattern ]]; then
         gsettings set org.cinnamon panels-enabled "['${BASH_REMATCH[1]}:${BASH_REMATCH[2]}:top']"
       else
         info "Painel existente preservado; mova manualmente para cima se necessario."
