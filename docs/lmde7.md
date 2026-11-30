@@ -1,6 +1,6 @@
 # Linux Mint Debian Edition 7 (LMDE 7 Gigi) — VirtualBox e script
 
-O **LMDE 7 Gigi** usa **Debian 13 Trixie** como base e traz **Cinnamon**, não KDE Plasma. O instalador deste repositório aceita **somente o perfil `dev-fullstack`** no LMDE; `premium`, `full`, Krema, KWin, Magic Lamp, atalhos e presets KDE ficam bloqueados/não são aplicados. Não instale Plasma apenas para executar o script. Distros Linux Mint baseadas em Ubuntu não estão homologadas por esta alteração.
+O **LMDE 7 Gigi** usa **Debian 13 Trixie** e Cinnamon. Dev Fullstack preserva o visual; Premium/Full possuem suporte experimental Plank em X11. Mint 22.3 (Ubuntu 24.04) também possui backend próprio. Veja [perfis Cinnamon](perfis-cinnamon.md).
 
 ## 1. Instalar LMDE 7 numa máquina virtual VirtualBox
 
@@ -38,7 +38,7 @@ bash install.sh --profile dev-fullstack --dry-run
 
 **Saída esperada**: `Familia: apt` e `Backend: lmde`. Se aparecer `nao homologado`, não execute a instalação; confira `cat /etc/os-release` e a versão do script. Se estiver testando a implementação antes do merge, use `git switch feat/lmde7-cinnamon-support`. Após merge na `main`, basta `git pull --ff-only`.
 
-O comando `bash install.sh --check-session` é um teste **específico para KDE Wayland** e deve falhar no Cinnamon: isso **não** impede `dev-fullstack`.
+O comando `bash install.sh --check-session` verifica Cinnamon X11 no Mint/LMDE; Dev Fullstack não depende desse teste.
 
 ## 3. Instalação segura
 
@@ -75,9 +75,9 @@ Se `nvm` não for encontrado, feche e reabra o Terminal. O Mint Software Manager
 
 ## Limitações explícitas
 
-- **`premium` e `full` não são suportados no Cinnamon/LMDE**. Os comandos recusam esses perfis antes de instalar.
+- Premium/Full são experimentais, exigem Cinnamon X11 e usam Plank em vez de Krema.
 - O catálogo `scripts/perfis-kde.sh` é **somente KDE**, não um gerenciador de temas Cinnamon.
-- `--check-session` diagnostica **KDE Wayland**, não Cinnamon.
+- `--check-session` diagnostica Cinnamon X11 no Mint/LMDE.
 - A base de pacotes é APT/Debian 13, mas uma instalação real dos pacotes e extras precisa ser validada na VM; os testes automatizados de detecção não substituem esse teste.
 - Faça snapshot antes de instalar extras ou alterar repositórios.
 
