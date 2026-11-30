@@ -3,6 +3,7 @@
 # Salva e aplica perfis nomeados de aparencia. Nao instala pacotes.
 set -Eeuo pipefail
 umask 077
+source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/kde-wallpaper.sh"
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -605,28 +606,19 @@ apply_profile() {
     systemctl --user start plasma-plasmashell.service || true
     die "Nao foi possivel ativar o perfil; backup: $backup"
   fi
-  # Garuda: use a imagem instalada, inclusive em snapshots antigos.
-  if [[ "$name" == garuda-dr460nized ]]; then
-    local wallpaper="$DATA_DIR/wallpapers/garuda-wallpapers/Maldrakor.jpg" uri
-    if [[ -s "$wallpaper" ]]; then
-      uri="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri())' "$wallpaper")"
-      local wallpaper_json js
-      wallpaper_json="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$uri")"
-      js="var ds=desktops(); for(var i=0;i<ds.length;i++){var d=ds[i];d.wallpaperPlugin='org.kde.image';d.currentConfigGroup=['Wallpaper','org.kde.image','General'];d.writeConfig('Image',$wallpaper_json);}"
-      local wallpaper_ok=0 attempt
-      for attempt in {1..15}; do
-        if busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" >/dev/null 2>&1; then
-          wallpaper_ok=1; break
-        fi
-        sleep 1
-      done
-      [[ "$wallpaper_ok" == 1 ]] || msg "AVISO: falha ao aplicar wallpaper da area de trabalho."
-      if ! kwriteconfig6 --file "$CONFIG_DIR/kscreenlockerrc" --group Greeter --key WallpaperPlugin org.kde.image ||
-         ! kwriteconfig6 --file "$CONFIG_DIR/kscreenlockerrc" --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "$uri"; then
-        msg "AVISO: falha ao configurar wallpaper da tela de bloqueio."
+  # Only catalog recipes receive a fixed wallpaper. Personal snapshots and
+  # rollback retain their own per-monitor and lock-screen settings.
+  local recipe wallpaper
+  recipe="$(read_metadata "$dir/info" catalog_recipe)"
+  if [[ -z "$custom_dir" && -n "$recipe" ]]; then
+    if wallpaper="$(kde_wallpaper_resolve "$recipe" "$DATA_DIR")"; then
+      if kde_wallpaper_apply "$wallpaper" "$CONFIG_DIR"; then
+        msg "Wallpaper: $wallpaper (desktop e bloqueio)"
+      else
+        msg "AVISO: nao foi possivel aplicar wallpaper; confira desktop e bloqueio."
       fi
     else
-      msg "AVISO: wallpaper Garuda ausente. Execute instalar-preset garuda-dr460nized."
+      msg "AVISO: wallpaper do preset indisponivel; confira os recursos instalados."
     fi
   fi
   panel_for_dock "$dock"
