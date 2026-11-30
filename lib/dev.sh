@@ -11,8 +11,8 @@ setup_dotnet10() {
       die ".NET SDK 10 nao foi encontrado apos instalar."
     return 0
   fi
-  if [[ "$DISTRO_BACKEND" == "debian" ]]; then
-    confirm "Adicionar repositorio Microsoft para .NET 10 no Debian 13?" ||
+  if [[ "$DISTRO_BACKEND" == "debian" || "$DISTRO_BACKEND" == "lmde" ]]; then
+    confirm "Adicionar repositorio Microsoft Debian 13 (nao homologado pela Microsoft para LMDE) para .NET 10?" ||
       die "Repositorio Microsoft nao autorizado."
     package_install_safe "Ferramentas de instalacao .NET" curl ca-certificates
     local tmp pkg
