@@ -489,3 +489,8 @@ bash tests/smoke.sh
 ```
 
 Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, monitores e tela de bloqueio em uma sessão Plasma real.
+
+
+### Reparação de aparência Sweet e Catppuccin
+
+O vídeo `PyyxQYkloLo` corresponde ao Sweet, enquanto `usXZBNjo8gI` corresponde ao Catppuccin. Ao reaplicar os presets do catálogo, o gerenciador configura explicitamente estilo Plasma, esquema de cores, tema de ícones e decoração antes de reiniciar o Plasma Shell. Sweet usa Candy Icons; Catppuccin usa Tela-dark como alternativa visual (não confirmada no vídeo) e estilo Plasma Breeze. Execute `instalar-preset NOME` antes de `aplicar NOME` para reparar recursos existentes sem sobrescrever o snapshot. O cache de ícones do usuário é limpo; aplicativos já abertos podem precisar ser reiniciados. O layout dos widgets, ícones personalizados do lançador e wallpapers exatos dos vídeos ainda não são reproduzidos integralmente.
