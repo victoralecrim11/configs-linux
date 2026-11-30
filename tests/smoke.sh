@@ -89,18 +89,21 @@ if bash "$ROOT/install.sh" --profile dev-fullstack --yes --os-release "$ROOT/tes
   echo "[ERRO] override de OS permitido em instalacao real." >&2; exit 1
 fi
 echo "[OK] override de distro permitido somente em simulacao"
-# LMDE 7 deve usar APT/Mint e somente Dev Fullstack.
-out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
-grep -q 'Backend: lmde' <<< "$out"
-grep -q 'Mint Software Manager' <<< "$out"
-if grep -q 'Discover' <<< "$out"; then echo "[ERRO] LMDE tentou usar Discover" >&2; exit 1; fi
-if bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/lmde-7.os-release" > /dev/null 2>&1; then
-  echo "[ERRO] LMDE Cinnamon aceitou Full KDE" >&2; exit 1
-fi
-if bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/lmde-7.os-release" > /dev/null 2>&1; then
-  echo "[ERRO] LMDE Cinnamon aceitou Premium KDE" >&2; exit 1
-fi
-echo "[OK] LMDE 7 Dev Fullstack; KDE bloqueado"
+# LMDE e Mint usam Cinnamon sem Krema/Discover.
+for fixture in lmde-7 mint-22.3; do
+  for profile in dev-fullstack premium full; do
+    out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
+    grep -q 'Mint Software Manager' <<< "$out"
+    if grep -qE 'Krema|Discover' <<< "$out"; then echo "[ERRO] backend Cinnamon usou KDE" >&2; exit 1; fi
+    if [[ "$profile" != dev-fullstack ]]; then grep -q 'Premium Cinnamon: Plank' <<< "$out"; fi
+  done
+done
+for name in cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-classic; do
+  bash "$ROOT/scripts/perfis-cinnamon.sh" listar | grep -Fxq "$name"
+  bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar "$name" --dry-run
+done
+if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar invalido --dry-run; then exit 1; fi
+echo "[OK] Cinnamon: perfis, dry-run e isolamento KDE"
 bash "$ROOT/tests/cachyos-smoke.sh"
 bash "$ROOT/tests/install-status-smoke.sh"
 bash "$ROOT/tests/flatpak-discover-smoke.sh"
