@@ -89,6 +89,18 @@ if bash "$ROOT/install.sh" --profile dev-fullstack --yes --os-release "$ROOT/tes
   echo "[ERRO] override de OS permitido em instalacao real." >&2; exit 1
 fi
 echo "[OK] override de distro permitido somente em simulacao"
+# LMDE 7 deve usar APT/Mint e somente Dev Fullstack.
+out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+grep -q 'Backend: lmde' <<< "$out"
+grep -q 'Mint Software Manager' <<< "$out"
+if grep -q 'Discover' <<< "$out"; then echo "[ERRO] LMDE tentou usar Discover" >&2; exit 1; fi
+if bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/lmde-7.os-release" > /dev/null 2>&1; then
+  echo "[ERRO] LMDE Cinnamon aceitou Full KDE" >&2; exit 1
+fi
+if bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/lmde-7.os-release" > /dev/null 2>&1; then
+  echo "[ERRO] LMDE Cinnamon aceitou Premium KDE" >&2; exit 1
+fi
+echo "[OK] LMDE 7 Dev Fullstack; KDE bloqueado"
 bash "$ROOT/tests/cachyos-smoke.sh"
 bash "$ROOT/tests/install-status-smoke.sh"
 bash "$ROOT/tests/flatpak-discover-smoke.sh"
