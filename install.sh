@@ -61,7 +61,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
 
-Suportadas: Kubuntu/Ubuntu 26.04, Debian 13, LMDE 7 (somente Dev Fullstack) e CachyOS (KDE Plasma 6 / Wayland para Premium).
+Suportadas: Kubuntu/Ubuntu 26.04, Debian 13, LMDE 7 / Mint 22.3 (Cinnamon X11) e CachyOS (KDE Plasma 6 / Wayland para Premium).
 Outras distros (inclusive Arch generico): diagnosticadas, mas instalacao BLOQUEADA.
 Os extras dev sao opcionais para evitar adicionar repositorios sem necessidade.
 Sem --profile, escolha interativa quando executado no terminal.
@@ -107,9 +107,6 @@ if (( LIST_PROFILES )); then
   exit 0
 fi
 if [[ -n "$VERIFY_PROFILE" ]]; then
-  if [[ "$DISTRO_BACKEND" == lmde && "$VERIFY_PROFILE" != dev && "$VERIFY_PROFILE" != dev-fullstack ]]; then
-    die "LMDE 7 Cinnamon: somente verificacao do perfil dev-fullstack e suportada."
-  fi
   case "$VERIFY_PROFILE" in premium|dev|dev-fullstack|full) ;; *) die "Perfil invalido em --verify-profile." ;; esac
   [[ "$VERIFY_PROFILE" != dev-fullstack ]] || VERIFY_PROFILE=dev
   record_file="$(install_status_root)/$VERIFY_PROFILE.state"
@@ -119,6 +116,12 @@ if [[ -n "$VERIFY_PROFILE" ]]; then
 fi
 if (( CHECK_SESSION )); then
   print_graphical_diagnostics
+  if [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]]; then
+    if [[ "${XDG_CURRENT_DESKTOP:-}" == *Cinnamon* || "${XDG_CURRENT_DESKTOP:-}" == *cinnamon* ]] && [[ "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+      info "Sessao Cinnamon X11 acessivel."; exit 0
+    fi
+    die "Premium Cinnamon exige sessao X11."
+  fi
   if kde_wayland_session_ok; then
     info "Sessao KDE Plasma Wayland acessivel para o instalador."
     exit 0
@@ -127,7 +130,7 @@ if (( CHECK_SESSION )); then
   exit 1
 fi
 (( PLATFORM_OK )) ||
-  die "Distribuicao/versao nao homologada. Suportadas: Ubuntu/Kubuntu 26.04, Debian 13, LMDE 7 (Dev Fullstack) e CachyOS."
+  die "Distribuicao/versao nao homologada. Suportadas: Ubuntu/Kubuntu 26.04, Debian 13, LMDE 7 / Mint 22.3 e CachyOS."
 
 if [[ -z "$PROFILE" ]]; then
   if (( DRY_RUN )); then
@@ -143,9 +146,8 @@ fi
 # Mantem "dev" como identificador interno para preservar registros dev.state antigos.
 [[ "$PROFILE" != "dev-fullstack" ]] || PROFILE="dev"
 case "$PROFILE" in premium|dev|full) ;; *) die "Perfil invalido: $PROFILE" ;; esac
-if [[ "$DISTRO_BACKEND" == lmde && "$PROFILE" != dev ]]; then
-  die "LMDE 7 Cinnamon: apenas dev-fullstack e homologado. Premium/Full exigem KDE Plasma."
-fi
+CINNAMON_BACKEND=0
+if [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]]; then CINNAMON_BACKEND=1; fi
 
 if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOTNET || WITH_VSCODE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
@@ -158,7 +160,11 @@ info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$P
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$PROFILE" != dev ]]; then
-    info "Premium: Papirus, Breeze Dark, wallpaper, painel superior, Krema"
+    if (( CINNAMON_BACKEND )); then
+      info "Premium Cinnamon: Plank, Papirus, painel superior, zoom e ocultacao; Magic Lamp opcional via Spices."
+    else
+      info "Premium: Papirus, Breeze Dark, wallpaper, painel superior, Krema"
+    fi
     case "$DISTRO_BACKEND" in
       debian) info "Repositorio Krema: OBS Debian_13" ;;
       ubuntu) info "Repositorio Krema: PPA isac322/krema" ;;
@@ -171,7 +177,7 @@ if (( DRY_RUN )); then
     [[ "$WITH_DOTNET" -eq 0 || "$DISTRO_BACKEND" != debian && "$DISTRO_BACKEND" != lmde ]] ||
       info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb"
   fi
-  if [[ "$DISTRO_BACKEND" == lmde ]]; then
+  if (( CINNAMON_BACKEND )); then
     info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem mudancas KDE/Cinnamon."
   elif [[ "$DISTRO_BACKEND" == cachyos ]]; then
     info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, CachyOS Package Installer e Flathub; atalhos Windows KDE."
@@ -194,7 +200,7 @@ fi
 [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash. Use bash install.sh."
 require_cmd sudo
 case "$DISTRO_BACKEND" in
-  ubuntu|debian|lmde)
+  ubuntu|debian|lmde|mint)
     require_cmd apt-get
     require_cmd dpkg-query
     require_cmd apt-cache
@@ -205,7 +211,11 @@ case "$DISTRO_BACKEND" in
 esac
 require_cmd tee
 if [[ "$PROFILE" != dev ]]; then
-  require_kde_wayland_session
+  if (( CINNAMON_BACKEND )); then
+    [[ "${XDG_CURRENT_DESKTOP:-}" == *Cinnamon* || "${XDG_CURRENT_DESKTOP:-}" == *cinnamon* ]] && [[ "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Premium Cinnamon exige sessao Cinnamon X11."
+  else
+    require_kde_wayland_session
+  fi
 fi
 confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME?" ||
   die "Instalacao cancelada pelo usuario."
@@ -256,7 +266,12 @@ run_install_step() {
   if [[ "$step" == dev ]]; then
     setup_developer
   else
-    setup_premium
+    if (( CINNAMON_BACKEND )); then
+      package_install_safe "Premium Cinnamon" plank papirus-icon-theme dconf-cli
+      bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos
+    else
+      setup_premium
+    fi
   fi
   # Registro inicial: os pacotes comuns serao conferidos novamente ao final.
   record_install_step "$step"
@@ -271,10 +286,10 @@ fi
 # Esta etapa instala fontes e Flatpak; os registros sao atualizados ao final.
 ACTIVE_STEP="$REQUESTED_INSTALL"
 setup_common_desktop
-if [[ "$PROFILE" == full ]]; then
+if [[ "$PROFILE" == full ]] && (( ! CINNAMON_BACKEND )); then
   setup_full_visual
 fi
-if (( WITH_VISUAL_PRESETS )); then
+if (( WITH_VISUAL_PRESETS && ! CINNAMON_BACKEND )); then
   confirm "Baixar e registrar Sweet, Layan e Breeze? O Layan executa o instalador do projeto terceiro como usuario normal." ||
     die "Instalacao de presets cancelada."
   bash "$PROJECT_ROOT/scripts/catalogo-visual-kde.sh" instalar-todos ||
@@ -300,5 +315,9 @@ fi
 ACTIVE_STEP=""
 trap - EXIT
 info "Etapas finalizadas. Consulte: bash install.sh --status"
-info "Para alternar a barra: bash scripts/perfis-kde.sh listar"
+if (( CINNAMON_BACKEND )); then
+  info "Perfis: bash scripts/perfis-cinnamon.sh listar"
+else
+  info "Para alternar a barra: bash scripts/perfis-kde.sh listar"
+fi
 info "Faca logout/login caso o Plasma ou a Krema ainda nao reflitam as novas configuracoes."
