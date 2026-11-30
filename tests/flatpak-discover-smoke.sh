@@ -33,6 +33,10 @@ info() { :; }
 die() { echo "$*" >&2; exit 1; }
 require_cmd() { command -v "$1" >/dev/null 2>&1; }
 package_install_safe() {
+  if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
+    [[ "$1" == "Flatpak e Gerenciador de Aplicativos do Mint" && "$#" -eq 3 && "$2" == flatpak && "$3" == mintinstall ]]
+    return
+  fi
   if [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
     [[ "$1" == "Flatpak e CachyOS Package Installer" && "$#" -eq 3 && "$2" == flatpak && "$3" == cachyos-packageinstaller ]]
     return
@@ -66,7 +70,8 @@ echo '[OK] Flatpak: pacote faltante bloqueia conclusao'
 out="$(bash "$ROOT/install.sh" --profile full --with-visual-presets --dry-run \
   --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Flatpak, Discover e Flathub' <<< "$out"
-grep -q 'Presets opcionais: Sweet, Layan' <<< "$out"
+grep -q 'Presets opcionais KDE' <<< "$out"
+grep -q 'somente registra, nao aplica' <<< "$out"
 if bash "$ROOT/install.sh" --profile dev --with-visual-presets --dry-run \
   --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null 2>&1; then
   echo '[ERRO] Presets visuais foram aceitos no perfil dev.' >&2; exit 1
@@ -80,3 +85,13 @@ if ( export TEST_MISSING_PACKAGE=cachyos-packageinstaller; setup_flatpak_discove
   echo "[ERRO] Package Installer ausente nao detectado." >&2; exit 1
 fi
 echo "[OK] CachyOS: loja nativa e remoto existente preservado"
+
+# Ambos os backends Cinnamon devem usar mintinstall, nunca Discover.
+for DISTRO_BACKEND in lmde mint; do
+  setup_flatpak_discover
+  [[ "$(grep -c '^remote-add ' "$TEST_LOG")" -eq 1 ]]
+  if ( export TEST_MISSING_PACKAGE=mintinstall; setup_flatpak_discover >/dev/null 2>&1 ); then
+    echo "[ERRO] mintinstall ausente nao detectado ($DISTRO_BACKEND)." >&2; exit 1
+  fi
+  echo "[OK] $DISTRO_BACKEND: loja Mint e remoto existente preservado"
+done
