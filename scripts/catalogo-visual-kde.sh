@@ -209,24 +209,16 @@ register_one() {
     done
   fi
   if [[ "$name" == layan-minimalist-modern ]]; then
-    wallpaper="${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/Layan/contents/images/2560x1440.png"
-    if [[ -f "$wallpaper" && -f "$config/plasma-org.kde.plasma.desktop-appletsrc" ]]; then
-      sed -i "s|^Image=.*|Image=$wallpaper|; s|^PreviewImage=.*|PreviewImage=$wallpaper|" "$config/plasma-org.kde.plasma.desktop-appletsrc"
-    fi
     # Efeitos discretos; wallpaper do tema instalado no diretorio local.
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key blurEnabled --type bool true
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key contrastEnabled --type bool true
   fi
   if [[ "$name" == garuda-dr460nized ]]; then
-    local wallpaper="${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/garuda-wallpapers/Maldrakor.jpg"
-    if [[ -f "$wallpaper" && -f "$config/plasma-org.kde.plasma.desktop-appletsrc" ]]; then
-      sed -i "s|^Image=.*|Image=$wallpaper|; s|^PreviewImage=.*|PreviewImage=$wallpaper|" "$config/plasma-org.kde.plasma.desktop-appletsrc"
-    fi
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key squashEnabled --type bool false
   fi
   if [[ "$name" == catppuccin-mocha-videoyt ]]; then
     # Top panel + Krema autohide are applied by the existing profile manager.
-    # Preserve the current wallpaper: the video image has not been sourced.
+    # Wallpaper is resolved by the shared policy at activation.
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key blurEnabled --type bool true
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key contrastEnabled --type bool true
   fi
