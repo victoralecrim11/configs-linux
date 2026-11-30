@@ -157,13 +157,21 @@ register_one() {
       [[ "$EUID" -ne 0 ]] || { echo "Nao execute com sudo." >&2; return 1; }
       install_garuda || return 1
     fi
+    if [[ "$dry" == 0 ]]; then
+      case "$name" in
+        sweet-kde-videoyt|catppuccin-mocha-videoyt)
+          [[ "$EUID" -ne 0 ]] || { echo "Nao execute com sudo." >&2; return 1; }
+          if [[ "$name" == sweet-kde-videoyt ]]; then install_sweet; else install_catppuccin; install_tela; fi
+          ;;
+      esac
+    fi
     printf '[EXISTE] %s (preservado, nao sobrescrito)\n' "$name"
     return 0
   fi
   case "$name" in
     sweet-kde-videoyt) dock=on; colors=Sweet; icons=candy-icons; look=Sweet; decoration=__aurorae__svg__Sweet-Dark ;;
     layan-minimalist-modern) dock=on; colors=Layan; icons=Tela-dark; look=com.github.vinceliuice.Layan; decoration=__aurorae__svg__Layan ;;
-    catppuccin-mocha-videoyt) dock=on; colors=CatppuccinMochaMauve; icons=breeze; look=Catppuccin-Mocha-Mauve; decoration=__aurorae__svg__CatppuccinMocha-Classic ;;
+    catppuccin-mocha-videoyt) dock=on; colors=CatppuccinMochaMauve; icons=Tela-dark; look=Catppuccin-Mocha-Mauve; decoration=__aurorae__svg__CatppuccinMocha-Classic ;;
     garuda-dr460nized) dock=on; colors=Sweet; icons=BeautyLine; look=Sweet; decoration=__aurorae__svg__Sweet-Dark ;;
     breeze-escuro-dock) dock=on; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
     breeze-classico) dock=off; colors=BreezeLight; icons=breeze; look=org.kde.breeze.desktop; decoration= ;;
@@ -183,7 +191,7 @@ register_one() {
       icons=breeze
     fi
   fi
-  if [[ "$name" == catppuccin-mocha-videoyt ]]; then install_catppuccin; fi
+  if [[ "$name" == catppuccin-mocha-videoyt ]]; then install_catppuccin; install_tela; fi
   # O gerenciador marca uma captura como ativa; registrar um preset nao deve
   # mudar o indicador do perfil que o usuario realmente esta utilizando.
   local active="$DEST/.ativo" old_active="" had_active=0
