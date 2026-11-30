@@ -386,7 +386,7 @@ Detalhes em [docs/perfis-visuais.md](docs/perfis-visuais.md).
 
 ### Preset Garuda Dr460nized
 
-Ao aplicar o preset, o wallpaper Maldrakor instalado localmente é configurado na área de trabalho (todos os desktops retornados pelo Plasma) e na tela de bloqueio KDE. Para um preset antigo ou com imagem ausente, execute novamente `instalar-preset garuda-dr460nized` e depois `aplicar garuda-dr460nized` usando `scripts/perfis-kde.sh`. A reinstalação preserva o snapshot. Novos snapshots incluem `kscreenlockerrc`; snapshots antigos de outros perfis não restauram a tela de bloqueio até serem atualizados.
+Ao aplicar o preset, o wallpaper Maldrakor instalado localmente é configurado na área de trabalho (todos os desktops retornados pelo Plasma) e na tela de bloqueio KDE. Para um preset antigo ou com imagem ausente, execute novamente `instalar-preset garuda-dr460nized` e depois `aplicar garuda-dr460nized` usando `scripts/perfis-kde.sh`. A reinstalação preserva o snapshot. Todos os presets do catálogo usam a política centralizada de wallpapers; snapshots pessoais novos incluem `kscreenlockerrc`.
 
 Visual inspirado no Garuda para KDE Plasma 6, sem instalar repositorios ou configuracoes de sistema do Garuda. Usa Sweet, BeautyLine, wallpaper Maldrakor, efeitos KWin e o layout Krema existente. Requer Git, curl, internet e Krema instalada. O menu global e a fidelidade visual dependem do painel existente; nao e uma copia integral do tema oficial.
 
@@ -414,3 +414,16 @@ nvm ls
 ```
 
 No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O modo dry-run não baixa nem instala NVM. A verificação do perfil inclui NVM, Node e npm.
+
+
+### Política compartilhada de wallpapers KDE
+
+O módulo `lib/kde-wallpaper.sh` resolve a imagem ao aplicar cada preset e configura os desktops retornados pelo Plasma e a tela de bloqueio. Garuda usa Maldrakor; Layan usa uma imagem instalada do pacote Layan; Breeze usa Nuvole/Next (variante escura quando disponível); Sweet e Catppuccin usam SVGs originais gerados localmente, não as imagens dos vídeos. Se um recurso obrigatório estiver ausente, o script avisa e não força outra imagem. A política é aplicada a snapshots com metadado `catalog_recipe`, inclusive antigos, sem sobrescrevê-los. Snapshots pessoais sem esse metadado e backups de recuperação mantêm as configurações capturadas; snapshots pessoais antigos sem `kscreenlockerrc` precisam ser atualizados após configurar a tela de bloqueio desejada. A verificação de recursos testa existência e tamanho não zero, não valida a decodificação completa. O dry-run não cria imagens nem altera a sessão.
+
+```bash
+bash scripts/perfis-kde.sh aplicar garuda-dr460nized --dry-run
+bash scripts/perfis-kde.sh aplicar garuda-dr460nized
+bash tests/smoke.sh
+```
+
+Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, monitores e tela de bloqueio em uma sessão Plasma real.
