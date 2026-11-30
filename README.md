@@ -1,21 +1,22 @@
 # Configs Linux — KDE Plasma
 
-Scripts para preparar e personalizar o KDE Plasma 6 no **Debian 13**, **Kubuntu/Ubuntu 26.04 LTS** e **CachyOS** (Pacman), com suporte adicional ao **perfil Dev Fullstack do LMDE 7 Cinnamon**. Inclui instalação de ferramentas, temas, barra de tarefas e gerenciamento de perfis visuais com backup.
+Scripts para preparar e personalizar o KDE Plasma 6 no **Debian 13**, **Kubuntu/Ubuntu 26.04 LTS** e **CachyOS** (Pacman), com suporte experimental aos perfis **LMDE 7 e Mint 22.3 Cinnamon**. Inclui instalação de ferramentas, temas, barra de tarefas e gerenciamento de perfis visuais com backup.
 
-## Linux Mint LMDE 7 (Cinnamon)
+## Linux Mint LMDE 7 / Mint 22.3 (Cinnamon)
 
-**Compatibilidade parcial:** somente `--profile dev-fullstack` está homologado no LMDE 7 Gigi (Debian 13). Os perfis `premium`, `full` e os scripts de visual/atalhos KDE exigem Plasma e não devem ser utilizados no Cinnamon. O script mantém a loja `mintinstall`, configura Flatpak/Flathub e instala fontes e ferramentas de desenvolvimento sem instalar Discover KDE.
+Os três perfis de instalação estão disponíveis experimentalmente: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
 git clone https://github.com/victoralecrim11/configs-linux.git
 cd configs-linux
 bash install.sh --detect
-bash install.sh --profile dev-fullstack --dry-run
-bash install.sh --profile dev-fullstack
+bash install.sh --profile premium --dry-run
+bash install.sh --profile premium
+bash scripts/perfis-cinnamon.sh listar
 ```
 
-**Veja o passo a passo completo para instalar o LMDE 7 no VirtualBox e usar o script:** [docs/lmde7.md](docs/lmde7.md). O `--check-session` valida exclusivamente KDE Wayland, portanto falhará no Cinnamon mesmo quando o perfil de desenvolvimento estiver liberado.
+Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e restauração](docs/perfis-cinnamon.md). Os comandos KDE abaixo são exclusivos do Plasma.
 
 ## Instalação rápida
 
