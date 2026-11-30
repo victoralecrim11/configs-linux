@@ -107,6 +107,9 @@ if (( LIST_PROFILES )); then
   exit 0
 fi
 if [[ -n "$VERIFY_PROFILE" ]]; then
+  if [[ "$DISTRO_BACKEND" == lmde && "$VERIFY_PROFILE" != dev && "$VERIFY_PROFILE" != dev-fullstack ]]; then
+    die "LMDE 7 Cinnamon: somente verificacao do perfil dev-fullstack e suportada."
+  fi
   case "$VERIFY_PROFILE" in premium|dev|dev-fullstack|full) ;; *) die "Perfil invalido em --verify-profile." ;; esac
   [[ "$VERIFY_PROFILE" != dev-fullstack ]] || VERIFY_PROFILE=dev
   record_file="$(install_status_root)/$VERIFY_PROFILE.state"
@@ -154,9 +157,6 @@ fi
 info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$PROFILE")"
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
-  if [[ "$DISTRO_BACKEND" == lmde && "$PROFILE" != dev ]]; then
-    die "LMDE 7 Cinnamon: Premium/Full requerem KDE Plasma. Use --profile dev-fullstack."
-  fi
   if [[ "$PROFILE" != dev ]]; then
     info "Premium: Papirus, Breeze Dark, wallpaper, painel superior, Krema"
     case "$DISTRO_BACKEND" in
