@@ -386,6 +386,8 @@ Detalhes em [docs/perfis-visuais.md](docs/perfis-visuais.md).
 
 ### Preset Garuda Dr460nized
 
+Ao aplicar o preset, o wallpaper Maldrakor instalado localmente é configurado na área de trabalho (todos os desktops retornados pelo Plasma) e na tela de bloqueio KDE. Para um preset antigo ou com imagem ausente, execute novamente `instalar-preset garuda-dr460nized` e depois `aplicar garuda-dr460nized` usando `scripts/perfis-kde.sh`. A reinstalação preserva o snapshot. Novos snapshots incluem `kscreenlockerrc`; snapshots antigos de outros perfis não restauram a tela de bloqueio até serem atualizados.
+
 Visual inspirado no Garuda para KDE Plasma 6, sem instalar repositorios ou configuracoes de sistema do Garuda. Usa Sweet, BeautyLine, wallpaper Maldrakor, efeitos KWin e o layout Krema existente. Requer Git, curl, internet e Krema instalada. O menu global e a fidelidade visual dependem do painel existente; nao e uma copia integral do tema oficial.
 
 ```bash
