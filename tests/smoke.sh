@@ -6,6 +6,37 @@ for script in "$ROOT/install.sh" "$ROOT"/lib/*.sh "$ROOT"/scripts/*.sh; do
   bash -n "$script"
 done
 echo "[OK] sintaxe Bash"
+# Wallpaper resolver: temporary fixtures, no KDE session or writes to real HOME.
+(
+  source "$ROOT/lib/kde-wallpaper.sh"
+  data="$(mktemp -d)"
+  trap 'rm -rf -- "$data"' EXIT
+  mkdir -p "$data/wallpapers/garuda-wallpapers" "$data/wallpapers/Layan/contents/images" "$data/wallpapers/Nuvole/contents/images" "$data/wallpapers/Nuvole/contents/images_dark"
+  for image in garuda-wallpapers/Maldrakor.jpg Layan/contents/images/test.png Nuvole/contents/images/light.png Nuvole/contents/images_dark/dark.png; do
+    printf 'fixture' > "$data/wallpapers/$image"
+  done
+  [[ "$(kde_wallpaper_resolve garuda-dr460nized "$data")" == "$data/wallpapers/garuda-wallpapers/Maldrakor.jpg" ]]
+  [[ "$(kde_wallpaper_resolve layan-minimalist-modern "$data")" == "$data/wallpapers/Layan/contents/images/test.png" ]]
+  [[ "$(kde_wallpaper_resolve breeze-classico "$data")" == "$data/wallpapers/Nuvole/contents/images/light.png" ]]
+  [[ "$(kde_wallpaper_resolve breeze-escuro-dock "$data")" == "$data/wallpapers/Nuvole/contents/images_dark/dark.png" ]]
+  for recipe in sweet-kde-videoyt catppuccin-mocha-videoyt; do
+    image="$(kde_wallpaper_resolve "$recipe" "$data")"
+    [[ -s "$image" ]]
+    grep -q '<svg ' "$image"
+    [[ "$(kde_wallpaper_resolve "$recipe" "$data")" == "$image" ]]
+  done
+  ! kde_wallpaper_resolve personalizado "$data"
+  rm -- "$data/wallpapers/garuda-wallpapers/Maldrakor.jpg"
+  ! kde_wallpaper_resolve garuda-dr460nized "$data"
+  busctl() { printf '%s\n' "$*" >> "$data/calls"; }
+  kwriteconfig6() { printf '%s\n' "$*" >> "$data/calls"; }
+  kde_wallpaper_apply "$data/wallpapers/Nuvole/contents/images/light.png" "$data"
+  grep -q 'evaluateScript' "$data/calls"
+  grep -q 'kscreenlockerrc.*WallpaperPlugin' "$data/calls"
+  grep -q 'kscreenlockerrc.*--key Image file://' "$data/calls"
+)
+echo "[OK] wallpapers KDE: seis presets, fallback, recursos ausentes e chamadas simuladas"
+
 # Regressao Debian 13: fonte OBS nao pode ser criada como 0600.
 # A instalacao usa umask 077; escrever com "sudo tee" deixava APT ilegivel
 # para o usuario e fazia o pacote Krema parecer indisponivel.
