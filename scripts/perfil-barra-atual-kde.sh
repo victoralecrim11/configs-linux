@@ -138,13 +138,13 @@ aplicar() {
 
   # Altera o painel em tempo real usando a API de scripts do Plasma.
   command -v busctl >/dev/null || erro "busctl nao encontrado."
-  js='(function(){var p=null;for(var i=0;i<panelIds.length;i++){var c=panelById(panelIds[i]);if(!c)continue;for(var j=0;j<c.widgetIds.length;j++){var w=c.widgetById(c.widgetIds[j]);if(w&&w.type==="org.kde.plasma.systemtray"){p=c;break;}}if(p)break;}if(!p)throw new Error("painel nao encontrado");p.location="top";p.height=36;p.lengthMode="fill";p.hiding="none";print("painel ajustado: "+p.id);})();'
+  js='(function(){var p=null;for(var i=0;i<panelIds.length;i++){var c=panelById(panelIds[i]);if(!c)continue;for(var j=0;j<c.widgetIds.length;j++){var w=c.widgetById(c.widgetIds[j]);if(w&&w.type==="org.kde.plasma.systemtray"){p=c;break;}}if(p)break;}if(!p)throw new Error("painel nao encontrado");p.location="top";p.height=36;p.lengthMode="fill";p.hiding="autohide";print("painel ajustado: "+p.id);})();'
   busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" || erro "Falha ao aplicar posicao do painel (backup: $b)."
 
-  # Aparencia: painel superior solido, nao flutuante, sempre visivel.
+  # Aparencia: painel superior solido, nao flutuante, auto-oculto.
   kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$id" --key opacityMode 1
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key floating 0
-  kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility 0
+  kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility 1
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --group Defaults --key thickness 36
 
   # Estado atual da Krema: dock inferior opaca, zoom controlado pelo app.
