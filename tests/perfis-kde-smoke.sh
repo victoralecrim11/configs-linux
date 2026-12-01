@@ -187,6 +187,31 @@ bash "$SCRIPT" dock off >/dev/null
 [[ -f "$STATE/.historico" ]] || [[ -d "$STATE/.historico" ]]
 grep -q '^Hidden=true$' "$CONFIG/autostart/com.bhyoo.krema.autostart.desktop"
 
+# Catppuccin: never use DodgeWindows; reset hover zoom and opacity even
+# when the local snapshot predates catalog_recipe metadata.
+bash "$SCRIPT" salvar catppuccin-mocha-videoyt --dock on >/dev/null
+: > "$HOME/mock-kwrite.log"
+bash "$SCRIPT" aplicar catppuccin-mocha-videoyt >/dev/null
+check_catppuccin_dock() {
+  local log="$HOME/mock-kwrite.log"
+  grep -q 'VisibilityMode --type int 1' "$log"
+  if grep -q 'VisibilityMode --type int 2' "$log"; then
+    echo '[ERRO] Catppuccin reativou DodgeWindows.' >&2; return 1
+  fi
+  grep -q 'ZoomStyle --type int 0' "$log"
+  grep -q 'ZoomAnimationPreset --type int 0' "$log"
+  grep -q 'MaxZoomFactor 1.5' "$log"
+  grep -q 'BackgroundStyle --type int 2' "$log"
+  grep -q 'BackgroundOpacity 0.85' "$log"
+  grep -q 'IconOpacityInactive 1.0' "$log"
+  grep -q 'IconOpacityMinimized 0.85' "$log"
+}
+check_catppuccin_dock
+: > "$HOME/mock-kwrite.log"
+bash "$SCRIPT" dock on >/dev/null
+check_catppuccin_dock
+echo '[OK] Catppuccin: AutoHide, zoom natural e opacidade no apply e dock on'
+
 printf 'conteudo-externo\n' > "$TMP/externo"
 rm -f -- "$CONFIG/kwinrc"
 ln -s -- "$TMP/externo" "$CONFIG/kwinrc"
