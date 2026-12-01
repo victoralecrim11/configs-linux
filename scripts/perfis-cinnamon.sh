@@ -73,7 +73,7 @@ dock_preflight() {
   done
 }
 dock_on() {
-  local style="${1:-}" size=48 width="" theme_dir theme_name hide_range
+  local style="${1:-}" size=48 width="" theme_dir theme_name hide_range hide_mode
   if [[ "$style" == cinnamon-catppuccin ]]; then
     size=36
     # 36 logical pixels on smaller screens, 48 on Full HD. Preserve launchers.
@@ -88,13 +88,27 @@ dock_on() {
   gsettings set "$dock_schema" icon-size "$size"
   if [[ "$style" == cinnamon-catppuccin ]]; then
     hide_range="$(gsettings range "$dock_schema" hide-mode)"
-    if grep -Fxq "'auto'" <<< "$hide_range"; then
-      gsettings set "$dock_schema" hide-mode auto
-    elif grep -Fxq "'autohide'" <<< "$hide_range"; then
-      gsettings set "$dock_schema" hide-mode autohide
-    else
-      die "Modo de ocultacao automatica Plank indisponivel."
+    # VirtualBox/VM X11 can lose edge events while the dock is hidden.
+    # Keep the dock accessible by default in VMs; preserve auto-hide on hardware.
+    hide_mode="${CINNAMON_CATPPUCCIN_HIDE_MODE:-}"
+    if [[ -z "$hide_mode" ]]; then
+      if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --vm --quiet; then
+        hide_mode=none
+      else
+        hide_mode=auto
+      fi
     fi
+    case "$hide_mode" in
+      none) grep -Fxq "'none'" <<< "$hide_range" || die "Modo visivel Plank indisponivel." ;;
+      auto)
+        if ! grep -Fxq "'auto'" <<< "$hide_range"; then
+          grep -Fxq "'autohide'" <<< "$hide_range" || die "Modo auto-hide Plank indisponivel."
+          hide_mode=autohide
+        fi ;;
+      *) die "CINNAMON_CATPPUCCIN_HIDE_MODE deve ser auto ou none." ;;
+    esac
+    gsettings set "$dock_schema" hide-mode "$hide_mode"
+    info "Visibilidade Catppuccin Plank: $hide_mode"
     if gsettings range "$dock_schema" pressure-reveal >/dev/null 2>&1; then gsettings set "$dock_schema" pressure-reveal false; fi
     if gsettings range "$dock_schema" hide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" hide-delay 700; fi
     if gsettings range "$dock_schema" unhide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" unhide-delay 0; fi
@@ -139,7 +153,7 @@ PY_THEME
 }
 # Restart after Cinnamon panel and GTK theme changes, not while they are in flight.
 dock_restart_catppuccin() {
-  local i log="$state/plank.log"
+  local i plank_log="$state/plank.log"
   if pgrep -u "$UID" -x plank >/dev/null; then
     pkill -u "$UID" -x plank || true
     for i in {1..20}; do
@@ -150,15 +164,15 @@ dock_restart_catppuccin() {
       die "Plank nao encerrou; confira outras entradas de autostart."
     fi
   fi
-  nohup plank > "$log" 2>&1 </dev/null &
+  nohup plank > "$plank_log" 2>&1 </dev/null &
   for i in {1..20}; do
     sleep 0.15
     if pgrep -u "$UID" -x plank >/dev/null; then
-      info "Plank reiniciado; log: $log"
+      info "Plank reiniciado; log: $plank_log"
       return 0
     fi
   done
-  die "Plank nao iniciou; consulte $log"
+  die "Plank nao iniciou; consulte $plank_log"
 }
 dock_off() { rm -f -- "$auto"; pkill -u "$UID" -x plank || true; }
 case "$cmd" in
