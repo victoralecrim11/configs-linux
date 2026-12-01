@@ -410,6 +410,7 @@ restore_config() {
 # Alterna o painel principal ao vivo sem remover widgets.
 panel_for_dock() {
   local mode="$1" style="${2:-}" edge result js hiding=none
+  [[ "$style" == catppuccin-mocha-videoyt ]] || style=""
   [[ "$mode" != on ]] || hiding=autohide
   case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
