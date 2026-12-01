@@ -113,7 +113,20 @@ dock_on() {
     if [[ ! -e "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]]; then
       cp -- "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme"
     fi
-    [[ -f "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]] && cmp -s "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme" || die "Tema gerenciado divergente: $theme_dir"
+    # Plank serializes dock.theme with comments on startup. Compare the
+    # managed values, not bytes, so repeated application remains idempotent.
+    [[ -f "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]] || die "Tema gerenciado invalido: $theme_dir"
+    python3 - "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme" <<'PY_THEME' || die "Tema gerenciado divergente: $theme_dir"
+import configparser, sys
+expected, installed = (configparser.ConfigParser(interpolation=None) for _ in range(2))
+for config, path in zip((expected, installed), sys.argv[1:]):
+    with open(path, encoding="utf-8") as file:
+        config.read_file(file)
+for section in expected.sections():
+    for key, value in expected.items(section):
+        if installed.get(section, key, fallback=None) != value:
+            raise SystemExit(f"Configuracao divergente: {section}.{key}")
+PY_THEME
     gsettings set "$dock_schema" theme "$theme_name"
     if gsettings range "$dock_schema" offset >/dev/null 2>&1; then gsettings set "$dock_schema" offset 0; fi
     if gsettings range "$dock_schema" items-alignment >/dev/null 2>&1; then gsettings set "$dock_schema" items-alignment center; fi
