@@ -4,6 +4,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/lib/platform.sh"
 source "$ROOT/lib/core.sh"
 source "$ROOT/lib/cinnamon-themes.sh"
+source "$ROOT/lib/cinnamon-panel.sh"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon"
 auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/linux-hybrid-plank.desktop"
 dock_schema="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
@@ -38,7 +39,7 @@ session() {
   detect_platform || die "Distro nao suportada."
   [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]] || die "Use apenas LMDE 7 ou Mint 22.3."
   [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Entre em Cinnamon X11 para usar Plank."
-  require_cmd dconf; require_cmd gsettings
+  require_cmd dconf; require_cmd gsettings; require_cmd python3
   gsettings list-keys org.cinnamon >/dev/null || die "Schema Cinnamon indisponivel."
 }
 backup() {
@@ -72,13 +73,19 @@ dock_preflight() {
   done
 }
 dock_on() {
+  local style="${1:-}" size=48
+  [[ "$style" != cinnamon-catppuccin ]] || size=36
   require_cmd plank
   gsettings set "$dock_schema" position bottom
   gsettings set "$dock_schema" alignment center
-  gsettings set "$dock_schema" icon-size 48
+  gsettings set "$dock_schema" icon-size "$size"
   gsettings set "$dock_schema" hide-mode intelligent
   gsettings set "$dock_schema" zoom-percent 150
   gsettings set "$dock_schema" zoom-enabled true
+  if [[ "$style" == cinnamon-catppuccin ]]; then
+    if gsettings range "$dock_schema" offset >/dev/null 2>&1; then gsettings set "$dock_schema" offset 0; fi
+    if gsettings range "$dock_schema" items-alignment >/dev/null 2>&1; then gsettings set "$dock_schema" items-alignment center; fi
+  fi
   mkdir -p "$(dirname "$auto")"
   printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=plank\nX-GNOME-Autostart-enabled=true\n' > "$auto"
   if ! pgrep -u "$UID" -x plank >/dev/null; then nohup plank >/dev/null 2>&1 </dev/null & fi
@@ -96,13 +103,19 @@ if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
   if [[ "$cmd" == aplicar && ( "$name" == cinnamon-sweet || "$name" == cinnamon-catppuccin ) ]]; then
     info "Tema: $(cinnamon_theme_name "$name"); instala se ausente, sem sudo."
+    [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36px, painel superior 28px auto-oculto."
   fi
   exit 0
 fi
 session
 case "$cmd" in
   restaurar) [[ -f "$state/last-backup" ]] || die "Sem backup."; restore "$(cat "$state/last-backup")";;
-  dock) if [[ "$name" == on ]]; then dock_preflight; fi; backup; if [[ "$name" == on ]]; then dock_on; else dock_off; fi;;
+  dock) if [[ "$name" == on ]]; then dock_preflight; fi; backup
+    if [[ "$name" == on ]]; then
+      style="$(cat "$state/current" 2>/dev/null || true)"
+      compact=0; [[ "$style" != cinnamon-catppuccin ]] || compact=1
+      dock_on "$style"; cinnamon_panel_for_dock on "$compact"
+    else cinnamon_panel_for_dock off; dock_off; fi;;
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
       if [[ ! -f "$state/original" ]]; then backup; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
@@ -118,19 +131,14 @@ case "$cmd" in
     esac
     backup
     if [[ "$name" == cinnamon-minimalist ]]; then
-      dock_off; gsettings set org.cinnamon desktop-effects false
+      cinnamon_panel_for_dock off; dock_off; gsettings set org.cinnamon desktop-effects false
     else
       gsettings set org.cinnamon desktop-effects true
-      # Move apenas o painel unico; preserva applets e layouts multi-monitor.
-      panels="$(gsettings get org.cinnamon panels-enabled)"
-      panel_pattern="^\\['([0-9]+):([0-9]+):bottom'\\]$"
-      if [[ "$panels" =~ $panel_pattern ]]; then
-        gsettings set org.cinnamon panels-enabled "['${BASH_REMATCH[1]}:${BASH_REMATCH[2]}:top']"
-      else
-        info "Painel existente preservado; mova manualmente para cima se necessario."
-      fi
-      dock_on
+      compact=0; [[ "$name" != cinnamon-catppuccin ]] || compact=1
+      dock_on "$name"
+      cinnamon_panel_for_dock on "$compact"
       [[ -z "$theme" ]] || cinnamon_theme_apply "$theme"
+      if [[ "$name" == cinnamon-catppuccin ]]; then cinnamon_catppuccin_details; fi
       info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
     fi
     printf '%s\n' "$name" > "$state/current"
