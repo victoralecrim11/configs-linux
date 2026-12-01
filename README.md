@@ -441,3 +441,7 @@ bash scripts/atalhos-windows-cinnamon.sh --apply
 ```
 
 Atalhos são registrados com backup; conflitos e aplicativos ausentes podem exigir ajuste manual. No KDE a ativação dos lançadores pode exigir novo login.
+
+### Controles de janela
+
+Os perfis visuais Cinnamon e KDE aplicam minimizar, maximizar e fechar à direita, preservando o tema. A restauração de backup mantém a configuração original.

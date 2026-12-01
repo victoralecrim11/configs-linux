@@ -56,7 +56,6 @@ cinnamon_catppuccin_details() {
       fi
     done
   done
-  gsettings set org.cinnamon.desktop.wm.preferences button-layout 'close,minimize,maximize:'
   image="${CINNAMON_CATPPUCCIN_WALLPAPER:-$ROOT/assets/cinnamon-catppuccin-skyline.svg}"
   if [[ ! -f "$image" ]]; then
     warn "Wallpaper Catppuccin ausente; mantendo o atual."

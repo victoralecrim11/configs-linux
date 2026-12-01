@@ -373,8 +373,8 @@ case "$cmd" in
     else cinnamon_panel_for_dock off; dock_off; fi;;
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
-      if [[ ! -f "$state/original" ]]; then backup; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
-      backup; restore "$(cat "$state/original")"; printf '%s\n' "$name" > "$state/current"; bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."; exit 0
+      if [[ ! -f "$state/original" ]]; then backup; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
+      backup; restore "$(cat "$state/original")"; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."; exit 0
     fi
     theme=""
     if [[ "$name" != cinnamon-minimalist ]]; then dock_preflight; fi
@@ -399,6 +399,7 @@ case "$cmd" in
       fi
       info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
     fi
+    gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"
     printf '%s\n' "$name" > "$state/current"
     bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos nas configuracoes do Cinnamon."
     ;;

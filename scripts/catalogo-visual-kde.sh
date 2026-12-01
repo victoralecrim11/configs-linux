@@ -206,6 +206,8 @@ register_one() {
   mkdir -p "$config"
   [[ -f "$config/kdeglobals" ]] || : > "$config/kdeglobals"
   [[ -f "$config/kwinrc" ]] || : > "$config/kwinrc"
+  set_key "$config/kwinrc" org.kde.kdecoration2 ButtonsOnLeft ""
+  set_key "$config/kwinrc" org.kde.kdecoration2 ButtonsOnRight IAX
   set_key "$config/kdeglobals" KDE LookAndFeelPackage "$look"
   set_key "$config/kdeglobals" Icons Theme "$icons"
   set_key "$config/kdeglobals" General ColorScheme "$colors"

@@ -86,6 +86,8 @@ if bash "$SCRIPT" aplicar original --dock invalido --dry-run >/dev/null 2>&1; th
   echo '[ERRO] Aceitou modo de dock invalido.' >&2; exit 1
 fi
 bash "$SCRIPT" aplicar original >/dev/null
+grep -Fq -- "--key ButtonsOnLeft " "$HOME/mock-kwrite.log"
+grep -Fq -- "--key ButtonsOnRight IAX" "$HOME/mock-kwrite.log"
 # Cada backup novo inclui data, horario e PID no nome.
 backup_count=$(find "$STATE/.historico" -mindepth 1 -maxdepth 1 -type d -name 'antes-original-*' -printf '%f\n' | grep -Ec 'antes-original-[0-9]{8}-[0-9]{6}-[0-9]+' || true)
 [[ "$backup_count" -gt 0 ]] || { echo '[ERRO] Backup com PID nao encontrado' >&2; exit 1; }

@@ -658,11 +658,23 @@ apply_profile() {
       die "Falha ao configurar icones; backup: $backup"
     fi
   fi
+  # Apply the common button layout only on activation, not exact rollback.
+  if [[ -z "$custom_dir" ]]; then
+    if ! (kwriteconfig6 --file "$CONFIG_DIR/kwinrc" --group org.kde.kdecoration2 --key ButtonsOnLeft "" &&
+          kwriteconfig6 --file "$CONFIG_DIR/kwinrc" --group org.kde.kdecoration2 --key ButtonsOnRight IAX); then
+      restore_config "$backup" || true
+      systemctl --user start plasma-plasmashell.service || true
+      die "Falha ao configurar botoes; backup: $backup"
+    fi
+  fi
   if ! systemctl --user start plasma-plasmashell.service; then
     msg "Plasma nao iniciou; tentando reverter..."
     restore_config "$backup" || true
     systemctl --user start plasma-plasmashell.service || true
     die "Nao foi possivel ativar o perfil; backup: $backup"
+  fi
+  if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
   fi
   # Only catalog recipes receive a fixed wallpaper. Personal snapshots and
   # rollback retain their own per-monitor and lock-screen settings.
