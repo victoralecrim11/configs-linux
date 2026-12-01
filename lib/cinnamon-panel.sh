@@ -34,3 +34,25 @@ else:
 print("[INFO] Painel Cinnamon:", "superior auto-oculto" if mode == "on" else "inferior visivel")
 PY
 }
+
+# Reference-inspired details; do not claim original LinuxScoop assets.
+cinnamon_catppuccin_details() {
+  local icon dir image uri
+  for icon in Mint-Y-Purple Mint-Y-Dark-Purple Papirus-Dark; do
+    for dir in "$HOME/.icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons" /usr/share/icons; do
+      if [[ -f "$dir/$icon/index.theme" ]]; then
+        gsettings set org.cinnamon.desktop.interface icon-theme "$icon"
+        break 2
+      fi
+    done
+  done
+  gsettings set org.cinnamon.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+  image="${CINNAMON_CATPPUCCIN_WALLPAPER:-$ROOT/assets/cinnamon-catppuccin-skyline.svg}"
+  if [[ ! -f "$image" ]]; then
+    warn "Wallpaper Catppuccin ausente; mantendo o atual."
+    return 0
+  fi
+  uri="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri())' "$image")"
+  gsettings set org.cinnamon.desktop.background picture-uri "$uri"
+  gsettings set org.cinnamon.desktop.background picture-options zoom
+}
