@@ -67,7 +67,7 @@ restore() {
 dock_preflight() {
   require_cmd plank
   local key
-  for key in position alignment icon-size hide-mode zoom-percent zoom-enabled; do
+  for key in position alignment icon-size hide-mode zoom-percent zoom-enabled theme; do
     gsettings range "$dock_schema" "$key" >/dev/null || die "Configuracao Plank indisponivel: $key. Instale Plank pelo perfil premium."
     [[ "$(gsettings writable "$dock_schema" "$key")" == true ]] || die "Configuracao Plank bloqueada: $key"
   done
@@ -87,9 +87,6 @@ dock_on() {
   gsettings set "$dock_schema" alignment center
   gsettings set "$dock_schema" icon-size "$size"
   gsettings set "$dock_schema" hide-mode intelligent
-  if [[ "$style" != cinnamon-catppuccin ]]; then
-    gsettings set "$dock_schema" hide-mode auto
-  fi
   gsettings set "$dock_schema" zoom-percent 150
   gsettings set "$dock_schema" zoom-enabled true
   if [[ "$style" == cinnamon-catppuccin ]]; then
@@ -137,7 +134,7 @@ case "$cmd" in
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
       if [[ ! -f "$state/original" ]]; then backup; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
-      backup; restore "$(cat "$state/original")"; printf '%s\n' "$name" > "$state/current"; exit 0
+      backup; restore "$(cat "$state/original")"; printf '%s\n' "$name" > "$state/current"; bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."; exit 0
     fi
     theme=""
     if [[ "$name" != cinnamon-minimalist ]]; then dock_preflight; fi
