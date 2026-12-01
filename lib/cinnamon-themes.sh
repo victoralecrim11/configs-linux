@@ -51,18 +51,56 @@ cinnamon_theme_fetch() (
     curl --fail --show-error --location --retry 2 --connect-timeout 15 --max-time 180 \
       "https://github.com/catppuccin/gtk/releases/download/v1.0.3/$name.zip" -o "$stage/theme.zip"
     python3 - "$stage/theme.zip" "$stage" "$name" <<'PY'
-import sys, zipfile
-from pathlib import PurePosixPath
+import shutil, stat, sys, zipfile
+from pathlib import Path, PurePosixPath
 archive, dest, name = sys.argv[1:]
 with zipfile.ZipFile(archive) as z:
     members = z.infolist()
     if not members or sum(m.file_size for m in members) > 256 * 1024 * 1024:
         raise SystemExit("Arquivo de tema vazio ou grande demais.")
+    files = {}
     for m in members:
         p = PurePosixPath(m.filename)
-        if not p.parts or p.is_absolute() or p.parts[0] != name or ".." in p.parts or "\\" in m.filename:
-            raise SystemExit("Caminho inesperado no ZIP.")
-    z.extractall(dest)
+        mode = stat.S_IFMT(m.external_attr >> 16)
+        if (not p.parts or p.is_absolute() or ".." in p.parts or "\\" in m.filename
+                or ":" in p.parts[0] or mode not in (0, stat.S_IFREG, stat.S_IFDIR)):
+            raise SystemExit(f"Caminho ou tipo inseguro no ZIP: {m.filename!r}")
+        if m.is_dir():
+            continue
+        if p in files:
+            raise SystemExit(f"Arquivo duplicado no ZIP: {m.filename!r}")
+        files[p] = m
+    # Official release bundles can use -dark/-light directories. Discover
+    # actual theme roots by their required Cinnamon and GTK3 files.
+    roots = {p.parent.parent for p, m in files.items()
+             if p.parts[-2:] == ("cinnamon", "cinnamon.css") and m.file_size
+             and (g := files.get(p.parent.parent / "gtk-3.0/gtk.css")) and g.file_size}
+    dark = [r for r in roots if r.name.lower() == (name + "-dark").lower()]
+    exact = [r for r in roots if r.name == name]
+    other_dark = [r for r in roots if r.name.lower().endswith("-dark")]
+    if len(dark) == 1:
+        root = dark[0]
+    elif len(exact) == 1 and not dark:
+        root = exact[0]
+    elif len(other_dark) == 1 and not dark:
+        root = other_dark[0]
+    elif len(roots) == 1 and not next(iter(roots)).name.lower().endswith("-light"):
+        root = next(iter(roots))
+    else:
+        raise SystemExit("Tema Cinnamon/GTK3 escuro ausente ou ambiguo no ZIP: " +
+                         ", ".join(sorted(str(r) for r in roots)))
+    print(f"[INFO] Variante Catppuccin selecionada: {root}")
+    # Normalize to our stable local theme name, extracting only the chosen
+    # variant into fresh staging. No symlinks or absolute paths are accepted.
+    target = Path(dest) / name
+    target.mkdir()
+    for p, m in files.items():
+        if not p.is_relative_to(root):
+            continue
+        out = target / p.relative_to(root)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with z.open(m) as source, out.open("xb") as sink:
+            shutil.copyfileobj(source, sink)
 PY
     src="$stage/$name"
   fi
