@@ -3,6 +3,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/lib/platform.sh"
 source "$ROOT/lib/core.sh"
+source "$ROOT/lib/cinnamon-themes.sh"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon"
 auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/linux-hybrid-plank.desktop"
 dock_schema="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
@@ -83,7 +84,6 @@ dock_on() {
   if ! pgrep -u "$UID" -x plank >/dev/null; then nohup plank >/dev/null 2>&1 </dev/null & fi
 }
 dock_off() { rm -f -- "$auto"; pkill -u "$UID" -x plank || true; }
-theme_exists() { [[ -d "$HOME/.themes/$1/cinnamon" || -d "${XDG_DATA_HOME:-$HOME/.local/share}/themes/$1/cinnamon" || -d "/usr/share/themes/$1/cinnamon" ]]; }
 case "$cmd" in
   listar) (( ${#args[@]} <= 1 )) || { usage; die "Argumentos extras em listar."; }; printf '%s\n' "${profiles[@]}"; exit 0;;
   atual) (( ${#args[@]} == 1 )) || { usage; die "Argumentos extras em atual."; }; if [[ -f "$state/current" ]]; then cat "$state/current"; else echo "Sem perfil registrado"; fi; exit 0;;
@@ -92,7 +92,13 @@ case "$cmd" in
   restaurar) (( ${#args[@]} == 1 )) || die "Argumentos extras em restaurar.";;
   *) die "Use listar|atual|aplicar NOME|dock on|off|restaurar [--dry-run]";;
 esac
-if (( dry )); then info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"; exit 0; fi
+if (( dry )); then
+  info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
+  if [[ "$cmd" == aplicar && ( "$name" == cinnamon-sweet || "$name" == cinnamon-catppuccin ) ]]; then
+    info "Tema: $(cinnamon_theme_name "$name"); instala se ausente, sem sudo."
+  fi
+  exit 0
+fi
 session
 case "$cmd" in
   restaurar) [[ -f "$state/last-backup" ]] || die "Sem backup."; restore "$(cat "$state/last-backup")";;
@@ -103,12 +109,13 @@ case "$cmd" in
       backup; restore "$(cat "$state/original")"; printf '%s\n' "$name" > "$state/current"; exit 0
     fi
     theme=""
-    case "$name" in
-      cinnamon-sweet) theme="${CINNAMON_SWEET_THEME:-Sweet}";;
-      cinnamon-catppuccin) theme="${CINNAMON_CATPPUCCIN_THEME:-Catppuccin-Mocha}";;
-    esac
-    if [[ -n "$theme" ]]; then theme_exists "$theme" || die "Instale o tema Cinnamon '$theme' pelo gerenciador de temas antes de aplicar."; fi
     if [[ "$name" != cinnamon-minimalist ]]; then dock_preflight; fi
+    case "$name" in
+      cinnamon-sweet|cinnamon-catppuccin)
+        theme="$(cinnamon_theme_name "$name")"
+        cinnamon_theme_fetch "$name" "$theme"
+        ;;
+    esac
     backup
     if [[ "$name" == cinnamon-minimalist ]]; then
       dock_off; gsettings set org.cinnamon desktop-effects false
@@ -123,7 +130,7 @@ case "$cmd" in
         info "Painel existente preservado; mova manualmente para cima se necessario."
       fi
       dock_on
-      [[ -z "$theme" ]] || gsettings set org.cinnamon.theme name "$theme"
+      [[ -z "$theme" ]] || cinnamon_theme_apply "$theme"
       info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
     fi
     printf '%s\n' "$name" > "$state/current"
