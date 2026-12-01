@@ -15,6 +15,10 @@ native=(
   'kwin|Overview|Meta+Tab'
   'kwin|Window Quick Tile Left|Meta+Left'
   'kwin|Window Quick Tile Right|Meta+Right'
+  'kwin|Window Maximize|Meta+Up'
+  'kwin|Window Minimize|Meta+Down'
+  'kwin|Switch One Desktop to the Left|Meta+Ctrl+Left'
+  'kwin|Switch One Desktop to the Right|Meta+Ctrl+Right'
   'kwin|Walk Through Windows|Alt+Tab'
   'kwin|Window Close|Alt+F4'
   'ksmserver|Lock Session|Meta+L'
@@ -44,6 +48,9 @@ for entry in "${native[@]}"; do
   [[ -n "$current" ]] || { echo "Nao encontrado: $group/$action"; continue; }
   # Preservar configuracoes personalizadas, se ja estiverem atribuidas.
   current_shortcut="${current%%,*}"
+  default_shortcut="${current#*,}"; default_shortcut="${default_shortcut%%,*}"
+  # Permite migrar o atalho original, nao um atalho personalizado.
+  if [[ "$current_shortcut" == "$default_shortcut" ]]; then current_shortcut=none; fi
   # Meta+W e o padrao KDE para Visao Geral. O preset Windows o move para Meta+Tab.
   if [[ "$group" == kwin && "$action" == Overview && "$current_shortcut" == "Meta+W" ]]; then
     current_shortcut=none
