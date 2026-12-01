@@ -73,18 +73,36 @@ dock_preflight() {
   done
 }
 dock_on() {
-  local style="${1:-}" size=48
-  [[ "$style" != cinnamon-catppuccin ]] || size=36
+  local style="${1:-}" size=48 width="" theme_dir
+  if [[ "$style" == cinnamon-catppuccin ]]; then
+    size=36
+    # 36 logical pixels on smaller screens, 48 on Full HD. Preserve launchers.
+    if command -v xrandr >/dev/null; then
+      width="$(xrandr --current 2>/dev/null | awk '/ connected primary / { for(i=1;i<=NF;i++) if($i ~ /^[0-9]+x[0-9]+[+]/){split($i,a,"x");print a[1];exit} }' || true)"
+      if [[ "$width" =~ ^[0-9]+$ ]] && (( width >= 1920 )); then size=48; fi
+    fi
+  fi
   require_cmd plank
   gsettings set "$dock_schema" position bottom
   gsettings set "$dock_schema" alignment center
   gsettings set "$dock_schema" icon-size "$size"
   gsettings set "$dock_schema" hide-mode intelligent
+  if [[ "$style" != cinnamon-catppuccin ]]; then
+    gsettings set "$dock_schema" hide-mode auto
+  fi
   gsettings set "$dock_schema" zoom-percent 150
   gsettings set "$dock_schema" zoom-enabled true
   if [[ "$style" == cinnamon-catppuccin ]]; then
+    theme_dir="${XDG_DATA_HOME:-$HOME/.local/share}/plank/themes/Linux-Hybrid-Catppuccin"
+    mkdir -p "$theme_dir"
+    if [[ ! -e "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]]; then
+      cp -- "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme"
+    fi
+    gsettings set "$dock_schema" theme Linux-Hybrid-Catppuccin
     if gsettings range "$dock_schema" offset >/dev/null 2>&1; then gsettings set "$dock_schema" offset 0; fi
     if gsettings range "$dock_schema" items-alignment >/dev/null 2>&1; then gsettings set "$dock_schema" items-alignment center; fi
+  elif [[ "$(gsettings get "$dock_schema" theme)" == "'Linux-Hybrid-Catppuccin'" ]]; then
+    gsettings reset "$dock_schema" theme
   fi
   mkdir -p "$(dirname "$auto")"
   printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=plank\nX-GNOME-Autostart-enabled=true\n' > "$auto"
@@ -103,7 +121,7 @@ if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
   if [[ "$cmd" == aplicar && ( "$name" == cinnamon-sweet || "$name" == cinnamon-catppuccin ) ]]; then
     info "Tema: $(cinnamon_theme_name "$name"); instala se ausente, sem sudo."
-    [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36px, painel superior 28px auto-oculto."
+    [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel superior 28px auto-oculto."
   fi
   exit 0
 fi
@@ -142,5 +160,6 @@ case "$cmd" in
       info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
     fi
     printf '%s\n' "$name" > "$state/current"
+    bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos nas configuracoes do Cinnamon."
     ;;
 esac
