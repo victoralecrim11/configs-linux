@@ -62,7 +62,7 @@ Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaura
 
 ## Dock, painel e atalhos Windows
 
-Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação inteligente. A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
+Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação automática por deslizamento (sem fade global). A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
 
 ```bash
 bash scripts/atalhos-windows-cinnamon.sh --dry-run
@@ -70,3 +70,26 @@ bash scripts/atalhos-windows-cinnamon.sh --apply
 ```
 
 Os perfis de instalação e aplicação visual normal acionam o mapa de atalhos, com backup dconf. Super (Win)+E, D, L, R, Tab, setas, Ctrl+Super+setas, Super+Shift+S, Alt+Tab, Alt+F4, Ctrl+Alt+T e, se os aplicativos existirem, Super+I e Ctrl+Shift+Esc. O mapa substitui apenas os conflitos conhecidos de Super+L (Looking Glass) e Super+Up/Down (tile vertical), preserva demais atalhos ocupados e informa incompatibilidades. Win+V e menu de contexto Win+X não são emulados. Valide no Cinnamon e na VM.
+
+
+### Reparar a animação do Plank no Catppuccin
+
+Com cinnamon-catppuccin ativo, execute:
+
+```bash
+cd ~/configs-linux
+git pull --ff-only
+bash scripts/perfis-cinnamon.sh atual
+bash scripts/perfis-cinnamon.sh dock on
+```
+
+O script preserva os lançadores, guarda backup dconf e seleciona uma versão do tema identificada pelo hash do arquivo, sem substituir a cópia antiga. Usa FadeOpacity=1 (deslizamento), zoom 150%, auto-hide independente das janelas e desativa pressure-reveal quando disponível. Reinicia Plank após as alterações de painel e tema. O fundo Mocha mantém a própria transparência. Para investigar se o erro persistir, execute:
+
+```bash
+plank --version
+gsettings list-recursively net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
+pgrep -a -u "$UID" -x plank
+tail -n 60 "${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon/plank.log"
+```
+
+Se o problema persistir mesmo com ocultação desligada temporariamente nas preferências do Plank, investigue composição X11/Muffin e aceleração gráfica (especialmente em VM). Os testes isolados verificam as configurações e a sequência de reinício, mas não reproduzem o hover real.
