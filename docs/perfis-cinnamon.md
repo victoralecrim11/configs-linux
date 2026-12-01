@@ -36,7 +36,7 @@ bash scripts/perfis-cinnamon.sh restaurar
 |---|---|
 | cinnamon-macos | Plank animado e painel superior |
 | cinnamon-sweet | Mesmo layout, tema Cinnamon/GTK Sweet instalado automaticamente |
-| cinnamon-catppuccin | Mesmo layout, tema Cinnamon/GTK Catppuccin Mocha Mauve instalado automaticamente |
+| cinnamon-catppuccin | Mocha Mauve, dock central compacta translúcida, painel superior de 28 px auto-oculto, relógio central quando existente e wallpaper urbano inspirado na referência |
 | cinnamon-minimalist | Desliga Plank e efeitos Cinnamon |
 | cinnamon-classic | Restaura primeiro snapshot do usuário, não redefine configurações de fábrica |
 
@@ -52,8 +52,19 @@ O Sweet vem de [EliverLara/Sweet](https://github.com/EliverLara/Sweet/tree/c405a
 
 Os arquivos ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/themes`. O script valida CSS Cinnamon e GTK3 antes de mover os arquivos baixados e aplica o tema do desktop, dos aplicativos GTK3 e das bordas quando disponíveis. Não executa instaladores externos, não usa sudo e não sobrescreve temas existentes. Se a pasta existente estiver incompleta, informa o problema. Variáveis CINNAMON_SWEET_THEME e CINNAMON_CATPPUCCIN_THEME continuam aceitas para temas personalizados já instalados, inclusive o nome legado Catppuccin-Mocha.
 
-Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. Ícones, wallpapers, GTK4/libadwaita e Flatpak não são alterados. A validação automatizada usa arquivos simulados; teste a aparência em VM.
+Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à esquerda e aplica um SVG urbano original. GTK4/libadwaita e Flatpak não são alterados. A validação automatizada usa arquivos simulados; teste a aparência em VM.
 
 Magic Lamp: abra Configurações → Extensões → Baixar → Magic Lamp Effect (https://cinnamon-spices.linuxmint.com/extensions/view/102). Instale e habilite manualmente; confirme compatibilidade. Burn My Windows (https://cinnamon-spices.linuxmint.com/extensions/view/103) e Flipper são opcionais via Spices. Não habilite efeitos de minimizar concorrentes.
 
 Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaurar recupera último snapshot, incluindo dconf Cinnamon, Plank e autostart gerenciado. Logout/login pode ser necessário. A restauração sobrescreve alterações Cinnamon feitas depois do snapshot. Não use sudo nos comandos de perfil. Os testes de simulação não validam a animação real na VM.
+
+## Dock, painel e atalhos Windows
+
+Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação inteligente. A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
+
+```bash
+bash scripts/atalhos-windows-cinnamon.sh --dry-run
+bash scripts/atalhos-windows-cinnamon.sh --apply
+```
+
+Os perfis de instalação e aplicação visual normal acionam o mapa de atalhos, com backup dconf. Super (Win)+E, D, L, R, Tab, setas, Ctrl+Super+setas, Super+Shift+S, Alt+Tab, Alt+F4, Ctrl+Alt+T e, se os aplicativos existirem, Super+I e Ctrl+Shift+Esc. O mapa substitui apenas os conflitos conhecidos de Super+L (Looking Glass) e Super+Up/Down (tile vertical), preserva demais atalhos ocupados e informa incompatibilidades. Win+V e menu de contexto Win+X não são emulados. Valide no Cinnamon e na VM.
