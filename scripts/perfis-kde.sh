@@ -467,11 +467,18 @@ krema_autohide() {
     esac
   done
   if [[ "$style" == catppuccin-mocha-videoyt ]]; then
-    for kv in IconSize=36 IconSpacing=4 CornerRadius=12 VisibilityMode=2 BackgroundStyle=2; do
+    # AutoHide (1) is already set above. DodgeWindows (2) changes
+    # visibility with overlapping windows and is not the intended preset.
+    # Explicitly restore the hover animation after loading older snapshots.
+    for kv in IconSize=36 IconSpacing=4 CornerRadius=12 BackgroundStyle=2 ZoomStyle=0 ZoomAnimationPreset=0; do
       kwriteconfig6 --file kremarc --group General --key "${kv%%=*}" --type int "${kv#*=}" || die "Falha ao ajustar dock Catppuccin."
     done
     kwriteconfig6 --file kremarc --group General --key MaxZoomFactor 1.5
-    kwriteconfig6 --file kremarc --group General --key BackgroundOpacity 0.75
+    kwriteconfig6 --file kremarc --group General --key BackgroundOpacity 0.85
+    kwriteconfig6 --file kremarc --group General --key IconOpacityActive 1.0
+    kwriteconfig6 --file kremarc --group General --key IconOpacityInactive 1.0
+    kwriteconfig6 --file kremarc --group General --key IconOpacityMinimized 0.85
+    kwriteconfig6 --file kremarc --group General --key DodgeActiveOnly --type bool false
     kwriteconfig6 --file kremarc --group General --key UseSystemColor --type bool false
     kwriteconfig6 --file kremarc --group General --key UseAccentColor --type bool false
     kwriteconfig6 --file kremarc --group General --key TintColor "#313244"
@@ -672,8 +679,10 @@ apply_profile() {
       msg "AVISO: wallpaper do preset indisponivel; confira os recursos instalados."
     fi
   fi
-  panel_for_dock "$dock" "$appearance_recipe"
-  dock_switch "$dock" "$dir" "$appearance_recipe"
+  local dock_style="$appearance_recipe"
+  if [[ -z "$custom_dir" && "$name" == catppuccin-mocha-videoyt ]]; then dock_style="$name"; fi
+  panel_for_dock "$dock" "$dock_style"
+  dock_switch "$dock" "$dir" "$dock_style"
   # Perfis especiais podem manter a Krema sempre visivel como na referencia visual.
   # O comportamento padrao (auto-hide) dos demais perfis permanece inalterado.
   if [[ "$dock" == on && "$(read_metadata "$dir/info" dock_visibility)" == always ]]; then
