@@ -491,6 +491,21 @@ bash tests/smoke.sh
 Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, monitores e tela de bloqueio em uma sessão Plasma real.
 
 
+### Krema Catppuccin: dock sem zoom ou excessivamente transparente
+
+O preset usa AutoHide (`VisibilityMode=1`), não DodgeWindows (`2`). Este último depende da sobreposição de janelas e pode produzir transições indesejadas. A receita reaplica zoom parabólico de 1,5x, animação Natural, fundo Mocha tingido com opacidade 0,85 e ícones ativos/inativos opacos (minimizados 0,85). A configuração é gravada após encerrar a Krema, antes de reiniciá-la. Outros presets não recebem essas mudanças.
+
+Para atualizar somente a dock, com Catppuccin já ativo (não precisa reinstalar o tema):
+
+```bash
+cd ~/configs-linux
+git pull --ff-only
+bash scripts/perfis-kde.sh atual
+bash scripts/perfis-kde.sh dock on
+```
+
+O comando salva backup antes da alteração. Teste com janelas abertas e maximizadas, passando o cursor sobre os ícones várias vezes após a ocultação. Se persistir, confira a versão instalada da Krema, overrides por monitor e logs da sessão. Os testes com mocks validam as chaves escritas, não a renderização Wayland real.
+
 ### Reparação de aparência Sweet e Catppuccin
 
 O vídeo `PyyxQYkloLo` corresponde ao Sweet, enquanto `usXZBNjo8gI` corresponde ao Catppuccin. Ao reaplicar os presets do catálogo, o gerenciador configura explicitamente estilo Plasma, esquema de cores, tema de ícones e decoração antes de reiniciar o Plasma Shell. Sweet usa Candy Icons; Catppuccin usa Tela-dark como alternativa visual (não confirmada no vídeo) e estilo Plasma Breeze. Execute `instalar-preset NOME` antes de `aplicar NOME` para reparar recursos existentes sem sobrescrever o snapshot. O cache de ícones do usuário é limpo; aplicativos já abertos podem precisar ser reiniciados. O layout dos widgets, ícones personalizados do lançador e wallpapers exatos dos vídeos ainda não são reproduzidos integralmente.
