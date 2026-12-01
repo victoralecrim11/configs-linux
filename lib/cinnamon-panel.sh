@@ -27,6 +27,16 @@ if mode == "on":
     update("panels-autohide", "true")
     if compact == "1":
         update("panels-height","28")
+        # Reposition existing calendar only; never remove applets or create duplicates.
+        applets = get("enabled-applets")
+        selected = [x for x in applets if x.startswith("panel"+pid+":") and ":calendar@cinnamon.org:" in x]
+        if len(selected) == 1:
+            old = selected[0]
+            fields = old.split(":")
+            if len(fields) == 5 and fields[1] != "center":
+                occupied = [int(x.split(":")[2]) for x in applets if x.startswith("panel"+pid+":center:") and len(x.split(":")) == 5 and x.split(":")[2].isdigit()]
+                fields[1], fields[2] = "center", str(max(occupied, default=-1)+1)
+                put("enabled-applets", [":".join(fields) if x == old else x for x in applets])
 else:
     # Preserve the panel and make it reachable before stopping the dock.
     update("panels-autohide","false")
