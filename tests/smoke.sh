@@ -132,9 +132,17 @@ done
 for name in cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-classic; do
   bash "$ROOT/scripts/perfis-cinnamon.sh" listar | grep -Fxq "$name"
   bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar "$name" --dry-run
+  out="$(bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.sh aplicar "$name" --dry-run 2>&1)"
+  grep -Fq "Comando duplicado detectado" <<< "$out"
+  grep -Fq "SIMULACAO Cinnamon: aplicar $name;" <<< "$out"
 done
 if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar invalido --dry-run; then exit 1; fi
-echo "[OK] Cinnamon: perfis, dry-run e isolamento KDE"
+if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos extra --dry-run; then exit 1; fi
+if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar --dry-run; then exit 1; fi
+if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.sh aplicar invalido --dry-run; then exit 1; fi
+bash "$ROOT/scripts/perfis-cinnamon.sh" --dry-run aplicar cinnamon-minimalist
+bash "$ROOT/scripts/perfis-cinnamon.sh" --help | grep -q "cinnamon-classic"
+echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
 bash "$ROOT/tests/cachyos-smoke.sh"
 bash "$ROOT/tests/install-status-smoke.sh"
 bash "$ROOT/tests/flatpak-discover-smoke.sh"
