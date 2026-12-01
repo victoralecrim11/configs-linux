@@ -73,7 +73,7 @@ dock_preflight() {
   done
 }
 dock_on() {
-  local style="${1:-}" size=48 width="" theme_dir
+  local style="${1:-}" size=48 width="" theme_dir theme_name hide_range
   if [[ "$style" == cinnamon-catppuccin ]]; then
     size=36
     # 36 logical pixels on smaller screens, 48 on Full HD. Preserve launchers.
@@ -86,24 +86,66 @@ dock_on() {
   gsettings set "$dock_schema" position bottom
   gsettings set "$dock_schema" alignment center
   gsettings set "$dock_schema" icon-size "$size"
-  gsettings set "$dock_schema" hide-mode intelligent
+  if [[ "$style" == cinnamon-catppuccin ]]; then
+    hide_range="$(gsettings range "$dock_schema" hide-mode)"
+    if grep -Fxq "'auto'" <<< "$hide_range"; then
+      gsettings set "$dock_schema" hide-mode auto
+    elif grep -Fxq "'autohide'" <<< "$hide_range"; then
+      gsettings set "$dock_schema" hide-mode autohide
+    else
+      die "Modo de ocultacao automatica Plank indisponivel."
+    fi
+    if gsettings range "$dock_schema" pressure-reveal >/dev/null 2>&1; then gsettings set "$dock_schema" pressure-reveal false; fi
+    if gsettings range "$dock_schema" hide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" hide-delay 700; fi
+    if gsettings range "$dock_schema" unhide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" unhide-delay 0; fi
+  else
+    gsettings set "$dock_schema" hide-mode intelligent
+  fi
   gsettings set "$dock_schema" zoom-percent 150
   gsettings set "$dock_schema" zoom-enabled true
   if [[ "$style" == cinnamon-catppuccin ]]; then
-    theme_dir="${XDG_DATA_HOME:-$HOME/.local/share}/plank/themes/Linux-Hybrid-Catppuccin"
+    # Content-addressed theme: repair old installed copies without overwriting
+    # the user's edited theme or invalidating saved dconf backups.
+    theme_name="Linux-Hybrid-Catppuccin-$(sha256sum "$ROOT/assets/plank-catppuccin/dock.theme" | cut -c1-12)"
+    theme_dir="${XDG_DATA_HOME:-$HOME/.local/share}/plank/themes/$theme_name"
+    [[ ! -L "$theme_dir" ]] || die "Diretorio do tema e um symlink."
     mkdir -p "$theme_dir"
     if [[ ! -e "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]]; then
       cp -- "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme"
     fi
-    gsettings set "$dock_schema" theme Linux-Hybrid-Catppuccin
+    [[ -f "$theme_dir/dock.theme" && ! -L "$theme_dir/dock.theme" ]] && cmp -s "$ROOT/assets/plank-catppuccin/dock.theme" "$theme_dir/dock.theme" || die "Tema gerenciado divergente: $theme_dir"
+    gsettings set "$dock_schema" theme "$theme_name"
     if gsettings range "$dock_schema" offset >/dev/null 2>&1; then gsettings set "$dock_schema" offset 0; fi
     if gsettings range "$dock_schema" items-alignment >/dev/null 2>&1; then gsettings set "$dock_schema" items-alignment center; fi
-  elif [[ "$(gsettings get "$dock_schema" theme)" == "'Linux-Hybrid-Catppuccin'" ]]; then
+  elif [[ "$(gsettings get "$dock_schema" theme)" == "'Linux-Hybrid-Catppuccin"* ]]; then
     gsettings reset "$dock_schema" theme
   fi
   mkdir -p "$(dirname "$auto")"
   printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=plank\nX-GNOME-Autostart-enabled=true\n' > "$auto"
-  if ! pgrep -u "$UID" -x plank >/dev/null; then nohup plank >/dev/null 2>&1 </dev/null & fi
+  if [[ "$style" != cinnamon-catppuccin ]] && ! pgrep -u "$UID" -x plank >/dev/null; then nohup plank >/dev/null 2>&1 </dev/null & fi
+}
+# Restart after Cinnamon panel and GTK theme changes, not while they are in flight.
+dock_restart_catppuccin() {
+  local i log="$state/plank.log"
+  if pgrep -u "$UID" -x plank >/dev/null; then
+    pkill -u "$UID" -x plank || true
+    for i in {1..20}; do
+      pgrep -u "$UID" -x plank >/dev/null || break
+      sleep 0.15
+    done
+    if pgrep -u "$UID" -x plank >/dev/null; then
+      die "Plank nao encerrou; confira outras entradas de autostart."
+    fi
+  fi
+  nohup plank > "$log" 2>&1 </dev/null &
+  for i in {1..20}; do
+    sleep 0.15
+    if pgrep -u "$UID" -x plank >/dev/null; then
+      info "Plank reiniciado; log: $log"
+      return 0
+    fi
+  done
+  die "Plank nao iniciou; consulte $log"
 }
 dock_off() { rm -f -- "$auto"; pkill -u "$UID" -x plank || true; }
 case "$cmd" in
@@ -130,6 +172,7 @@ case "$cmd" in
       style="$(cat "$state/current" 2>/dev/null || true)"
       compact=0; [[ "$style" != cinnamon-catppuccin ]] || compact=1
       dock_on "$style"; cinnamon_panel_for_dock on "$compact"
+      if [[ "$style" == cinnamon-catppuccin ]]; then dock_restart_catppuccin; fi
     else cinnamon_panel_for_dock off; dock_off; fi;;
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
@@ -153,7 +196,10 @@ case "$cmd" in
       dock_on "$name"
       cinnamon_panel_for_dock on "$compact"
       [[ -z "$theme" ]] || cinnamon_theme_apply "$theme"
-      if [[ "$name" == cinnamon-catppuccin ]]; then cinnamon_catppuccin_details; fi
+      if [[ "$name" == cinnamon-catppuccin ]]; then
+        cinnamon_catppuccin_details
+        dock_restart_catppuccin
+      fi
       info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
     fi
     printf '%s\n' "$name" > "$state/current"
