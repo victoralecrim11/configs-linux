@@ -143,6 +143,7 @@ if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.
 bash "$ROOT/scripts/perfis-cinnamon.sh" --dry-run aplicar cinnamon-minimalist
 bash "$ROOT/scripts/perfis-cinnamon.sh" --help | grep -q "cinnamon-classic"
 echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
+bash "$ROOT/tests/cinnamon-themes-smoke.sh"
 bash "$ROOT/tests/cachyos-smoke.sh"
 bash "$ROOT/tests/install-status-smoke.sh"
 bash "$ROOT/tests/flatpak-discover-smoke.sh"
