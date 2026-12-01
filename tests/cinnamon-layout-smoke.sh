@@ -81,12 +81,20 @@ echo "[OK] Cinnamon: painel auto-oculto, retorno visivel, relogio central, atalh
   pgrep() { [[ -f "$state/running" ]]; }
   pkill() { printf 'stop\n' >> "$log"; rm -f "$state/running"; }
   nohup() { printf 'start\n' >> "$log"; touch "$state/running"; }
+  unset CINNAMON_CATPPUCCIN_HIDE_MODE
+  systemd-detect-virt() { return 0; }
+  dock_on cinnamon-catppuccin
+  grep -qx 'hide-mode none' "$log"
+  systemd-detect-virt() { return 1; }
   dock_on cinnamon-catppuccin
   grep -qx 'hide-mode auto' "$log"
+  CINNAMON_CATPPUCCIN_HIDE_MODE=none dock_on cinnamon-catppuccin
+  CINNAMON_CATPPUCCIN_HIDE_MODE=auto dock_on cinnamon-catppuccin
+  if (CINNAMON_CATPPUCCIN_HIDE_MODE=invalid dock_on cinnamon-catppuccin) >/dev/null 2>&1; then exit 1; fi
   grep -qx 'pressure-reveal false' "$log"
   grep -qx 'zoom-enabled true' "$log"
   grep -qx 'zoom-percent 150' "$log"
-  theme="$(sed -n 's/^theme //p' "$log")"
+  theme="$(sed -n 's/^theme //p' "$log" | tail -1)"
   [[ "$theme" == Linux-Hybrid-Catppuccin-* ]]
   grep -qx 'FadeOpacity=1' "$XDG_DATA_HOME/plank/themes/$theme/dock.theme"
   grep -qx 'FadeOpacity=0.7' "$old"
