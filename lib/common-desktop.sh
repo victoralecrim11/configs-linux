@@ -20,6 +20,8 @@ setup_common_desktop() {
       warn "Nao foi possivel configurar clique para minimizar na Krema."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-kde.sh" --apply ||
       warn "Atalhos nao foram aplicados integralmente; veja Configuracoes > Atalhos."
+  elif [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* ]]; then
+    bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
   else
     info "Desktop nao-KDE: fontes instaladas; configuracoes visuais e atalhos KDE preservados."
   fi
