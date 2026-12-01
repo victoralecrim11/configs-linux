@@ -44,6 +44,22 @@ cinnamon_theme_fetch cinnamon-catppuccin "$CINNAMON_CATPPUCCIN_DEFAULT"
 cinnamon_theme_apply "$CINNAMON_CATPPUCCIN_DEFAULT"
 grep -Fxq "set org.cinnamon.theme name $CINNAMON_CATPPUCCIN_DEFAULT" "$TMP/settings"
 grep -Fxq "set org.cinnamon.desktop.interface gtk-theme $CINNAMON_CATPPUCCIN_DEFAULT" "$TMP/settings"
+# Release v1.0.3 uses suffixed theme directories. Prefer the dark variant
+# even when a light variant is bundled, and normalize to the stable local name.
+rm -r -- "$XDG_DATA_HOME/themes/$CINNAMON_CATPPUCCIN_DEFAULT"
+python3 - "$TMP/fixture.zip" "$CINNAMON_CATPPUCCIN_DEFAULT" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    for variant in ("light", "dark"):
+        for f in ("cinnamon/cinnamon.css", "gtk-3.0/gtk.css"):
+            z.writestr(sys.argv[2] + "-" + variant + "/" + f, variant)
+    z.writestr("README.txt", "release metadata")
+PY
+cinnamon_theme_fetch cinnamon-catppuccin "$CINNAMON_CATPPUCCIN_DEFAULT"
+[[ "$(cat "$XDG_DATA_HOME/themes/$CINNAMON_CATPPUCCIN_DEFAULT/cinnamon/cinnamon.css")" == dark ]]
+[[ ! -e "$XDG_DATA_HOME/themes/$CINNAMON_CATPPUCCIN_DEFAULT-light" ]]
+[[ ! -e "$XDG_DATA_HOME/themes/$CINNAMON_CATPPUCCIN_DEFAULT-dark" ]]
+echo "[OK] Catppuccin: ZIP com variantes dark/light, seleciona somente dark"
 # Existing custom names are never silently replaced.
 if cinnamon_theme_fetch cinnamon-sweet Unknown; then exit 1; fi
 rm -r -- "$XDG_DATA_HOME/themes/$CINNAMON_CATPPUCCIN_DEFAULT"
