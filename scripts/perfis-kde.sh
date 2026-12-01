@@ -409,7 +409,8 @@ restore_config() {
 }
 # Alterna o painel principal ao vivo sem remover widgets.
 panel_for_dock() {
-  local mode="$1" edge result js
+  local mode="$1" edge result js hiding=none
+  [[ "$mode" != on ]] || hiding=autohide
   case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
   command -v busctl >/dev/null 2>&1 || die "busctl nao encontrado."
@@ -429,7 +430,7 @@ panel_for_dock() {
       return type==='org.kde.plasma.icontasks'||type==='org.kde.plasma.taskmanager';
     }))throw Error('Nao desligar dock sem gerenciador de tarefas');
     target.location='$edge';
-    target.hiding='none';
+    target.hiding='$hiding';
     print('KDE_DOCK_PANEL_OK:'+target.id+':'+target.location);
   })();"
   # Apos start do plasmashell, o D-Bus pode estar ativo antes dos paineis.
@@ -438,7 +439,7 @@ panel_for_dock() {
   for tentativa in {1..20}; do
     if result="$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" 2>&1)" &&
        [[ "$result" == *"KDE_DOCK_PANEL_OK:"* ]]; then
-      msg "Painel KDE: $edge."
+      msg "Painel KDE: $edge ($hiding)."
       return 0
     fi
     sleep 0.35
@@ -447,7 +448,7 @@ panel_for_dock() {
 }
 # A configuracao deve ser salva depois que o processo Krema terminar.
 krema_autohide() {
-  local kv key value
+  local style="${1:-}" kv key value
   command -v kwriteconfig6 >/dev/null 2>&1 ||
     die "kwriteconfig6 nao encontrado para configurar Krema."
   for kv in Edge=1 VisibilityMode=1 RevealTriggerLocation=0 Floating=true \
@@ -463,9 +464,19 @@ krema_autohide() {
         die "Falha ao salvar $key=$value" ;;
     esac
   done
+  if [[ "$style" == catppuccin-mocha-videoyt ]]; then
+    for kv in IconSize=36 IconSpacing=4 CornerRadius=12 VisibilityMode=2 BackgroundStyle=2; do
+      kwriteconfig6 --file kremarc --group General --key "${kv%%=*}" --type int "${kv#*=}" || die "Falha ao ajustar dock Catppuccin."
+    done
+    kwriteconfig6 --file kremarc --group General --key MaxZoomFactor 1.5
+    kwriteconfig6 --file kremarc --group General --key BackgroundOpacity 0.75
+    kwriteconfig6 --file kremarc --group General --key UseSystemColor --type bool false
+    kwriteconfig6 --file kremarc --group General --key UseAccentColor --type bool false
+    kwriteconfig6 --file kremarc --group General --key TintColor "#313244"
+  fi
 }
 dock_switch() {
-  local mode="$1" source_dir="${2:-}" file="$CONFIG_DIR/$AUTOSTART"
+  local mode="$1" source_dir="${2:-}" style="${3:-}" file="$CONFIG_DIR/$AUTOSTART"
   case "$mode" in
     off)
       if [[ -f "$file" ]] &&
@@ -511,7 +522,7 @@ dock_switch() {
           fi
         fi
       fi
-      krema_autohide
+      krema_autohide "$style"
       (nohup krema >/dev/null 2>&1 </dev/null &)
       msg "Krema: auto-hide na borda inferior; ativacao pelo cursor."
       ;;
@@ -656,7 +667,7 @@ apply_profile() {
     fi
   fi
   panel_for_dock "$dock"
-  dock_switch "$dock" "$dir"
+  dock_switch "$dock" "$dir" "$appearance_recipe"
   # Perfis especiais podem manter a Krema sempre visivel como na referencia visual.
   # O comportamento padrao (auto-hide) dos demais perfis permanece inalterado.
   if [[ "$dock" == on && "$(read_metadata "$dir/info" dock_visibility)" == always ]]; then
