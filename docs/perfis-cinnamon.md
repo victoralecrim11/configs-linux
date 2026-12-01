@@ -18,6 +18,10 @@ Premium instala Plank, Papirus e dconf-cli, fontes e Flatpak com mintinstall. Ap
 
 ## Gerenciamento
 
+Copie **uma linha completa por vez** em um terminal vazio. Nao repita `bash scripts/perfis-cinnamon.sh aplicar` antes de colar o comando. O gerenciador reconhece a duplicacao exata por copiar/colar, informa o aviso e valida o perfil; outros argumentos indevidos mostram a sintaxe correta. Use `bash scripts/perfis-cinnamon.sh --help` para consultar os nomes. Para atualizar um clone na main: `git pull --ff-only`.
+
+Se Plank estiver ausente, instale `premium` antes dos perfis com dock. Sweet e Catppuccin precisam do tema Cinnamon correspondente instalado; o script nao aplica silenciosamente um tema diferente. `cinnamon-classic` salva o visual atual se ainda nao houver backup.
+
 ```bash
 bash scripts/perfis-cinnamon.sh listar
 bash scripts/perfis-cinnamon.sh atual
