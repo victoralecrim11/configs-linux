@@ -85,9 +85,12 @@ echo "[OK] Cinnamon: painel auto-oculto, retorno visivel, relogio central, atalh
   systemd-detect-virt() { return 0; }
   dock_on cinnamon-catppuccin
   grep -qx 'hide-mode none' "$log"
+  grep -Fq 'Exec=bash "' "$auto"
+  [[ -x "$state/plank-overlay-x11.sh" ]]
   systemd-detect-virt() { return 1; }
   dock_on cinnamon-catppuccin
   grep -qx 'hide-mode auto' "$log"
+  grep -Fxq 'Exec=plank' "$auto"
   CINNAMON_CATPPUCCIN_HIDE_MODE=none dock_on cinnamon-catppuccin
   CINNAMON_CATPPUCCIN_HIDE_MODE=auto dock_on cinnamon-catppuccin
   if (CINNAMON_CATPPUCCIN_HIDE_MODE=invalid dock_on cinnamon-catppuccin) >/dev/null 2>&1; then exit 1; fi
@@ -119,3 +122,19 @@ echo "[OK] Cinnamon: painel auto-oculto, retorno visivel, relogio central, atalh
   grep -qx 'reset theme' "$log"
 )
 echo '[OK] Catppuccin Plank: actualizacao do tema, zoom, auto-hide e reinicio isolado'
+
+# Verify the overlay only modifies the identified Plank dock in always-visible mode.
+(
+  export XDG_SESSION_TYPE=x11 TEST_HIDE=none OVERLAY_LOG="$TMP/overlay.log"
+  : > "$OVERLAY_LOG"
+  gsettings() { if [[ "$3" == hide-mode ]]; then printf "'%s'\n" "$TEST_HIDE"; else printf "'Linux-Hybrid-Catppuccin-test'\n"; fi; }
+  wmctrl() { printf '0x001 -1 plank.Plank host plank\n0x002 0 firefox.Firefox host Firefox\n'; }
+  xprop() { if [[ "$3" == _NET_WM_WINDOW_TYPE ]]; then printf '_NET_WM_WINDOW_TYPE_DOCK\n'; else printf '%s\n' "$*" >> "$OVERLAY_LOG"; fi; }
+  export -f gsettings wmctrl xprop
+  bash "$ROOT/scripts/plank-overlay-x11.sh" --apply
+  grep -Fxq -- '-id 0x001 -remove _NET_WM_STRUT_PARTIAL -remove _NET_WM_STRUT' "$OVERLAY_LOG"
+  : > "$OVERLAY_LOG"
+  TEST_HIDE=auto bash "$ROOT/scripts/plank-overlay-x11.sh" --apply
+  [[ ! -s "$OVERLAY_LOG" ]]
+)
+echo '[OK] Catppuccin Plank: overlay X11 sem reserva de tela'
