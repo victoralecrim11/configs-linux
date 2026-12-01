@@ -409,7 +409,7 @@ restore_config() {
 }
 # Alterna o painel principal ao vivo sem remover widgets.
 panel_for_dock() {
-  local mode="$1" edge result js hiding=none
+  local mode="$1" style="${2:-}" edge result js hiding=none
   [[ "$mode" != on ]] || hiding=autohide
   case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
@@ -431,6 +431,7 @@ panel_for_dock() {
     }))throw Error('Nao desligar dock sem gerenciador de tarefas');
     target.location='$edge';
     target.hiding='$hiding';
+    if('$mode'==='on' && '$style'==='catppuccin-mocha-videoyt'){target.height=28;}
     print('KDE_DOCK_PANEL_OK:'+target.id+':'+target.location);
   })();"
   # Apos start do plasmashell, o D-Bus pode estar ativo antes dos paineis.
@@ -532,7 +533,7 @@ dock_switch() {
 }
 # Alterna a dock sem reaplicar arquivos de perfil, salvando backup primeiro.
 dock_current() {
-  local mode="$1" backup
+  local mode="$1" backup style="" active_name=""
   check_user; check_kde
   [[ "$mode" == on || "$mode" == off ]] || die "Uso: dock on|off"
   if [[ "$mode" == on ]]; then
@@ -545,8 +546,12 @@ dock_current() {
   backup="$HISTORY/antes-dock-$mode-$(date +%Y%m%d-%H%M%S)-${BASHPID}"
   capture "$backup" "$(dock_detect)" 0 rollback
   msg "Backup automatico: $backup"
-  panel_for_dock "$mode"
-  dock_switch "$mode"
+  if [[ -f "$ACTIVE" ]]; then
+    active_name="$(head -n1 "$ACTIVE")"
+    if [[ "$active_name" == catppuccin-mocha-videoyt ]]; then style="$active_name"; fi
+  fi
+  panel_for_dock "$mode" "$style"
+  dock_switch "$mode" "" "$style"
   msg "Modo dock=$mode aplicado sem modificar o perfil salvo."
 }
 apply_profile() {
@@ -666,7 +671,7 @@ apply_profile() {
       msg "AVISO: wallpaper do preset indisponivel; confira os recursos instalados."
     fi
   fi
-  panel_for_dock "$dock"
+  panel_for_dock "$dock" "$appearance_recipe"
   dock_switch "$dock" "$dir" "$appearance_recipe"
   # Perfis especiais podem manter a Krema sempre visivel como na referencia visual.
   # O comportamento padrao (auto-hide) dos demais perfis permanece inalterado.
