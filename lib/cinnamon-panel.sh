@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Update only a single Cinnamon panel; preserve multi-monitor layouts.
+cinnamon_panel_for_dock() {
+  local mode="$1" compact="${2:-0}"
+  python3 - "$mode" "$compact" <<'PY'
+import ast, re, subprocess, sys
+mode, compact = sys.argv[1:]
+def get(key):
+    raw = subprocess.check_output(["gsettings","get","org.cinnamon",key],text=True).strip()
+    return ast.literal_eval(raw.removeprefix("@as "))
+def put(key, value):
+    subprocess.run(["gsettings","set","org.cinnamon",key,repr(value)],check=True)
+panels = get("panels-enabled")
+if len(panels) != 1:
+    print("[AVISO] Layout com varios paineis preservado; ajuste visibilidade manualmente.")
+    sys.exit(0)
+match = re.fullmatch(r"(\d+):(\d+):(top|bottom|left|right)",panels[0])
+if not match:
+    raise SystemExit("Formato de painel Cinnamon desconhecido; nenhuma alteracao.")
+pid, monitor, position = match.groups()
+def update(key, value):
+    existing = get(key)
+    prefix = pid + ":"
+    put(key, [x for x in existing if not x.startswith(prefix)] + [prefix+value])
+if mode == "on":
+    put("panels-enabled", [f"{pid}:{monitor}:top"])
+    update("panels-autohide", "true")
+    if compact == "1":
+        update("panels-height","28")
+else:
+    # Preserve the panel and make it reachable before stopping the dock.
+    update("panels-autohide","false")
+    put("panels-enabled",[f"{pid}:{monitor}:bottom"])
+print("[INFO] Painel Cinnamon:", "superior auto-oculto" if mode == "on" else "inferior visivel")
+PY
+}
