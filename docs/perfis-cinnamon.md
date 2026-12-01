@@ -93,3 +93,8 @@ tail -n 60 "${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon/plank
 ```
 
 Para forçar a ocultação automática na VM, use `CINNAMON_CATPPUCCIN_HIDE_MODE=auto bash scripts/perfis-cinnamon.sh dock on`. Para forçar a dock sempre visível, use `CINNAMON_CATPPUCCIN_HIDE_MODE=none bash scripts/perfis-cinnamon.sh dock on`. A variável vale para a execução; sem ela, o script detecta a VM automaticamente. Se o problema persistir mesmo com ocultação desligada, investigue composição X11/Muffin e aceleração gráfica (especialmente em VM). Os testes isolados verificam as configurações e a sequência de reinício, mas não reproduzem o hover real.
+
+
+### Dock Catppuccin visível sem faixa reservada (X11)
+
+No modo `none`, o Plank normalmente reserva uma faixa na área de trabalho. O perfil Catppuccin aplica uma sobreposição X11 após iniciar a dock e no login, usando `wmctrl` e `xprop` para remover exclusivamente os struts da janela identificada como Plank. Se essas ferramentas estiverem ausentes, instale `wmctrl` e `x11-utils` pelo gerenciador de pacotes. A dock fica visível sobre as janelas, com zoom mantido, e pode cobrir parte do conteúdo inferior. Não há processo de monitoramento permanente. Se a resolução mudar ou o Plank recriar a janela, a reserva pode retornar; reaplique `bash scripts/perfis-cinnamon.sh dock on`. Os modos com ocultação automática não recebem essa intervenção.
