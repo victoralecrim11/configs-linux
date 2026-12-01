@@ -62,7 +62,7 @@ Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaura
 
 ## Dock, painel e atalhos Windows
 
-Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação automática por deslizamento (sem fade global). A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
+Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação automática por deslizamento (sem fade global) em hardware físico; em VMs, a dock permanece visível por padrão para evitar falhas de reexibição pela borda. A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
 
 ```bash
 bash scripts/atalhos-windows-cinnamon.sh --dry-run
@@ -83,7 +83,7 @@ bash scripts/perfis-cinnamon.sh atual
 bash scripts/perfis-cinnamon.sh dock on
 ```
 
-O script preserva os lançadores, guarda backup dconf e seleciona uma versão do tema identificada pelo hash do arquivo, sem substituir a cópia antiga. Usa FadeOpacity=1 (deslizamento), zoom 150%, auto-hide independente das janelas e desativa pressure-reveal quando disponível. Reinicia Plank após as alterações de painel e tema. O fundo Mocha mantém a própria transparência. Para investigar se o erro persistir, execute:
+O script preserva os lançadores, guarda backup dconf e seleciona uma versão do tema identificada pelo hash do arquivo, sem substituir a cópia antiga. Usa FadeOpacity=1 (deslizamento), zoom 150%, auto-hide independente das janelas em hardware físico e modo sempre visível em VMs; desativa pressure-reveal quando disponível. Reinicia Plank após as alterações de painel e tema. O fundo Mocha mantém a própria transparência. Para investigar se o erro persistir, execute:
 
 ```bash
 plank --version
@@ -92,4 +92,4 @@ pgrep -a -u "$UID" -x plank
 tail -n 60 "${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon/plank.log"
 ```
 
-Se o problema persistir mesmo com ocultação desligada temporariamente nas preferências do Plank, investigue composição X11/Muffin e aceleração gráfica (especialmente em VM). Os testes isolados verificam as configurações e a sequência de reinício, mas não reproduzem o hover real.
+Para forçar a ocultação automática na VM, use `CINNAMON_CATPPUCCIN_HIDE_MODE=auto bash scripts/perfis-cinnamon.sh dock on`. Para forçar a dock sempre visível, use `CINNAMON_CATPPUCCIN_HIDE_MODE=none bash scripts/perfis-cinnamon.sh dock on`. A variável vale para a execução; sem ela, o script detecta a VM automaticamente. Se o problema persistir mesmo com ocultação desligada, investigue composição X11/Muffin e aceleração gráfica (especialmente em VM). Os testes isolados verificam as configurações e a sequência de reinício, mas não reproduzem o hover real.
