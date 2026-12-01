@@ -427,3 +427,17 @@ bash tests/smoke.sh
 ```
 
 Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, monitores e tela de bloqueio em uma sessão Plasma real.
+
+### Dock automática e atalhos Windows (KDE e Cinnamon)
+
+Perfis com dock animada usam o painel principal superior auto-oculto; desligar a dock recupera o painel inferior visível (no KDE, quando há gerenciador de tarefas). Layouts Cinnamon com múltiplos painéis são preservados. Catppuccin no KDE/Cinnamon usa dock compacta e central, com zoom; dimensões são aproximadas e dependem da resolução e dos lançadores. Veja [Cinnamon](docs/perfis-cinnamon.md) para detalhes, limitações e comandos.
+
+```bash
+# Execute apenas o comando do ambiente em uso.
+bash scripts/atalhos-windows-kde.sh --dry-run
+bash scripts/atalhos-windows-kde.sh --apply
+bash scripts/atalhos-windows-cinnamon.sh --dry-run
+bash scripts/atalhos-windows-cinnamon.sh --apply
+```
+
+Atalhos são registrados com backup; conflitos e aplicativos ausentes podem exigir ajuste manual. No KDE a ativação dos lançadores pode exigir novo login.
