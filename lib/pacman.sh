@@ -24,6 +24,7 @@ package_resolve() {
     librsvg2-bin) name=librsvg ;;
     docker.io) name=docker ;;
     docker-compose-v2|docker-compose-plugin) name=docker-compose ;;
+    aspnetcore-runtime-10.0) name=aspnet-runtime-10.0 ;;
     code) name=visual-studio-code-bin ;;
   esac
   printf '%s\n' "$name"
