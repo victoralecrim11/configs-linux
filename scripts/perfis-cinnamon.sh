@@ -9,7 +9,7 @@ source "$ROOT/lib/cinnamon-wallpaper.sh"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon"
 auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/linux-hybrid-plank.desktop"
 dock_schema="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
-profiles=(cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-classic)
+profiles=(cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-windows11 cinnamon-classic)
 usage() {
   printf '%s\n' 'Uso: bash scripts/perfis-cinnamon.sh aplicar NOME [--dry-run]' \
     '     bash scripts/perfis-cinnamon.sh listar|atual|restaurar' \
@@ -227,7 +227,8 @@ case "$cmd" in
       backup; restore "$(cat "$state/original")"; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."; exit 0
     fi
     theme=""
-    if [[ "$name" != cinnamon-minimalist ]]; then dock_preflight; fi
+    if [[ "$name" == cinnamon-windows11 ]]; then cinnamon_theme_path Mint-Y-Dark-Blue >/dev/null || die "Tema nativo Mint-Y-Dark-Blue ausente."; fi
+    if [[ "$name" != cinnamon-minimalist && "$name" != cinnamon-windows11 ]]; then dock_preflight; fi
     case "$name" in
       cinnamon-sweet|cinnamon-catppuccin)
         theme="$(cinnamon_theme_name "$name")"
@@ -236,7 +237,13 @@ case "$cmd" in
     esac
     wallpaper="$(cinnamon_wallpaper_resolve "$name" "${XDG_DATA_HOME:-$HOME/.local/share}")" || die "Wallpaper ausente ou invalido para $name; perfil atual preservado."
     backup
-    if [[ "$name" == cinnamon-minimalist ]]; then
+    if [[ "$name" == cinnamon-windows11 ]]; then
+      cinnamon_windows11_panel || die "Layout Windows 11 nao aplicado; confira o painel ou restaure o backup."
+      dock_off
+      cinnamon_theme_apply Mint-Y-Dark-Blue
+      gsettings set org.cinnamon.desktop.interface icon-theme Mint-Y-Blue
+      gsettings set org.cinnamon desktop-effects true
+    elif [[ "$name" == cinnamon-minimalist ]]; then
       cinnamon_panel_for_dock off; dock_off; gsettings set org.cinnamon desktop-effects false
     else
       gsettings set org.cinnamon desktop-effects true
