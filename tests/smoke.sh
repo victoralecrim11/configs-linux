@@ -19,7 +19,7 @@ echo "[OK] sintaxe Bash"
   [[ "$(kde_wallpaper_resolve layan-minimalist-modern "$data")" == "$data/wallpapers/Layan/contents/images/test.png" ]]
   [[ "$(kde_wallpaper_resolve breeze-classico "$data")" == "$data/wallpapers/Nuvole/contents/images/light.png" ]]
   [[ "$(kde_wallpaper_resolve breeze-escuro-dock "$data")" == "$data/wallpapers/Nuvole/contents/images_dark/dark.png" ]]
-  for recipe in sweet-kde-videoyt catppuccin-mocha-videoyt; do
+  for recipe in sweet-kde-videoyt catppuccin-mocha-videoyt windows11-modern; do
     image="$(kde_wallpaper_resolve "$recipe" "$data")"
     [[ -s "$image" ]]
     grep -q '<svg ' "$image"
@@ -35,7 +35,7 @@ echo "[OK] sintaxe Bash"
   grep -q 'kscreenlockerrc.*WallpaperPlugin' "$data/calls"
   grep -q 'kscreenlockerrc.*--key Image file://' "$data/calls"
 )
-echo "[OK] wallpapers KDE: seis presets, fallback, recursos ausentes e chamadas simuladas"
+echo "[OK] wallpapers KDE: sete presets, fallback, recursos ausentes e chamadas simuladas"
 
 # Regressao Debian 13: fonte OBS nao pode ser criada como 0600.
 # A instalacao usa umask 077; escrever com "sudo tee" deixava APT ilegivel
@@ -129,7 +129,7 @@ for fixture in lmde-7 mint-22.3; do
     if [[ "$profile" != dev-fullstack ]]; then grep -q 'Premium Cinnamon: Plank' <<< "$out"; fi
   done
 done
-for name in cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-classic; do
+for name in cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-windows11 cinnamon-classic; do
   bash "$ROOT/scripts/perfis-cinnamon.sh" listar | grep -Fxq "$name"
   bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar "$name" --dry-run
   out="$(bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.sh aplicar "$name" --dry-run 2>&1)"
@@ -142,6 +142,15 @@ if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar --dry-run; then exit 1; fi
 if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.sh aplicar invalido --dry-run; then exit 1; fi
 bash "$ROOT/scripts/perfis-cinnamon.sh" --dry-run aplicar cinnamon-minimalist
 bash "$ROOT/scripts/perfis-cinnamon.sh" --help | grep -q "cinnamon-classic"
+for fixture in ubuntu-26.04 debian-13 lmde-7 mint-22.3 cachyos; do
+  for profile in premium dev-fullstack full; do
+    out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
+    grep -Fq '.NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10' <<< "$out"
+  done
+done
+bash "$ROOT/install.sh" --dry-run --profile premium --with-dotnet --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null
+bash "$ROOT/scripts/catalogo-visual-kde.sh" instalar windows11-modern --dry-run | grep -q 'dock=off'
+echo "[OK] .NET comum a todos os perfis e Windows 11 KDE"
 echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
 bash "$ROOT/tests/cinnamon-themes-smoke.sh"
 bash "$ROOT/tests/cinnamon-layout-smoke.sh"
