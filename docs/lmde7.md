@@ -51,11 +51,11 @@ O instalador solicita sudo quando necessário; **nunca use `sudo bash install.sh
 Extras opcionais, após revisar as mudanças e os repositórios externos:
 
 ```bash
-bash install.sh --profile dev-fullstack --with-node --with-docker --with-dotnet --with-vscode --dry-run
-bash install.sh --profile dev-fullstack --with-docker --with-dotnet --with-vscode
+bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode --dry-run
+bash install.sh --profile dev-fullstack --with-docker --with-vscode
 ```
 
-NVM já fornece Node LTS; `--with-node` instala **também** a versão APT e costuma ser desnecessário. `--with-dotnet` usa o feed Microsoft para **Debian 13**, que não equivale à homologação oficial do LMDE: avalie a compatibilidade antes de confirmar. `--with-vscode` pede consentimento para adicionar o repositório Microsoft. O serviço Docker não é iniciado automaticamente.
+NVM já fornece Node LTS; `--with-node` instala **também** a versão APT e costuma ser desnecessário. O .NET 10, incluído em todos os perfis, usa o feed Microsoft para **Debian 13** se necessário, que não equivale à homologação oficial do LMDE: avalie a compatibilidade antes de confirmar. `--with-vscode` pede consentimento para adicionar o repositório Microsoft. O serviço Docker não é iniciado automaticamente.
 
 ## 4. Validar resultado
 
