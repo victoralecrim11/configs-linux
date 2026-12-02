@@ -68,7 +68,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Os perfis Premium e Full exigem KDE Plasma em sessão Wayland. NVM e Node.js LTS são instalados por padrão. Para instalar também Node.js da distribuição, Docker, .NET ou VS Code, use as opções `--with-node`, `--with-docker`, `--with-dotnet` e `--with-vscode` (somente Dev Fullstack ou Full). Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Os perfis Premium e Full exigem KDE Plasma em sessão Wayland. NVM e Node.js LTS são instalados por padrão. Todos os perfis incluem .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10. Para instalar também Node.js da distribuição, Docker ou VS Code, use `--with-node`, `--with-docker` e `--with-vscode` (Dev Fullstack ou Full). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
@@ -115,10 +115,10 @@ As duas alternativas comentadas são comandos opcionais: **remova o `#` apenas d
 
 ```bash
 # Simulação com Node, Docker, .NET 10 e VS Code
-bash install.sh --profile dev-fullstack --with-node --with-docker --with-dotnet --with-vscode --dry-run
+bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode --dry-run
 
-# Instalação real, se você quiser os quatro extras
-bash install.sh --profile dev-fullstack --with-node --with-docker --with-dotnet --with-vscode
+# Instalação real, se você quiser os três extras
+bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode
 ```
 
 O VS Code da Microsoft utiliza `visual-studio-code-bin` no **AUR**. A dock Krema, necessária para Premium/Full, também depende do AUR. Se `paru`/`yay` não estiver disponível, o instalador oferece instalar `paru` pelo repositório configurado; o uso do AUR exige **autorização adicional** e revisão do PKGBUILD. Não aceite instruções ou pacotes de terceiros sem conferir a origem.
@@ -132,7 +132,7 @@ bash scripts/perfis-kde.sh listar
 bash scripts/catalogo-visual-kde.sh listar
 ```
 
-Para conferir outro perfil, substitua `dev-fullstack` por `premium` ou `full` em `--verify-profile`. Os seis presets visuais são **opcionais** e não são ativados automaticamente:
+Para conferir outro perfil, substitua `dev-fullstack` por `premium` ou `full` em `--verify-profile`. Os sete presets visuais são **opcionais** e não são ativados automaticamente:
 
 ```bash
 # Somente Premium/Full: simule e registre os presets sem aplicá-los
@@ -226,7 +226,7 @@ Os snapshots ficam em `~/.local/share/linux-hybrid/profiles/`, sem serem enviado
 
 **Listagem automática por padrão:** o comando `bash scripts/perfis-kde.sh listar` mostra os snapshots locais `[SALVO]` e os presets do catálogo ainda não registrados `[DISPONIVEL]`, sem baixar recursos nem alterar a aparência. Para registrar um preset, use `bash scripts/perfis-kde.sh instalar-preset NOME`; para registrar todos, use `bash scripts/perfis-kde.sh instalar-presets`. Ambos aceitam `--dry-run`. Consulte o [guia de perfis visuais](docs/perfis-visuais.md#listagem-automática-dos-perfis-visuais) para a tabela completa e os comandos de aplicação.
 
-O catálogo oferece seis presets: `sweet-kde-videoyt`, `layan-minimalist-modern`, `catppuccin-mocha-videoyt`, `garuda-dr460nized`, `breeze-escuro-dock` e `breeze-classico`. Instalar um preset registra sua configuração sem alterar o visual ativo. Para aplicar, use o gerenciador:
+O catálogo oferece sete presets: `sweet-kde-videoyt`, `layan-minimalist-modern`, `catppuccin-mocha-videoyt`, `garuda-dr460nized`, `breeze-escuro-dock`, `breeze-classico` e `windows11-modern`. Instalar um preset registra sua configuração sem alterar o visual ativo. Para aplicar, use o gerenciador:
 
 ```bash
 bash scripts/catalogo-visual-kde.sh listar
@@ -236,14 +236,14 @@ bash scripts/perfis-kde.sh aplicar catppuccin-mocha-videoyt
 bash scripts/perfis-kde.sh atual
 ```
 
-**Os seis presets não são registrados automaticamente por padrão**. Para incluí-los na execução de Premium ou Full, use o opt-in:
+**Os sete presets não são registrados automaticamente por padrão**. Para incluí-los na execução de Premium ou Full, use o opt-in:
 
 ```bash
 bash install.sh --profile full --with-visual-presets --dry-run
 bash install.sh --profile full --with-visual-presets
 ```
 
-O instalador pede confirmação adicional: registra os seis perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
+O instalador pede confirmação adicional: registra os sete perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
 
 O perfil `catppuccin-mocha-videoyt` segue o vídeo [COMO DEIXAR SEU LINUX LINDO!](https://youtu.be/usXZBNjo8gI): Catppuccin Mocha Mauve, painel KDE superior e dock Krema inferior em ocultação automática. O wallpaper japonês do trem e os widgets/calendário do vídeo não são distribuídos pelo preset, pois sua origem e licença ainda não foram confirmadas. O perfil novo é registrado sem aplicar a sessão.\n\nA instalação dos temas de terceiros exige Git e internet; a dock Krema precisa estar instalada separadamente. O catálogo não publica snapshots pessoais e não garante reprodução pixel a pixel. Consulte [perfis KDE](docs/perfis-visuais.md) e [recursos visuais](docs/recursos-visuais.md) para detalhes e limitações.
 
@@ -445,3 +445,12 @@ Atalhos são registrados com backup; conflitos e aplicativos ausentes podem exig
 ### Controles de janela
 
 Os perfis visuais Cinnamon e KDE aplicam minimizar, maximizar e fechar à direita, preservando o tema. A restauração de backup mantém a configuração original.
+
+
+## Visual Windows 11
+
+Cinnamon (LMDE/Mint): `bash scripts/perfis-cinnamon.sh aplicar cinnamon-windows11`.
+
+KDE Plasma: `bash scripts/perfis-kde.sh instalar-preset windows11-modern` e depois `bash scripts/perfis-kde.sh aplicar windows11-modern`.
+
+Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direita e wallpaper azul original. Sem Plank/Krema no preset. Veja os guias [Cinnamon](docs/perfis-cinnamon.md) e [KDE](docs/perfis-visuais.md).
