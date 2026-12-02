@@ -84,6 +84,15 @@ if bash "$PROJECT_ROOT/install.sh" --verify-profile full >/dev/null 2>&1; then
 fi
 echo '[OK] dependencia ausente invalida resultado anterior'
 
+# .NET obrigatorio inclusive em Premium; flag historica nao duplica pacote.
+export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
+for profile in premium dev full; do
+  if install_status_check "$profile" none; then exit 1; fi
+  [[ "$INSTALL_STATUS_MISSING" == *dotnet-sdk-10.0* ]]
+done
+export TEST_MISSING_PACKAGE=''
+echo '[OK] .NET obrigatorio em Premium/Dev/Full'
+
 # Arquivo de registro nunca eh executado; manipula-se como dados.
 export TEST_MISSING_PACKAGE=''
 install_status_write dev falhou none instalador 'simulacao'
