@@ -1,35 +1,32 @@
 #!/usr/bin/env bash
 # Pacotes para desenvolvimento: catalogo APT comum; extras sao opt-in.
 setup_dotnet10() {
-  if dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
-    info ".NET SDK 10 ja disponivel."
-    return 0
+  local -a packages=(dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0)
+  local candidate tmp pkg
+  if [[ "$DISTRO_BACKEND" == debian || "$DISTRO_BACKEND" == lmde ]]; then
+    apt_update
+    candidate="$(LC_ALL=C apt-cache policy dotnet-sdk-10.0 | awk '/Candidate:/{print $2;exit}')"
+    if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
+      confirm "Adicionar feed Microsoft Debian 13 para .NET 10? (LMDE nao e homologado separadamente pela Microsoft.)" ||
+        die "Repositorio Microsoft nao autorizado."
+      package_install_safe "Ferramentas de instalacao .NET" curl ca-certificates
+      tmp="$(mktemp --suffix=.deb)"
+      curl --fail --show-error --location --retry 2 https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -o "$tmp" ||
+        { rm -f -- "$tmp"; die "Falha ao baixar pacote Microsoft."; }
+      pkg="$(dpkg-deb --field "$tmp" Package 2>/dev/null || true)"
+      [[ "$pkg" == packages-microsoft-prod ]] ||
+        { rm -f -- "$tmp"; die "Pacote Microsoft inesperado."; }
+      sudo dpkg -i "$tmp" || { rm -f -- "$tmp"; die "Falha ao configurar feed Microsoft."; }
+      rm -f -- "$tmp"
+      APT_UPDATED=0
+    fi
   fi
-  if [[ "$DISTRO_BACKEND" == "cachyos" ]]; then
-    package_install_safe ".NET SDK 10" dotnet-sdk-10.0
-    dotnet --list-sdks 2>/dev/null | grep -q '^10\\.' ||
-      die ".NET SDK 10 nao foi encontrado apos instalar."
-    return 0
-  fi
-  if [[ "$DISTRO_BACKEND" == "debian" || "$DISTRO_BACKEND" == "lmde" ]]; then
-    confirm "Adicionar repositorio Microsoft Debian 13 (nao homologado pela Microsoft para LMDE) para .NET 10?" ||
-      die "Repositorio Microsoft nao autorizado."
-    package_install_safe "Ferramentas de instalacao .NET" curl ca-certificates
-    local tmp pkg
-    tmp="$(mktemp --suffix=.deb)"
-    curl --fail --show-error --location --retry 2 \
-      https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -o "$tmp" ||
-      { rm -f -- "$tmp"; die "Falha ao baixar pacote oficial Microsoft."; }
-    pkg="$(dpkg-deb --field "$tmp" Package 2>/dev/null || true)"
-    [[ "$pkg" == "packages-microsoft-prod" ]] ||
-      { rm -f -- "$tmp"; die "Pacote Microsoft baixado nao foi reconhecido."; }
-    sudo dpkg -i "$tmp" || { rm -f -- "$tmp"; die "Falha ao configurar feed Microsoft."; }
-    rm -f -- "$tmp"
-    APT_UPDATED=0
-  fi
-  package_install_safe ".NET SDK 10" dotnet-sdk-10.0
-  dotnet --list-sdks 2>/dev/null | grep -q '^10\.' ||
-    warn ".NET 10 nao foi instalado; confira repositorios e arquitetura."
+  package_install_safe ".NET SDK e runtimes 10" "${packages[@]}"
+  dotnet --list-sdks 2>/dev/null | grep -q '^10\.' || die ".NET SDK 10 indisponivel."
+  local runtimes
+  runtimes="$(dotnet --list-runtimes)" || die "Falha ao verificar runtimes .NET."
+  grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes" || die "Runtime .NET 10 indisponivel."
+  grep -q '^Microsoft.AspNetCore.App 10\.' <<< "$runtimes" || die "Runtime ASP.NET Core 10 indisponivel."
 }
 
 setup_vscode() {
@@ -142,7 +139,6 @@ setup_developer() {
   setup_nvm || die "Falha na configuracao NVM."
   (( WITH_NODE )) && package_install_safe "Node.js (pacotes da distribuicao)" nodejs npm
   (( WITH_DOCKER )) && setup_docker
-  (( WITH_DOTNET )) && setup_dotnet10
   (( WITH_VSCODE )) && setup_vscode
   info "Ambiente Developer concluido (pacotes indisponiveis foram reportados)."
 }
