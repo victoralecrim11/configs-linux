@@ -8,7 +8,7 @@ install_status_root() {
 install_status_packages() {
   # Componentes compartilhados pelos perfis dev-fullstack, premium e full.
   printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter \
-    flatpak
+    flatpak dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0
   if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
     printf '%s\n' mintinstall
   elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
@@ -47,7 +47,7 @@ install_status_extras() {
 }
 install_status_requested_extras() {
   local extras=() item
-  for item in node docker dotnet vscode; do
+  for item in node docker vscode; do
     local name="WITH_${item^^}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done
