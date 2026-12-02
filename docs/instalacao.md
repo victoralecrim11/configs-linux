@@ -60,17 +60,17 @@ bash install.sh --profile dev-fullstack
 bash install.sh --verify-profile dev-fullstack
 ```
 
-O nome "Fullstack" é a identificação do perfil; Node.js, Docker, .NET e VS Code ainda são **extras opcionais**, conforme descrito acima.
+O nome "Fullstack" é a identificação do perfil; Node.js da distro, Docker e VS Code ainda são **extras opcionais**, conforme descrito acima.
 
 ### Extras do perfil Dev Fullstack (opcionais)
 
 ```bash
-bash install.sh --profile full --with-node --with-docker --with-dotnet --with-vscode
+bash install.sh --profile full --with-node --with-docker --with-vscode
 ```
 
 - `--with-node`: instala Node.js e npm da distribuição.
 - `--with-docker`: tenta Docker do repositório da distro, sem remover Podman automaticamente.
-- `--with-dotnet`: instala SDK .NET 10; no Debian, usa o feed oficial Microsoft com confirmação; no CachyOS, `dotnet-sdk-10.0` do Pacman.
+- `--with-dotnet`: alias legado; .NET 10 já é obrigatório nos três perfis.
 - `--with-vscode`: no Debian/Kubuntu, usa o repositório oficial Microsoft para VS Code após confirmação; no CachyOS, `visual-studio-code-bin` no AUR (helper paru/yay e consentimento).
 
 Os extras **não** são instalados implicitamente no perfil Dev ou Full. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
@@ -99,7 +99,7 @@ No CachyOS, inicie com `sudo pacman -Syu --needed git`, clone o repositório e r
 
 Os nomes dos pacotes são traduzidos internamente (ex.: `build-essential` → `base-devel`, `openjdk-21-jdk` → `jdk21-openjdk`, `fonts-inter` → `inter-font`, `plasma-discover` → `discover`). Verificação de status usa `pacman -Q`, não `dpkg-query`.
 
-Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. O acesso ao AUR requer uma segunda confirmação. O extra `--with-vscode` também depende do AUR; os extras `--with-dotnet`, `--with-node` e `--with-docker` usam pacotes dos repositórios oficiais. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
+Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. O acesso ao AUR requer uma segunda confirmação. O extra `--with-vscode` também depende do AUR; o .NET padrão e os extras `--with-node` e `--with-docker` usam pacotes dos repositórios oficiais. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
 
 O status confirma presença de **pacotes** e execução registrada, não garante que a dock, o painel ou um tema funcionem perfeitamente na versão atual do Plasma. Faça snapshot da VM antes de testar `premium` e `full`.
 
@@ -107,7 +107,7 @@ O status confirma presença de **pacotes** e execução registrada, não garante
 
 A listagem `bash scripts/perfis-kde.sh listar` inclui automaticamente os perfis locais `[SALVO]` e os presets não registrados `[DISPONIVEL]`. Listar não instala nem aplica temas. Para registrar um ou todos, use `bash scripts/perfis-kde.sh instalar-preset NOME` ou `bash scripts/perfis-kde.sh instalar-presets` (ambos aceitam `--dry-run`). Veja a tabela e o passo a passo em [perfis visuais](perfis-visuais.md).
 
-A instalação convencional do Premium/Full prepara o visual, Krema e ferramentas, mas **não** registra automaticamente `sweet-kde-videoyt`, `layan-minimalist-modern`, `catppuccin-mocha-videoyt`, `garuda-dr460nized`, `breeze-escuro-dock` e `breeze-classico`.
+A instalação convencional do Premium/Full prepara o visual, Krema e ferramentas, mas **não** registra automaticamente `sweet-kde-videoyt`, `layan-minimalist-modern`, `catppuccin-mocha-videoyt`, `garuda-dr460nized`, `breeze-escuro-dock`, `breeze-classico` e `windows11-modern`.
 
 ```bash
 bash install.sh --profile full --with-visual-presets --dry-run
@@ -116,7 +116,7 @@ bash scripts/catalogo-visual-kde.sh listar
 bash scripts/perfis-kde.sh listar
 ```
 
-O `--with-visual-presets` pede confirmação específica, baixa temas externos (Sweet e Layan), executa o instalador upstream do Layan como usuário normal e **registra sem ativar** os seis perfis. Perfis já salvos permanecem intactos. `--with-visual-presets` não é permitido com `--profile dev-fullstack` e não afeta a instalação padrão sem a flag. Para ativar, use `bash scripts/perfis-kde.sh aplicar NOME`.
+O `--with-visual-presets` pede confirmação específica, baixa temas externos (Sweet e Layan), executa o instalador upstream do Layan como usuário normal e **registra sem ativar** os sete perfis. Perfis já salvos permanecem intactos. `--with-visual-presets` não é permitido com `--profile dev-fullstack` e não afeta a instalação padrão sem a flag. Para ativar, use `bash scripts/perfis-kde.sh aplicar NOME`.
 
 
 ### Alternar KDE original ↔ Premium
@@ -210,3 +210,10 @@ nvm ls
 ```
 
 No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O modo dry-run não baixa nem instala NVM. A verificação do perfil inclui NVM, Node e npm.
+
+
+## .NET 10 em todos os perfis
+
+Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 na etapa comum, uma vez por execução. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed necessário interrompe a etapa.
+
+Verifique com `dotnet --list-sdks`, `dotnet --list-runtimes` e `bash install.sh --status`.
