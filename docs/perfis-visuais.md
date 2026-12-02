@@ -50,6 +50,7 @@ A listagem reúne automaticamente os perfis locais **[SALVO]** (prontos para apl
 | `garuda-dr460nized` | Inspirado no Garuda | on |
 | `breeze-escuro-dock` | Breeze Dark | on |
 | `breeze-classico` | Breeze clássico | off |
+| `windows11-modern` | Windows 11 inspirado, Breeze Dark | off |
 
 ```bash
 # Registrar um preset (simular e executar)
@@ -450,7 +451,7 @@ Em todos os casos, prefixe os comandos com `bash scripts/perfis-kde.sh`, na raiz
 
 Use `bash scripts/perfis-kde.sh catalogo` para ver os presets, e `bash scripts/perfis-kde.sh instalar-presets --dry-run` para simular. Execute `bash scripts/perfis-kde.sh instalar-presets` para registrar os que estiverem faltando, ou `bash scripts/perfis-kde.sh instalar-preset sweet-kde-videoyt` para registrar só esse. Os snapshots pessoais continuam em `~/.local/share/linux-hybrid/profiles/`, fora do Git.
 
-O catálogo oferece os seis presets da tabela acima. Registrar não ativa; use `bash scripts/perfis-kde.sh aplicar NOME`. Os presets herdam a organização do painel do ambiente onde são criados e só modificam as opções visuais documentadas. Para fidelidade completa, ajustes de wallpapers, widgets, fonte e Alt+Tab ainda exigem conferência manual. Recursos Sweet podem precisar de acesso ao GitHub; a Krema deve estar instalada separadamente. Não use sudo para executar o catálogo.
+O catálogo oferece os sete presets da tabela acima. Registrar não ativa; use `bash scripts/perfis-kde.sh aplicar NOME`. Os presets herdam a organização do painel do ambiente onde são criados e só modificam as opções visuais documentadas. Para fidelidade completa, ajustes de wallpapers, widgets, fonte e Alt+Tab ainda exigem conferência manual. Recursos Sweet podem precisar de acesso ao GitHub; a Krema deve estar instalada separadamente. Não use sudo para executar o catálogo.
 
 ## Layan Minimalist Modern
 
@@ -509,3 +510,14 @@ O comando salva backup antes da alteração. Teste com janelas abertas e maximiz
 ### Reparação de aparência Sweet e Catppuccin
 
 O vídeo `PyyxQYkloLo` corresponde ao Sweet, enquanto `usXZBNjo8gI` corresponde ao Catppuccin. Ao reaplicar os presets do catálogo, o gerenciador configura explicitamente estilo Plasma, esquema de cores, tema de ícones e decoração antes de reiniciar o Plasma Shell. Sweet usa Candy Icons; Catppuccin usa Tela-dark como alternativa visual (não confirmada no vídeo) e estilo Plasma Breeze. Execute `instalar-preset NOME` antes de `aplicar NOME` para reparar recursos existentes sem sobrescrever o snapshot. O cache de ícones do usuário é limpo; aplicativos já abertos podem precisar ser reiniciados. O layout dos widgets, ícones personalizados do lançador e wallpapers exatos dos vídeos ainda não são reproduzidos integralmente.
+
+
+## Windows 11 (KDE Plasma 6)
+
+```bash
+bash scripts/perfis-kde.sh instalar-preset windows11-modern --dry-run
+bash scripts/perfis-kde.sh instalar-preset windows11-modern
+bash scripts/perfis-kde.sh aplicar windows11-modern
+```
+
+Referência: [KDE-Windows-Modern](https://github.com/Jeysef/KDE-Windows-Modern). Implementação nativa: Breeze Dark, wallpaper azul original (desktop e bloqueio), barra inferior 48 px com menu e tarefas entre espaçadores, bandeja à direita e Krema desligada. Mantém os widgets existentes; a centralização depende do layout e da API do Plasma. Não instala o tema de terceiros, nem replica o menu, ícones ou Snap Layouts da Microsoft. Valide visualmente no KDE; restauração pelo gerenciador de perfis.
