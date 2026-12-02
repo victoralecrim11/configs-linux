@@ -57,3 +57,42 @@ cinnamon_catppuccin_details() {
     done
   done
 }
+
+# Native Windows 11-inspired panel: preserve applet instance IDs/configuration.
+cinnamon_windows11_panel() {
+  python3 - <<'PY_WIN'
+import ast, re, subprocess
+schema = "org.cinnamon"
+def get(key):
+    return ast.literal_eval(subprocess.check_output(["gsettings","get",schema,key],text=True).strip().removeprefix("@as "))
+def put(key,value):
+    subprocess.run(["gsettings","set",schema,key,repr(value)],check=True)
+panels=get("panels-enabled")
+if len(panels)!=1:
+    raise SystemExit("Windows 11: requer painel unico; layout multipainel preservado.")
+m=re.fullmatch(r"(\d+):(\d+):(top|bottom|left|right)",panels[0])
+if not m: raise SystemExit("Formato de painel desconhecido.")
+pid,monitor,_=m.groups()
+prefix="panel"+pid+":"
+applets=get("enabled-applets")
+own=[a.split(":") for a in applets if a.startswith(prefix)]
+if any(len(a)!=5 or not a[2].isdigit() for a in own):
+    raise SystemExit("Formato de applet desconhecido; nenhuma alteracao.")
+menus=[a for a in own if a[3]=="menu@cinnamon.org"]
+tasks=[a for a in own if a[3] in ("grouped-window-list@cinnamon.org","window-list@cinnamon.org")]
+if len(menus)!=1 or len(tasks)!=1:
+    raise SystemExit("Windows 11: requer menu e lista de janelas nativos unicos.")
+center=menus+tasks
+right=[a for a in own if a not in center and (a[1]=="right" or a[3]=="calendar@cinnamon.org")]
+right.sort(key=lambda a:(a[3]=="calendar@cinnamon.org", int(a[2])))
+left=[a for a in own if a not in center and a not in right]
+new=[a for a in applets if not a.startswith(prefix)]
+for zone,items in (("left",left),("center",center),("right",right)):
+    for i,a in enumerate(items): new.append(":".join([a[0],zone,str(i),a[3],a[4]]))
+put("panels-enabled",[f"{pid}:{monitor}:bottom"])
+for key,value in (("panels-autohide","false"),("panels-height","48")):
+    put(key,[a for a in get(key) if not a.startswith(pid+":")]+[pid+":"+value])
+put("enabled-applets",new)
+print("[INFO] Windows 11 Cinnamon: barra inferior, menu e tarefas centrais, bandeja direita.")
+PY_WIN
+}
