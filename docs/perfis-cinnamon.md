@@ -38,6 +38,7 @@ bash scripts/perfis-cinnamon.sh restaurar
 | cinnamon-sweet | Mesmo layout, tema Cinnamon/GTK Sweet instalado automaticamente |
 | cinnamon-catppuccin | Mocha Mauve, dock central compacta translúcida, painel superior de 28 px auto-oculto, relógio central quando existente e wallpaper urbano inspirado na referência |
 | cinnamon-minimalist | Desliga Plank e efeitos Cinnamon |
+| cinnamon-windows11 | Mint-Y-Dark-Blue, barra inferior 48 px, menu e tarefas centralizados, bandeja à direita e wallpaper azul; Plank desligado |
 | cinnamon-classic | Restaura primeiro snapshot do usuário, não redefine configurações de fábrica |
 
 ### Instalação automática de Sweet e Catppuccin
@@ -119,3 +120,13 @@ CINNAMON_SWEET_WALLPAPER="$HOME/Imagens/meu-fundo.jpg" bash scripts/perfis-cinna
 ```
 
 O comando `dock on` não modifica o wallpaper. Os testes verificam a troca repetida entre quatro fundos, desativação do slideshow e caminhos personalizados. Não há configuração independente de imagem de bloqueio no esquema screensaver verificado no LMDE 7.
+
+
+## Windows 11 (Cinnamon)
+
+```bash
+bash scripts/perfis-cinnamon.sh aplicar cinnamon-windows11 --dry-run
+bash scripts/perfis-cinnamon.sh aplicar cinnamon-windows11
+```
+
+Inspirado em [mint-win11](https://github.com/YasasPasinduFernando/mint-win11) e [mint-win11-desktop](https://github.com/NurMohammadDuari/mint-win11-desktop), sem executar instaladores externos. Usa tema e ícones nativos Mint-Y, barra inferior de 48 px, menu e lista de tarefas existentes centralizados, relógio e bandeja à direita. Preserva IDs dos applets e favoritos, exige painel único com menu e lista de janelas nativos. Plank fica desligado e os atalhos Windows são reaplicados. O wallpaper azul original pode ser substituído via CINNAMON_WINDOWS11_WALLPAPER. O menu é o Cinnamon nativo, não uma cópia do menu Microsoft. Retorne ao visual anterior com `bash scripts/perfis-cinnamon.sh restaurar`.
