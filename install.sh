@@ -55,7 +55,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --yes               Confirmar etapas de instalacao explicitamente
   --with-node         Opcional: incluir tambem Node.js e npm da distro
   --with-docker       Incluir Docker (se nao houver podman-docker)
-  --with-dotnet       Incluir .NET SDK 10 e feed Microsoft se necessario
+  --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
   --with-vscode       Incluir VS Code e feed Microsoft se necessario
   --with-visual-presets  Registrar presets KDE; Cinnamon possui catalogo integrado
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
@@ -149,7 +149,7 @@ case "$PROFILE" in premium|dev|full) ;; *) die "Perfil invalido: $PROFILE" ;; es
 CINNAMON_BACKEND=0
 if [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]]; then CINNAMON_BACKEND=1; fi
 
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOTNET || WITH_VSCODE )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_VSCODE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
 if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
@@ -173,10 +173,10 @@ if (( DRY_RUN )); then
   fi
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain de compilacao, Python 3, Java 21, Maven, PHP/Composer, CLI, NVM oficial v0.40.3 e Node.js LTS (usuario; Bash/Zsh)"
-    info "Extras: node=$WITH_NODE docker=$WITH_DOCKER dotnet=$WITH_DOTNET vscode=$WITH_VSCODE"
-    [[ "$WITH_DOTNET" -eq 0 || "$DISTRO_BACKEND" != debian && "$DISTRO_BACKEND" != lmde ]] ||
-      info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb"
+    info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
   fi
+  info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10."
+  if [[ "$DISTRO_BACKEND" == debian || "$DISTRO_BACKEND" == lmde ]]; then info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb se necessario, mediante confirmacao."; fi
   if (( CINNAMON_BACKEND )); then
     info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem ajustes KDE."
   elif [[ "$DISTRO_BACKEND" == cachyos ]]; then
@@ -290,11 +290,12 @@ fi
 # Esta etapa instala fontes e Flatpak; os registros sao atualizados ao final.
 ACTIVE_STEP="$REQUESTED_INSTALL"
 setup_common_desktop
+setup_dotnet10
 if [[ "$PROFILE" == full ]] && (( ! CINNAMON_BACKEND )); then
   setup_full_visual
 fi
 if (( WITH_VISUAL_PRESETS && ! CINNAMON_BACKEND )); then
-  confirm "Baixar e registrar Sweet, Layan e Breeze? O Layan executa o instalador do projeto terceiro como usuario normal." ||
+  confirm "Baixar e registrar os presets KDE, incluindo Windows 11? O Layan executa o instalador do projeto terceiro como usuario normal." ||
     die "Instalacao de presets cancelada."
   bash "$PROJECT_ROOT/scripts/catalogo-visual-kde.sh" instalar-todos ||
     die "Falha ao registrar um ou mais presets visuais; consulte o log."
