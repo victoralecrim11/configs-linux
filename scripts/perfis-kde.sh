@@ -410,7 +410,7 @@ restore_config() {
 # Alterna o painel principal ao vivo sem remover widgets.
 panel_for_dock() {
   local mode="$1" style="${2:-}" edge result js hiding=none
-  [[ "$style" == catppuccin-mocha-videoyt ]] || style=""
+  [[ "$style" == catppuccin-mocha-videoyt || "$style" == windows11-modern ]] || style=""
   [[ "$mode" != on ]] || hiding=autohide
   case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
@@ -433,6 +433,20 @@ panel_for_dock() {
     target.location='$edge';
     target.hiding='$hiding';
     if('$mode'==='on' && '$style'==='catppuccin-mocha-videoyt'){target.height=28;}
+    if('$mode'==='off' && '$style'==='windows11-modern'){
+      target.height=48;target.alignment='center';
+      // Preserve applets and pinning; add flexible space only if needed.
+      var widgets=target.widgetIds.map(function(id){return target.widgetById(id);});
+      var menu=widgets.find(function(w){return ['org.kde.plasma.kickoff','org.kde.plasma.kicker','org.kde.plasma.kickerdash'].indexOf(w.type)>=0;});
+      var tasks=widgets.find(function(w){return ['org.kde.plasma.icontasks','org.kde.plasma.taskmanager'].indexOf(w.type)>=0;});
+      if(menu&&tasks){
+        var spaces=widgets.filter(function(w){return w.type==='org.kde.plasma.panelspacer';});
+        while(spaces.length<2){spaces.push(target.addWidget('org.kde.plasma.panelspacer'));}
+        var right=widgets.filter(function(w){return w!==menu&&w!==tasks&&w.type!=='org.kde.plasma.panelspacer';});
+        var order=[spaces[0],menu,tasks,spaces[1]].concat(right,spaces.slice(2));
+        order.forEach(function(w,i){w.index=i;});
+      }
+    }
     print('KDE_DOCK_PANEL_OK:'+target.id+':'+target.location);
   })();"
   # Apos start do plasmashell, o D-Bus pode estar ativo antes dos paineis.
