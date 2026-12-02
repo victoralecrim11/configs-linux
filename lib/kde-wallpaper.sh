@@ -3,6 +3,15 @@
 kde_wallpaper_resolve() {
   local recipe="$1" data="$2" root candidate
   case "$recipe" in
+    windows11-modern)
+      root="$data/wallpapers/linux-hybrid"
+      candidate="$root/windows11-modern.svg"
+      mkdir -p -- "$root" || return 1
+      if [[ ! -e "$candidate" && ! -L "$candidate" ]]; then
+        cp -- "$(dirname -- "${BASH_SOURCE[0]}")/../assets/windows11-inspired.svg" "$candidate" || return 1
+      fi
+      [[ -s "$candidate" ]] && printf '%s\n' "$candidate" && return 0
+      ;;
     garuda-dr460nized)
       candidate="$data/wallpapers/garuda-wallpapers/Maldrakor.jpg"
       [[ -s "$candidate" ]] && printf '%s\n' "$candidate" && return 0
