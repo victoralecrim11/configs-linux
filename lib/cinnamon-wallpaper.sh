@@ -5,6 +5,8 @@ cinnamon_wallpaper_resolve() {
   case "$profile" in
     cinnamon-catppuccin)
       image="${CINNAMON_CATPPUCCIN_WALLPAPER:-$ROOT/assets/cinnamon-catppuccin-skyline.svg}" ;;
+    cinnamon-windows11)
+      image="${CINNAMON_WINDOWS11_WALLPAPER:-$ROOT/assets/windows11-inspired.svg}" ;;
     cinnamon-sweet)
       image="${CINNAMON_SWEET_WALLPAPER:-}"
       bg='#171322'; accent='#e66bcb'; glow='#6845ad' ;;
