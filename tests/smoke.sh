@@ -61,7 +61,7 @@ echo "[OK] OBS Krema com permissao APT 0644 e reparo idempotente"
 # diagnostico, sem instalar pacotes, exigir sudo ou falsificar Wayland.
 if out="$(env -u XDG_SESSION_TYPE -u XDG_CURRENT_DESKTOP \
   -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR \
-  bash "$ROOT/install.sh" --check-session 2>&1)"; then
+  bash "$ROOT/install.sh" --dry-run --os-release "$ROOT/tests/fixtures/debian-13.os-release" --check-session 2>&1)"; then
   echo "[ERRO] --check-session aceitou shell sem sessao KDE Wayland." >&2
   exit 1
 fi
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as d:
         env = dict(os.environ)
         env.update(XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="KDE",
                    WAYLAND_DISPLAY="wayland-test", XDG_RUNTIME_DIR=d)
-        proc = subprocess.run(["bash", os.path.join(root, "install.sh"), "--check-session"],
+        proc = subprocess.run(["bash", os.path.join(root, "install.sh"), "--dry-run", "--os-release", os.path.join(root,"tests/fixtures/debian-13.os-release"), "--check-session"],
                               env=env, text=True, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=15)
         if proc.returncode != 0 or "Sessao KDE Plasma Wayland acessivel" not in proc.stdout:
