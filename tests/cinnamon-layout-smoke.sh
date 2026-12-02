@@ -138,3 +138,42 @@ echo '[OK] Catppuccin Plank: actualizacao do tema, zoom, auto-hide e reinicio is
   [[ ! -s "$OVERLAY_LOG" ]]
 )
 echo '[OK] Catppuccin Plank: overlay X11 sem reserva de tela'
+
+# All non-classic profiles select a distinct wallpaper; classic restores its snapshot.
+(
+  source "$ROOT/lib/cinnamon-wallpaper.sh"
+  unset CINNAMON_SWEET_WALLPAPER CINNAMON_MACOS_WALLPAPER CINNAMON_MINIMALIST_WALLPAPER CINNAMON_CATPPUCCIN_WALLPAPER
+  data="$TMP/wallpapers"
+  export BG_LOG="$TMP/wallpaper.log"
+  : > "$BG_LOG"
+  info() { :; }
+  gsettings() {
+    case "$1" in
+      writable) echo true ;;
+      list-keys) echo slideshow-enabled ;;
+      set) printf '%s\n' "$*" >> "$BG_LOG" ;;
+      get) printf "'%s'\n" "$(sed -n 's/^set org.cinnamon.desktop.background picture-uri //p' "$BG_LOG" | tail -1)" ;;
+      *) return 1 ;;
+    esac
+  }
+  for profile in cinnamon-catppuccin cinnamon-sweet cinnamon-macos cinnamon-minimalist cinnamon-catppuccin cinnamon-sweet; do
+    image="$(cinnamon_wallpaper_resolve "$profile" "$data")"
+    [[ -s "$image" ]]
+    python3 - "$image" <<'PY_SVG'
+import sys,xml.etree.ElementTree as ET
+ET.parse(sys.argv[1])
+PY_SVG
+    cinnamon_wallpaper_apply "$image"
+  done
+  [[ "$(grep -c 'set org.cinnamon.desktop.background.slideshow slideshow-enabled false' "$BG_LOG")" == 6 ]]
+  [[ "$(grep 'set org.cinnamon.desktop.background picture-uri ' "$BG_LOG" | sort -u | wc -l)" == 4 ]]
+  custom="$TMP/my wallpaper.svg"
+  cp "$image" "$custom"
+  [[ "$(CINNAMON_SWEET_WALLPAPER="$custom" cinnamon_wallpaper_resolve cinnamon-sweet "$data")" == "$custom" ]]
+  if CINNAMON_SWEET_WALLPAPER="$TMP/missing.png" cinnamon_wallpaper_resolve cinnamon-sweet "$data"; then exit 1; fi
+  if cinnamon_wallpaper_resolve cinnamon-classic "$data"; then exit 1; fi
+  # Applying a wallpaper never updates the active profile on its own.
+  grep -Fq 'cinnamon_wallpaper_apply "$wallpaper"' "$ROOT/scripts/perfis-cinnamon.sh"
+  grep -Fq 'restore "$(cat "$state/original")"' "$ROOT/scripts/perfis-cinnamon.sh"
+)
+echo '[OK] Cinnamon: wallpapers distintos, alternancia repetida, slideshow desativado e override local'
