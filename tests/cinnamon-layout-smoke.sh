@@ -39,6 +39,24 @@ with open(sys.argv[1]) as f: d=json.load(f)
 assert d["panels-enabled"] == ["1:0:bottom"]
 assert d["panels-autohide"] == ["1:false"]
 PY
+# Add native grouped task list to the fixture, then verify centered layout.
+python3 - "$PANEL_FIXTURE" <<'PY'
+import json,sys
+p=sys.argv[1]
+with open(p) as f: d=json.load(f)
+d["enabled-applets"].append("panel1:left:1:grouped-window-list@cinnamon.org:3")
+with open(p,"w") as f: json.dump(d,f)
+PY
+cinnamon_windows11_panel
+cinnamon_windows11_panel
+python3 - "$PANEL_FIXTURE" <<'PY'
+import json,sys
+with open(sys.argv[1]) as f: d=json.load(f)
+assert d["panels-enabled"]==["1:0:bottom"]
+assert d["panels-autohide"]==["1:false"]
+assert d["panels-height"]==["1:48"]
+assert set(d["enabled-applets"])=={"panel1:center:0:menu@cinnamon.org:1","panel1:center:1:grouped-window-list@cinnamon.org:3","panel1:right:0:calendar@cinnamon.org:2"}
+PY
 out="$(bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --dry-run)"
 for binding in '<Super>e' '<Super>l' '<Super>Tab' '<Super><Shift>s' '<Control><Shift>Escape'; do
   grep -Fq "$binding" <<< "$out"
@@ -156,7 +174,7 @@ echo '[OK] Catppuccin Plank: overlay X11 sem reserva de tela'
       *) return 1 ;;
     esac
   }
-  for profile in cinnamon-catppuccin cinnamon-sweet cinnamon-macos cinnamon-minimalist cinnamon-catppuccin cinnamon-sweet; do
+  for profile in cinnamon-catppuccin cinnamon-sweet cinnamon-macos cinnamon-minimalist cinnamon-windows11 cinnamon-catppuccin cinnamon-sweet; do
     image="$(cinnamon_wallpaper_resolve "$profile" "$data")"
     [[ -s "$image" ]]
     python3 - "$image" <<'PY_SVG'
@@ -165,8 +183,8 @@ ET.parse(sys.argv[1])
 PY_SVG
     cinnamon_wallpaper_apply "$image"
   done
-  [[ "$(grep -c 'set org.cinnamon.desktop.background.slideshow slideshow-enabled false' "$BG_LOG")" == 6 ]]
-  [[ "$(grep 'set org.cinnamon.desktop.background picture-uri ' "$BG_LOG" | sort -u | wc -l)" == 4 ]]
+  [[ "$(grep -c 'set org.cinnamon.desktop.background.slideshow slideshow-enabled false' "$BG_LOG")" == 7 ]]
+  [[ "$(grep 'set org.cinnamon.desktop.background picture-uri ' "$BG_LOG" | sort -u | wc -l)" == 5 ]]
   custom="$TMP/my wallpaper.svg"
   cp "$image" "$custom"
   [[ "$(CINNAMON_SWEET_WALLPAPER="$custom" cinnamon_wallpaper_resolve cinnamon-sweet "$data")" == "$custom" ]]
