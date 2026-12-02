@@ -98,3 +98,24 @@ Para forçar a ocultação automática na VM, use `CINNAMON_CATPPUCCIN_HIDE_MODE
 ### Dock Catppuccin visível sem faixa reservada (X11)
 
 No modo `none`, o Plank normalmente reserva uma faixa na área de trabalho. O perfil Catppuccin aplica uma sobreposição X11 após iniciar a dock e no login, usando `wmctrl` e `xprop` para remover exclusivamente os struts da janela identificada como Plank. Se essas ferramentas estiverem ausentes, instale `wmctrl` e `x11-utils` pelo gerenciador de pacotes. A dock fica visível sobre as janelas, com zoom mantido, e pode cobrir parte do conteúdo inferior. Não há processo de monitoramento permanente. Se a resolução mudar ou o Plank recriar a janela, a reserva pode retornar; reaplique `bash scripts/perfis-cinnamon.sh dock on`. Os modos com ocultação automática não recebem essa intervenção.
+
+
+## Wallpapers por perfil
+
+O módulo `lib/cinnamon-wallpaper.sh` resolve e aplica o papel de parede em todas as trocas de perfil. Sweet usa um SVG abstrato roxo/rosa, macOS um abstrato azul, Minimalist um fundo grafite e Catppuccin mantém o SVG urbano Mocha. São artes originais do script, não os wallpapers exatos dos vídeos. Classic restaura o snapshot inicial (inclusive a configuração de wallpaper e slideshow); Restaurar recupera o backup anterior. Os SVGs gerados ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/linux-hybrid`, sem substituir arquivos existentes. O Catppuccin usa o SVG já versionado em assets.
+
+Para reaplicar e corrigir um fundo herdado:
+
+```bash
+cd ~/configs-linux
+git pull --ff-only
+bash scripts/perfis-cinnamon.sh aplicar cinnamon-sweet
+```
+
+Os perfis não clássicos desativam a apresentação de slides, definem zoom e opacidade de 100%, e conferem o URI gravado. Se o arquivo informado estiver ausente ou ilegível, o perfil é interrompido com erro. Para personalizar, use `CINNAMON_SWEET_WALLPAPER`, `CINNAMON_MACOS_WALLPAPER`, `CINNAMON_MINIMALIST_WALLPAPER` ou `CINNAMON_CATPPUCCIN_WALLPAPER` com um caminho local de imagem. Exemplo:
+
+```bash
+CINNAMON_SWEET_WALLPAPER="$HOME/Imagens/meu-fundo.jpg" bash scripts/perfis-cinnamon.sh aplicar cinnamon-sweet
+```
+
+O comando `dock on` não modifica o wallpaper. Os testes verificam a troca repetida entre quatro fundos, desativação do slideshow e caminhos personalizados. Não há configuração independente de imagem de bloqueio no esquema screensaver verificado no LMDE 7.
