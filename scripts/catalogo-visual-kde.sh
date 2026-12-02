@@ -11,13 +11,13 @@ Catalogo de perfis visuais KDE 6
   bash scripts/catalogo-visual-kde.sh listar
   bash scripts/catalogo-visual-kde.sh instalar NOME [--dry-run]
   bash scripts/catalogo-visual-kde.sh instalar-todos [--dry-run]
-Perfis: sweet-kde-videoyt, layan-minimalist-modern, catppuccin-mocha-videoyt, garuda-dr460nized, breeze-escuro-dock, breeze-classico
+Perfis: sweet-kde-videoyt, layan-minimalist-modern, catppuccin-mocha-videoyt, garuda-dr460nized, breeze-escuro-dock, breeze-classico, windows11-modern
 Instalar registra os perfis SEM APLICAR a aparencia. Perfis existentes sao preservados.
 Para ativar: bash scripts/perfis-kde.sh aplicar NOME
 O preset Sweet reproduz os componentes conhecidos, nao garante identidade pixel a pixel.
 HELP
 }
-profiles=(sweet-kde-videoyt layan-minimalist-modern catppuccin-mocha-videoyt garuda-dr460nized breeze-escuro-dock breeze-classico)
+profiles=(sweet-kde-videoyt layan-minimalist-modern catppuccin-mocha-videoyt garuda-dr460nized breeze-escuro-dock breeze-classico windows11-modern)
 description() {
   case "$1" in
     sweet-kde-videoyt) echo "Sweet escuro, Candy Icons, Sweet-Dark, blur e Krema inferior (referencia YouTube; wallpaper original nao incluso)" ;;
@@ -25,6 +25,7 @@ description() {
     catppuccin-mocha-videoyt) echo "Catppuccin Mocha Mauve, painel superior, Krema inferior auto-oculta; wallpaper do video nao incluido" ;;
     garuda-dr460nized) echo "Sweet Dark, BeautyLine, wallpaper Maldrakor, blur, Magic Lamp e Krema inferior (inspirado no Garuda)" ;;
     breeze-escuro-dock) echo "Breeze Dark, icones Breeze, painel superior e Krema inferior" ;;
+    windows11-modern) echo "Windows 11 inspirado: Breeze Dark, painel inferior, menu e tarefas centrais, bandeja direita, wallpaper azul; sem Krema" ;;
     breeze-classico) echo "Breeze padrao, painel inferior e dock desligada" ;;
     *) echo "Perfil desconhecido: $1" >&2; exit 2 ;;
   esac
@@ -174,6 +175,7 @@ register_one() {
     catppuccin-mocha-videoyt) dock=on; colors=CatppuccinMochaMauve; icons=Tela-dark; look=Catppuccin-Mocha-Mauve; decoration=__aurorae__svg__CatppuccinMocha-Classic ;;
     garuda-dr460nized) dock=on; colors=Sweet; icons=BeautyLine; look=Sweet; decoration=__aurorae__svg__Sweet-Dark ;;
     breeze-escuro-dock) dock=on; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
+    windows11-modern) dock=off; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
     breeze-classico) dock=off; colors=BreezeLight; icons=breeze; look=org.kde.breeze.desktop; decoration= ;;
   esac
   printf '[PLANO] %s (dock=%s): %s\n' "$name" "$dock" "$(description "$name")"
@@ -232,10 +234,13 @@ register_one() {
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key blurEnabled --type bool true
     kwriteconfig6 --file "$config/kwinrc" --group Plugins --key contrastEnabled --type bool true
   fi
-  if [[ "$name" == breeze-classico || "$name" == breeze-escuro-dock ]]; then
+  if [[ "$name" == breeze-classico || "$name" == breeze-escuro-dock || "$name" == windows11-modern ]]; then
     # Nao herdar decoracao Sweet ao registrar perfis Breeze.
     set_key "$config/kwinrc" org.kde.kdecoration2 library org.kde.breeze
     set_key "$config/kwinrc" org.kde.kdecoration2 theme Breeze
+  fi
+  if [[ "$name" == windows11-modern ]]; then
+    set_key "$config/plasmarc" Theme name default
   fi
   printf 'catalog_recipe=%s\n' "$name" >> "$p/info"
   printf '[CRIADO] %s (nao aplicado)\n' "$name"
