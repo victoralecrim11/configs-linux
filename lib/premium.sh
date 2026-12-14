@@ -65,5 +65,5 @@ setup_premium() {
   # Este script conserva o painel e aceita Debian quando Krema ja esta instalado.
   bash "$perfil" aplicar || die "Falha ao configurar painel ou dock."
   bash "$alternar" backup || warn "Nao foi possivel registrar o perfil personalizado."
-  info "Premium instalado: painel superior, Krema e tema. Pode exigir logout/login."
+  info "Premium instalado: painel lateral esquerdo auto-oculto, Krema e tema. Pode exigir logout/login."
 }
