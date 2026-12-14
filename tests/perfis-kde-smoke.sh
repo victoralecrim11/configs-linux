@@ -35,8 +35,8 @@ printf '#!/bin/sh\nexit 0\n' > "$TMP/mock/krema"
 cat > "$TMP/mock/busctl" <<'MOCKBUS'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$HOME/mock-busctl.log"
-if [[ "$*" == *"target.location='top'"* ]]; then
-  printf 's "KDE_DOCK_PANEL_OK:2:top"\n'
+if [[ "$*" == *"target.location='left'"* ]]; then
+  printf 's "KDE_DOCK_PANEL_OK:2:left"\n'
 else
   printf 's "KDE_DOCK_PANEL_OK:2:bottom"\n'
 fi
@@ -176,9 +176,9 @@ fi
 output="$(bash "$SCRIPT" aplicar painel-sem-tarefas --dock on --dry-run)"
 grep -q 'dock=on' <<< "$output"
 
-# Toggle de dock respeita painel top/bottom e Krema auto-hide no mock.
+# Toggle de dock respeita painel left/bottom e Krema auto-hide no mock.
 bash "$SCRIPT" aplicar sweet --dock on >/dev/null
-grep -q "target.location='top'" "$HOME/mock-busctl.log"
+grep -q "target.location='left'" "$HOME/mock-busctl.log"
 grep -q 'VisibilityMode --type int 1' "$HOME/mock-kwrite.log"
 grep -q 'RevealTriggerLocation --type int 0' "$HOME/mock-kwrite.log"
 grep -q 'HideDelay --type int 700' "$HOME/mock-kwrite.log"
