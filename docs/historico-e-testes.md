@@ -154,7 +154,7 @@ Se for o **primeiro** Sweet salvo nesse computador, use `salvar sweet --recursos
 
 **Teste real executado:** após salvar o novo estado, `aplicar sweet` restaurou a barra inferior (36 px, sete widgets), Sweet, Candy Icons, Krema (`VisibilityMode=0` e margem 44 px), com Plasma Shell ativo. A largura do painel retornou ao tamanho da tela após alguns instantes de estabilização. O snapshot continua privado no computador e não foi enviado ao GitHub.
 
-**Nota:** `scripts/perfil-barra-atual-kde.sh aplicar` é um instalador **legado** que configura explicitamente o painel **superior** e a Krema com outro modo de visibilidade. Para restaurar este visual atualizado, utilize **`bash scripts/perfis-kde.sh aplicar sweet`**, não o instalador legado.
+**Nota:** `scripts/perfil-barra-atual-kde.sh aplicar` é um instalador **legado** que configurava historicamente o painel **superior** (agora lateral esquerdo) e a Krema com outro modo de visibilidade. Para restaurar este visual atualizado, utilize **`bash scripts/perfis-kde.sh aplicar sweet`**, não o instalador legado.
 
 
 ## Validação
