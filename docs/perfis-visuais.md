@@ -134,9 +134,9 @@ O gerenciador ajusta a **posição do painel KDE** e a **visibilidade da Krema**
 
 | Ação | Painel KDE | Krema |
 | --- | --- | --- |
-| **`dock on`** | Topo, sempre visível, mantendo seus ícones | Inferior, oculta automaticamente; aparece quando o cursor alcança a borda inferior |
+| **`dock on`** | Lateral esquerda, auto-oculto, mantendo seus ícones | Inferior, oculta automaticamente; aparece quando o cursor alcança a borda inferior |
 | **`dock off`** | Inferior, com os ícones centralizados | Fechada e desativada na inicialização |
-| **`aplicar NOME --dock on`** | Aplica o perfil e depois posiciona o painel no topo | Inicia Krema com ocultação automática |
+| **`aplicar NOME --dock on`** | Aplica o perfil e depois posiciona o painel na lateral esquerda com ocultação automática | Inicia Krema com ocultação automática |
 | **`aplicar NOME --dock off`** | Aplica o perfil e depois posiciona o painel embaixo | Mantém Krema desligada |
 | **`aplicar NOME --dock keep`** | Mantém a posição do painel que vem do snapshot | Não muda o estado da Krema |
 
@@ -144,7 +144,7 @@ O gerenciador ajusta a **posição do painel KDE** e a **visibilidade da Krema**
 cd ~/configs-linux
 
 # Usar o tema que ja esta ativo sem recarregar todo o perfil:
-bash scripts/perfis-kde.sh dock on       # painel superior + dock oculta
+bash scripts/perfis-kde.sh dock on       # painel lateral esquerdo auto-oculto + dock oculta
 bash scripts/perfis-kde.sh dock off      # barra inferior + sem dock
 
 # Fazer a mesma alternancia ao carregar um perfil visual:
@@ -155,7 +155,7 @@ bash scripts/perfis-kde.sh aplicar sweet --dock off
 bash scripts/perfis-kde.sh status
 ```
 
-**Detalhes de auto-hide (Krema 0.13.0):** `VisibilityMode=1` (AutoHide), `RevealTriggerLocation=0` (borda da tela), `ShowDelay=100` ms, `HideDelay=700` ms, posição inferior (`Edge=1`) e distância à borda de 8 px (`FloatingMarginReference=0`, `FloatingMargin=8`). A Krema permanece animada, mas recolhe automaticamente após o cursor sair. O painel Plasma fica sempre visível, tanto embaixo quanto no topo, sem ocultação automática.
+**Detalhes de auto-hide (Krema 0.13.0):** `VisibilityMode=1` (AutoHide), `RevealTriggerLocation=0` (borda da tela), `ShowDelay=100` ms, `HideDelay=700` ms, posição inferior (`Edge=1`) e distância à borda de 8 px (`FloatingMarginReference=0`, `FloatingMargin=8`). A Krema permanece animada, mas recolhe automaticamente após o cursor sair. O painel Plasma fica auto-oculto na lateral esquerda com a dock ligada; sem dock, fica visível embaixo.
 
 **Atenção:** use esses comandos para ligar/desligar a dock e mover o painel **juntos**. Executar `krema` ou `pkill krema` manualmente **não aciona automaticamente** a mudança de posição do painel. A ativação requer Krema instalada e sessão **Wayland**. Cada troca faz um backup local em `~/.local/share/linux-hybrid/profiles/.historico/`, sem atualizar o snapshot do perfil. Para recuperar uma aplicação anterior de perfil, existe `restaurar-ultimo`.
 
@@ -181,7 +181,7 @@ bash scripts/perfis-kde.sh aplicar sweet --dock off --dry-run
 
 **Importante:** `--dock on|off|keep` em `aplicar` é uma **sobrescrita temporária** da opção de dock salva; não altera o snapshot do perfil. Para tornar a alteração definitiva, utilize `editar sweet --recursos --dock on|off` depois de configurar o visual. Caso o perfil não contenha o applet de tarefas, o gerenciador bloqueia `--dock off`, evitando uma barra vazia sem alternador de aplicativos.
 
-O comportamento atual de `--dock on` usa **ocultação automática** (`VisibilityMode=1`) e move a barra KDE para o topo, evitando manter a dock sempre sobre as janelas. A configuração anterior com `VisibilityMode=0` era o comportamento histórico do setup. Veja a seção **Alternância automática do painel ao ativar ou desativar a Krema**.
+O comportamento atual de `--dock on` usa **ocultação automática** (`VisibilityMode=1`) e move a barra KDE para a lateral esquerda com ocultação automática, evitando manter a dock sempre sobre as janelas. A configuração anterior com `VisibilityMode=0` era o comportamento histórico do setup. Veja a seção **Alternância automática do painel ao ativar ou desativar a Krema**.
 
 A instalação do tema Sweet ou dos Candy Icons não é automática ao aplicar o snapshot: eles precisam estar disponíveis no sistema. O comando `editar ... --recursos` preserva cópias locais quando existirem. Os backups de configuração ficam no computador, não no GitHub.
 
@@ -345,7 +345,7 @@ bash install.sh --profile premium --dry-run
 bash install.sh --profile premium
 ```
 
-Depois que terminar, faça logout/login se necessário, confirme que o painel superior e o Krema estão como deseja e **salve um perfil separado**:
+Depois que terminar, faça logout/login se necessário, confirme que o painel lateral esquerdo e o Krema estão como deseja e **salve um perfil separado**:
 
 ```bash
 bash scripts/perfis-kde.sh salvar hybrid-premium --recursos --dock on
@@ -467,7 +467,7 @@ O preset preserva os outros perfis e registra backup antes de aplicar. A imagem 
 
 ## Catppuccin Mocha — tutorial de vídeo
 
-Perfil: `catppuccin-mocha-videoyt`, baseado em [COMO DEIXAR SEU LINUX LINDO! Customização no KDE Plasma + Catppuccin](https://youtu.be/usXZBNjo8gI). Usa Catppuccin Mocha Mauve ([repositório oficial](https://github.com/catppuccin/kde)), painel superior e dock Krema inferior com auto-ocultação.
+Perfil: `catppuccin-mocha-videoyt`, baseado em [COMO DEIXAR SEU LINUX LINDO! Customização no KDE Plasma + Catppuccin](https://youtu.be/usXZBNjo8gI). Usa Catppuccin Mocha Mauve ([repositório oficial](https://github.com/catppuccin/kde)), painel lateral esquerdo auto-oculto e dock Krema inferior com auto-ocultação.
 
 ```bash
 bash scripts/perfis-kde.sh instalar-preset catppuccin-mocha-videoyt --dry-run
