@@ -26,7 +26,7 @@ cinnamon_panel_for_dock on 1
 python3 - "$PANEL_FIXTURE" <<'PY'
 import json,sys
 with open(sys.argv[1]) as f: d=json.load(f)
-assert d["panels-enabled"] == ["1:0:top"]
+assert d["panels-enabled"] == ["1:0:left"]
 assert d["panels-autohide"] == ["1:true"]
 assert d["panels-height"] == ["1:28"]
 assert "panel1:center:0:calendar@cinnamon.org:2" in d["enabled-applets"]
@@ -66,7 +66,7 @@ import xml.etree.ElementTree as ET,sys
 ET.parse(sys.argv[1])
 PY
 grep -q '^FillStartColor=49;;50;;68;;210$' "$ROOT/assets/plank-catppuccin/dock.theme"
-echo "[OK] Cinnamon: painel auto-oculto, retorno visivel, relogio central, atalhos dry-run e recursos Catppuccin"
+echo "[OK] Cinnamon: painel lateral esquerdo auto-oculto, retorno visivel, relogio central, atalhos dry-run e recursos Catppuccin"
 
 # Exercise real dock functions in an isolated HOME; no Plank/X11 process.
 (

@@ -412,7 +412,7 @@ panel_for_dock() {
   local mode="$1" style="${2:-}" edge result js hiding=none
   [[ "$style" == catppuccin-mocha-videoyt || "$style" == windows11-modern ]] || style=""
   [[ "$mode" != on ]] || hiding=autohide
-  case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
+  case "$mode" in on) edge=left ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
   command -v busctl >/dev/null 2>&1 || die "busctl nao encontrado."
   js="(function(){
@@ -454,7 +454,7 @@ panel_for_dock() {
   local tentativa
   for tentativa in {1..20}; do
     if result="$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" 2>&1)" &&
-       [[ "$result" == *"KDE_DOCK_PANEL_OK:"* ]]; then
+       [[ "$result" == *"KDE_DOCK_PANEL_OK:"*":$edge"* ]]; then
       msg "Painel KDE: $edge ($hiding)."
       return 0
     fi
