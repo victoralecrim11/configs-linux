@@ -14,7 +14,7 @@ bash install.sh --profile full --dry-run
 bash install.sh --profile full
 ```
 
-Premium instala Plank, Papirus e dconf-cli, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para cima se originalmente inferior. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev não altera o visual. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
+Premium instala Plank, Papirus e dconf-cli, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a lateral esquerda com ocultação automática. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev não altera o visual. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
 
 ## Gerenciamento
 
@@ -34,9 +34,9 @@ bash scripts/perfis-cinnamon.sh restaurar
 
 | Perfil | Comportamento |
 |---|---|
-| cinnamon-macos | Plank animado e painel superior |
+| cinnamon-macos | Plank animado e painel lateral esquerdo auto-oculto |
 | cinnamon-sweet | Mesmo layout, tema Cinnamon/GTK Sweet instalado automaticamente |
-| cinnamon-catppuccin | Mocha Mauve, dock central compacta translúcida, painel superior de 28 px auto-oculto, relógio central quando existente e wallpaper urbano inspirado na referência |
+| cinnamon-catppuccin | Mocha Mauve, dock central compacta translúcida, painel lateral esquerdo de 28 px auto-oculto, relógio central quando existente e wallpaper urbano inspirado na referência |
 | cinnamon-minimalist | Desliga Plank e efeitos Cinnamon |
 | cinnamon-windows11 | Mint-Y-Dark-Blue, barra inferior 48 px, menu e tarefas centralizados, bandeja à direita e wallpaper azul; Plank desligado |
 | cinnamon-classic | Restaura primeiro snapshot do usuário, não redefine configurações de fábrica |
@@ -63,7 +63,7 @@ Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaura
 
 ## Dock, painel e atalhos Windows
 
-Nos perfis com Plank, o painel único sobe e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação automática por deslizamento (sem fade global) em hardware físico; em VMs, a dock permanece visível por padrão para evitar falhas de reexibição pela borda. A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
+Nos perfis com Plank, o painel único vai para a lateral esquerda e fica auto-oculto; ao desligar a dock, o painel retorna à borda inferior e fica visível. Layouts com múltiplos painéis são preservados. No Catppuccin, a dock tem alinhamento central, deslocamento zero, ícones de 36 px (48 px em monitor primário de largura >= 1920 detectado pelo xrandr), zoom 150%, fundo Mocha translúcido e ocultação automática por deslizamento (sem fade global) em hardware físico; em VMs, a dock permanece visível por padrão para evitar falhas de reexibição pela borda. A largura depende dos aplicativos fixados e abertos; estes são preservados. O wallpaper SVG original é inspirado na imagem LinuxScoop, não é o wallpaper fotográfico nem inclui Conky ou recursos pagos. Para usar seu wallpaper local, defina CINNAMON_CATPPUCCIN_WALLPAPER antes de aplicar.
 
 ```bash
 bash scripts/atalhos-windows-cinnamon.sh --dry-run
