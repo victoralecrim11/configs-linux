@@ -102,6 +102,12 @@ install_status_check() {
     else
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}obsidian-flatpak"
     fi
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if lm_studio_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}lm-studio"
+    fi
     local executable
     for executable in claude codex openclaude chatgpt; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

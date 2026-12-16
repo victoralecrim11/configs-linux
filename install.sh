@@ -22,6 +22,8 @@ source "$PROJECT_ROOT/lib/full-visual.sh"
 source "$PROJECT_ROOT/lib/dev.sh"
 # shellcheck source=lib/dev-ai-tools.sh
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
+# shellcheck source=lib/lm-studio.sh
+source "$PROJECT_ROOT/lib/lm-studio.sh"
 # shellcheck source=lib/flatpak-discover.sh
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 # shellcheck source=lib/common-desktop.sh
@@ -175,7 +177,7 @@ if (( DRY_RUN )); then
   fi
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain de compilacao, Python 3, Java 21, Maven, PHP/Composer, CLI, NVM oficial v0.40.3 e Node.js LTS (usuario; Bash/Zsh)"
-    info "Ferramentas: Obsidian Flatpak, Claude Code, ChatGPT Desktop, Codex CLI e OpenClaude CLI."
+    info "Ferramentas: Obsidian Flatpak, Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
   fi
   info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10."
@@ -296,6 +298,7 @@ setup_common_desktop
 setup_dotnet10
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   setup_dev_ai_tools
+  setup_lm_studio
 fi
 if [[ "$PROFILE" == full ]] && (( ! CINNAMON_BACKEND )); then
   setup_full_visual

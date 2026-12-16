@@ -458,4 +458,4 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 
 ## Ferramentas de IA e notas
 
-Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, ChatGPT Desktop, Codex CLI e OpenClaude CLI. O perfil `premium` nao inclui essas ferramentas. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio. O perfil `premium` nao inclui essas ferramentas. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
