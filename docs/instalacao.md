@@ -217,3 +217,30 @@ No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O m
 Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 na etapa comum, uma vez por execução. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed necessário interrompe a etapa.
 
 Verifique com `dotnet --list-sdks`, `dotnet --list-runtimes` e `bash install.sh --status`.
+
+
+## Ferramentas de IA e notas
+
+Os perfis `dev-fullstack` e `full` incluem
+
+| Ferramenta | Origem e instalacao | Comando |
+| --- | --- | --- |
+| Obsidian | Flathub, via Flatpak no escopo existente | `flatpak run md.obsidian.Obsidian` |
+| Claude Code | Instalador nativo oficial da Anthropic, no usuario | `claude` |
+| ChatGPT Desktop | Pacote oficial OpenAI para Debian/Ubuntu ou instalador oficial Arch | `chatgpt` |
+| Codex CLI | npm `@openai/codex` no Node LTS do NVM | `codex` |
+| OpenClaude CLI | npm `@gitlawb/openclaude` no Node LTS do NVM | `openclaude` |
+
+O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. O backend Fedora deste projeto ainda nao esta homologado.
+
+O Claude Code usa o instalador nativo oficial. O aplicativo Claude Desktop nao tem suporte Linux segundo a documentacao de desktop consultada. O OpenClaude escolhido e o projeto de terceiros Gitlawb, com seu proprio modelo de configuracao. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
+
+Execute `bash install.sh --profile dev-fullstack --dry-run` para revisar o plano e `bash install.sh --profile dev-fullstack` para instalar. Use `bash install.sh --verify-profile dev-fullstack` para conferir a presenca das ferramentas. O instalador preserva comandos existentes e nao atualiza automaticamente CLIs ja encontrados.
+
+Fontes oficiais e projeto escolhido
+
+- [Obsidian](https://obsidian.md/help/install)
+- [Claude Code](https://code.claude.com/docs/en/overview)
+- [ChatGPT Linux](https://learn.chatgpt.com/docs/linux/linux-app)
+- [Codex CLI](https://github.com/openai/codex)
+- [OpenClaude](https://github.com/Gitlawb/openclaude)

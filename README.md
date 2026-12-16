@@ -454,3 +454,8 @@ Cinnamon (LMDE/Mint): `bash scripts/perfis-cinnamon.sh aplicar cinnamon-windows1
 KDE Plasma: `bash scripts/perfis-kde.sh instalar-preset windows11-modern` e depois `bash scripts/perfis-kde.sh aplicar windows11-modern`.
 
 Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direita e wallpaper azul original. Sem Plank/Krema no preset. Veja os guias [Cinnamon](docs/perfis-cinnamon.md) e [KDE](docs/perfis-visuais.md).
+
+
+## Ferramentas de IA e notas
+
+Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, ChatGPT Desktop, Codex CLI e OpenClaude CLI. O perfil `premium` nao inclui essas ferramentas. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.

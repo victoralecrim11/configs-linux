@@ -14,6 +14,10 @@ pkg="${@: -1}"
 [[ "$pkg" != "${TEST_MISSING_PACKAGE:-}" ]] || exit 1
 printf 'install ok installed'
 SH
+cat > "$TMP/mock/flatpak" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == info && "${TEST_MISSING_TOOL:-}" != obsidian ]]
+SH
 cat > "$TMP/mock/krema" <<'SH'
 #!/usr/bin/env bash
 exit 0
@@ -29,12 +33,13 @@ nvm() {
   export PATH="$NVM_DIR/versions/node/v22.0.0/bin:$PATH"
 }
 SH
-for executable in node npm; do
+for executable in node npm claude codex openclaude chatgpt; do
   printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
   chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
 done
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
+source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_ID=debian
 DISTRO_VERSION=13
@@ -108,6 +113,20 @@ fi
 [[ "$INSTALL_STATUS_MISSING" == *nvm-node-npm* ]]
 mv "$NVM_DIR/nvm.sh.disabled" "$NVM_DIR/nvm.sh"
 echo '[OK] NVM ausente invalida inventario Dev'
+
+# Ferramentas adicionais invalidam Dev e Full, preservando Premium.
+export TEST_MISSING_TOOL=obsidian
+if install_status_check dev none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *obsidian-flatpak* ]]
+install_status_check premium none
+unset TEST_MISSING_TOOL
+(
+  # Simula ausencia mesmo se o runner tiver Codex instalado globalmente.
+  dev_ai_command_exists() { [[ "$1" != codex ]]; }
+  if install_status_check full none; then exit 1; fi
+  [[ "$INSTALL_STATUS_MISSING" == *codex* ]]
+)
+echo '[OK] ferramentas IA e Obsidian verificadas em Dev/Full'
 
 # Apenas nomes conhecidos podem ser gravados.
 if install_status_write '../unsafe' concluido none instalador '' >/dev/null; then
