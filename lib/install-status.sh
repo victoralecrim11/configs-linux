@@ -95,6 +95,23 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
     fi
   fi
+  if [[ "$profile" != premium ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if obsidian_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}obsidian-flatpak"
+    fi
+    local executable
+    for executable in claude codex openclaude chatgpt; do
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if dev_ai_command_exists "$executable"; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}$executable"
+      fi
+    done
+  fi
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
   if [[ "$profile" != dev && "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
