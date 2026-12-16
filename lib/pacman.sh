@@ -26,6 +26,7 @@ package_resolve() {
     docker-compose-v2|docker-compose-plugin) name=docker-compose ;;
     aspnetcore-runtime-10.0) name=aspnet-runtime-10.0 ;;
     code) name=visual-studio-code-bin ;;
+    libfuse2t64) name=fuse2 ;;
   esac
   printf '%s\n' "$name"
 }

@@ -230,6 +230,7 @@ Os perfis `dev-fullstack` e `full` incluem
 | ChatGPT Desktop | Pacote oficial OpenAI para Debian/Ubuntu ou instalador oficial Arch | `chatgpt` |
 | Codex CLI | npm `@openai/codex` no Node LTS do NVM | `codex` |
 | OpenClaude CLI | npm `@gitlawb/openclaude` no Node LTS do NVM | `openclaude` |
+| LM Studio | AppImage oficial com SHA-512, no usuario | `~/.local/opt/lm-studio/LM-Studio.AppImage` |
 
 O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. O backend Fedora deste projeto ainda nao esta homologado.
 
@@ -244,3 +245,12 @@ Fontes oficiais e projeto escolhido
 - [ChatGPT Linux](https://learn.chatgpt.com/docs/linux/linux-app)
 - [Codex CLI](https://github.com/openai/codex)
 - [OpenClaude](https://github.com/Gitlawb/openclaude)
+
+
+### LM Studio
+
+Dev Fullstack e Full instalam o aplicativo grafico AppImage x64 ou ARM64 no usuario e criam uma entrada no menu. O checksum SHA-512 vem da pagina oficial de downloads e e conferido antes da instalacao. FUSE 2 e instalado pelo gerenciador da distribuicao quando necessario. O instalador preserva uma instalacao existente. Se a pagina ou o checksum mudar durante o download, a etapa falha e pode ser repetida.
+
+O CLI `lms` acompanha o aplicativo e pode ser habilitado nas configuracoes do LM Studio. O script nao baixa modelos, nao inicia servidor e nao altera configuracoes de API. Modelos locais podem consumir bastante RAM e disco. A compatibilidade grafica depende da distribuicao e dos drivers.
+
+Fonte [LM Studio](https://lmstudio.ai/download?os=linux). Consulte `bash install.sh --verify-profile dev-fullstack` para verificar o aplicativo.

@@ -12,6 +12,7 @@ cat > "$TMP/mock/dpkg-query" <<'SH'
 #!/usr/bin/env bash
 pkg="${@: -1}"
 [[ "$pkg" != "${TEST_MISSING_PACKAGE:-}" ]] || exit 1
+if [[ "$pkg" == lm-studio && "${TEST_MISSING_TOOL:-}" == lm-studio ]]; then exit 1; fi
 printf 'install ok installed'
 SH
 cat > "$TMP/mock/flatpak" <<'SH'
@@ -40,6 +41,7 @@ done
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
+source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_ID=debian
 DISTRO_VERSION=13
@@ -118,6 +120,10 @@ echo '[OK] NVM ausente invalida inventario Dev'
 export TEST_MISSING_TOOL=obsidian
 if install_status_check dev none; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *obsidian-flatpak* ]]
+install_status_check premium none
+export TEST_MISSING_TOOL=lm-studio
+if install_status_check dev none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *lm-studio* ]]
 install_status_check premium none
 unset TEST_MISSING_TOOL
 (
