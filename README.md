@@ -459,3 +459,19 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 ## Ferramentas de IA e notas
 
 Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio. O perfil `premium` nao inclui essas ferramentas. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+
+
+## Desenvolvimento PHP (todos os perfis)
+
+PHP CLI e Composer usam a versão empacotada pela distribuição, sem PPA adicional. Inclui extensões para Laravel, APIs, MySQL/MariaDB, PostgreSQL, SQLite, GD, Intl, BCMath, XML, Mbstring, cURL e ZIP. No CachyOS, as extensões ausentes podem ser habilitadas em `/etc/php/conf.d/90-configs-linux-dev.ini`, mediante confirmação e sem sobrescrever php.ini ou arquivo existente. O catálogo Fedora está preparado para integração com o backend DNF, ainda não publicado nesta base.
+
+```bash
+php -v
+php -m
+composer --version
+composer create-project laravel/laravel meu-projeto
+cd meu-projeto
+php artisan serve
+```
+
+Não instala servidores de banco, Apache ou Nginx, nem inicia serviços. Use bancos existentes ou containers. `--status` e `--verify-profile` verificam pacotes e extensões PHP ausentes. A versão de PHP depende da distro; confira os requisitos do projeto com `composer check-platform-reqs`.

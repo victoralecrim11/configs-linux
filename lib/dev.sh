@@ -133,8 +133,7 @@ setup_developer() {
   package_install_safe "Developer" \
     build-essential git curl wget ca-certificates unzip jq \
     python3 python3-pip python3-venv pipx \
-    openjdk-21-jdk maven \
-    php-cli php-mbstring php-xml php-curl composer
+    openjdk-21-jdk maven
 
   setup_nvm || die "Falha na configuracao NVM."
   (( WITH_NODE )) && package_install_safe "Node.js (pacotes da distribuicao)" nodejs npm
