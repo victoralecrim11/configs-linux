@@ -38,8 +38,15 @@ for executable in node npm claude codex openclaude chatgpt; do
   printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
   chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
 done
+cat > "$TMP/mock/php" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' ctype curl dom fileinfo filter hash mbstring openssl pcre PDO session tokenizer xml bcmath intl gd zip pdo_mysql pdo_pgsql pdo_sqlite mysqli
+SH
+cp "$TMP/mock/krema" "$TMP/mock/composer"
+chmod +x "$TMP/mock/php" "$TMP/mock/composer"
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
+source "$PROJECT_ROOT/lib/php-dev.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
