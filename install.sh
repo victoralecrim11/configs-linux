@@ -10,6 +10,8 @@ source "$PROJECT_ROOT/lib/platform.sh"
 source "$PROJECT_ROOT/lib/core.sh"
 # shellcheck source=lib/pacman.sh
 source "$PROJECT_ROOT/lib/pacman.sh"
+# shellcheck source=lib/php-dev.sh
+source "$PROJECT_ROOT/lib/php-dev.sh"
 # shellcheck source=lib/install-status.sh
 source "$PROJECT_ROOT/lib/install-status.sh"
 # shellcheck source=lib/krema.sh
@@ -180,6 +182,7 @@ if (( DRY_RUN )); then
     info "Ferramentas: Obsidian Flatpak, Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
   fi
+  info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
   info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10."
   if [[ "$DISTRO_BACKEND" == debian || "$DISTRO_BACKEND" == lmde ]]; then info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb se necessario, mediante confirmacao."; fi
   if (( CINNAMON_BACKEND )); then
@@ -296,6 +299,7 @@ fi
 ACTIVE_STEP="$REQUESTED_INSTALL"
 setup_common_desktop
 setup_dotnet10
+setup_php_dev
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   setup_dev_ai_tools
   setup_lm_studio

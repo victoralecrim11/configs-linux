@@ -16,6 +16,7 @@ install_status_packages() {
   else
     printf '%s\n' plasma-discover plasma-discover-backend-flatpak kde-config-flatpak
   fi
+  php_dev_packages
   case "$1" in
     premium)
       if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
@@ -26,8 +27,7 @@ install_status_packages() {
       ;;
     dev)
       printf '%s\n' build-essential git curl wget ca-certificates unzip jq \
-        python3 python3-pip python3-venv pipx openjdk-21-jdk maven \
-        php-cli php-mbstring php-xml php-curl composer
+        python3 python3-pip python3-venv pipx openjdk-21-jdk maven
       ;;
     full)
       install_status_packages dev
@@ -118,6 +118,16 @@ install_status_check() {
       fi
     done
   fi
+  local php_missing count=0
+  while IFS= read -r php_missing; do
+    [[ -n "$php_missing" ]] || continue
+    count=$((count+1))
+    INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}$php_missing"
+  done < <(php_dev_missing)
+  if (( count == 0 )); then
+    INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+  fi
+  INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
   if [[ "$profile" != dev && "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
