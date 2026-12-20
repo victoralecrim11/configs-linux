@@ -109,7 +109,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}lm-studio"
     fi
     local executable
-    for executable in claude codex openclaude chatgpt; do
+    for executable in claude codex openclaude chatgpt gemini agy; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if dev_ai_command_exists "$executable"; then
         INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -128,6 +128,16 @@ install_status_check() {
     INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
   fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+  if [[ "$profile" != premium ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if google_ide_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}antigravity-ide"; fi
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if google_sdk_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}google-python-sdks"; fi
+  fi
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
   if [[ "$profile" != dev && "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then

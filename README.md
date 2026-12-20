@@ -475,3 +475,10 @@ php artisan serve
 ```
 
 Não instala servidores de banco, Apache ou Nginx, nem inicia serviços. Use bancos existentes ou containers. `--status` e `--verify-profile` verificam pacotes e extensões PHP ausentes. A versão de PHP depende da distro; confira os requisitos do projeto com `composer check-platform-reqs`.
+
+
+## Kit Google de desenvolvimento (Dev Fullstack e Full)
+
+Inclui Gemini CLI (`gemini`, npm oficial), Antigravity CLI (`agy`), Antigravity IDE (tarball oficial Linux x64/ARM64, versão 2.10.0), Antigravity SDK Python, Google ADK e Google GenAI SDK. OpenClaude permanece instalado pelo npm. O IDE e os SDKs são instalados no usuário mediante confirmação, sem iniciar serviços, fazer login ou gravar credenciais. O perfil Premium visual mantém o comportamento anterior.
+
+Consulte [instalação](docs/instalacao.md#kit-google-de-desenvolvimento) para ativar os ambientes e conferir as ferramentas. Atualize o tarball do IDE manualmente quando houver nova versão. O catálogo Fedora depende da integração do backend DNF ainda não publicado.

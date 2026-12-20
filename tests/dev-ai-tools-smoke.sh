@@ -19,6 +19,7 @@ printf 'npm %s\n' "$*" >> "$TEST_LOG"
 case "$3" in
   @openai/codex) name=codex ;;
   @gitlawb/openclaude) name=openclaude ;;
+  @google/gemini-cli) name=gemini ;;
   *) exit 1 ;;
 esac
 printf '#!/usr/bin/env bash\nexit 0\n' > "$NVM_DIR/bin/$name"
@@ -71,10 +72,10 @@ chmod +x "$TMP/bin/"*
 DISTRO_BACKEND=debian
 setup_dev_ai_tools
 setup_dev_ai_tools
-[[ "$(grep -c '^npm ' "$TEST_LOG")" == 2 ]]
+[[ "$(grep -c '^npm ' "$TEST_LOG")" == 3 ]]
 [[ "$(grep -c '^flatpak install ' "$TEST_LOG")" == 1 ]]
 [[ "$(grep -c '^apt-get install ' "$TEST_LOG")" == 1 ]]
-for tool in claude codex openclaude chatgpt; do dev_ai_command_exists "$tool"; done
+for tool in claude codex openclaude chatgpt gemini; do dev_ai_command_exists "$tool"; done
 # Uma simulacao com remocao deve bloquear a instalacao real.
 rm -- "$TMP/bin/chatgpt"
 printf '#!/usr/bin/env bash\necho "Remv exemplo"\n' > "$TMP/bin/apt-get"

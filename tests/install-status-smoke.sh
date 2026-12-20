@@ -34,7 +34,7 @@ nvm() {
   export PATH="$NVM_DIR/versions/node/v22.0.0/bin:$PATH"
 }
 SH
-for executable in node npm claude codex openclaude chatgpt; do
+for executable in node npm claude codex openclaude chatgpt gemini agy antigravity-ide; do
   printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
   chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
 done
@@ -44,10 +44,15 @@ printf '%s\n' ctype curl dom fileinfo filter hash mbstring openssl pcre PDO sess
 SH
 cp "$TMP/mock/krema" "$TMP/mock/composer"
 chmod +x "$TMP/mock/php" "$TMP/mock/composer"
+for env in adk antigravity-sdk; do
+  mkdir -p "$HOME/.local/opt/configs-linux-google/$env/bin"
+  cp "$TMP/mock/krema" "$HOME/.local/opt/configs-linux-google/$env/bin/python"
+done
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
+source "$PROJECT_ROOT/lib/google-dev.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_ID=debian

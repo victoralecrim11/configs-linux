@@ -24,6 +24,8 @@ source "$PROJECT_ROOT/lib/full-visual.sh"
 source "$PROJECT_ROOT/lib/dev.sh"
 # shellcheck source=lib/dev-ai-tools.sh
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
+# shellcheck source=lib/google-dev.sh
+source "$PROJECT_ROOT/lib/google-dev.sh"
 # shellcheck source=lib/lm-studio.sh
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 # shellcheck source=lib/flatpak-discover.sh
@@ -180,6 +182,7 @@ if (( DRY_RUN )); then
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain de compilacao, Python 3, Java 21, Maven, PHP/Composer, CLI, NVM oficial v0.40.3 e Node.js LTS (usuario; Bash/Zsh)"
     info "Ferramentas: Obsidian Flatpak, Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio."
+    info "Google: Gemini CLI, Antigravity CLI (agy), Antigravity IDE 2.10.0, Antigravity SDK, ADK e GenAI SDK (venvs)."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
   fi
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
@@ -302,6 +305,7 @@ setup_dotnet10
 setup_php_dev
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   setup_dev_ai_tools
+  setup_google_dev_tools
   setup_lm_studio
 fi
 if [[ "$PROFILE" == full ]] && (( ! CINNAMON_BACKEND )); then

@@ -254,3 +254,27 @@ Dev Fullstack e Full instalam o aplicativo grafico AppImage x64 ou ARM64 no usua
 O CLI `lms` acompanha o aplicativo e pode ser habilitado nas configuracoes do LM Studio. O script nao baixa modelos, nao inicia servidor e nao altera configuracoes de API. Modelos locais podem consumir bastante RAM e disco. A compatibilidade grafica depende da distribuicao e dos drivers.
 
 Fonte [LM Studio](https://lmstudio.ai/download?os=linux). Consulte `bash install.sh --verify-profile dev-fullstack` para verificar o aplicativo.
+
+
+## Kit Google de desenvolvimento
+
+- Google Gemini CLI: `npm install -g @google/gemini-cli` no NVM ([documentação](https://github.com/google-gemini/gemini-cli)).
+- Antigravity CLI: instalador oficial [Google](https://antigravity.google/docs/getting-started/?tab=cli), binário `agy`.
+- Antigravity IDE: tarball oficial [Google](https://antigravity.google/download), versão 2.10.0, atalho `antigravity-ide` no menu. Se instalado anteriormente, preserva o executável existente. Atualizações do tarball são manuais.
+- Antigravity SDK: pacote `google-antigravity` no venv isolado.
+- Google ADK e GenAI: `google-adk` e `google-genai` em outro venv; nenhuma instalação global de Python.
+
+```bash
+gemini --version
+agy --version
+antigravity-ide --version
+source ~/.local/opt/configs-linux-google/adk/bin/activate
+adk --help
+python -m pip show google-adk google-genai
+deactivate
+source ~/.local/opt/configs-linux-google/antigravity-sdk/bin/activate
+python -m pip show google-antigravity
+deactivate
+```
+
+Após o login manual, configure credenciais somente no ambiente do projeto. Para JavaScript, use `npm install @google/genai` no projeto. A Google Cloud CLI (`gcloud`) é opcional e pode ser instalada separadamente conforme a [documentação oficial](https://docs.cloud.google.com/sdk/docs/install-sdk/); não há criação de projeto nem cobrança automática pelo script.

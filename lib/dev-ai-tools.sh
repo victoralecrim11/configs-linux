@@ -49,7 +49,7 @@ setup_npm_ai_tools() (
   set +u
   export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-  [[ -s "$NVM_DIR/nvm.sh" ]] || die "NVM necessario para Codex e OpenClaude."
+  [[ -s "$NVM_DIR/nvm.sh" ]] || die "NVM necessario para Codex, OpenClaude e Gemini."
   source "$NVM_DIR/nvm.sh" --no-use
   nvm use default >/dev/null || die "Node padrao indisponivel."
   local executable package
@@ -63,6 +63,7 @@ setup_npm_ai_tools() (
   done <<'PACKAGES'
 codex @openai/codex
 openclaude @gitlawb/openclaude
+gemini @google/gemini-cli
 PACKAGES
 )
 
