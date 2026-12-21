@@ -9,25 +9,17 @@ install_status_packages() {
   # Componentes compartilhados pelos perfis dev-fullstack, premium e full.
   printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter \
     flatpak dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0
-  if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
-    printf '%s\n' mintinstall
-  elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
-    printf '%s\n' cachyos-packageinstaller
-  else
-    printf '%s\n' plasma-discover plasma-discover-backend-flatpak kde-config-flatpak
-  fi
+  flatpak_store_packages
   php_dev_packages
   case "$1" in
     premium)
-      if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
-        printf '%s\n' plank papirus-icon-theme dconf-cli
-        return
-      fi
-      printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema
+      case "${DESKTOP_KIND:-other}" in
+        cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 ;;
+        kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
+      esac
       ;;
     dev)
-      printf '%s\n' build-essential git curl wget ca-certificates unzip jq \
-        python3 python3-pip python3-venv pipx openjdk-21-jdk maven
+      developer_packages
       ;;
     full)
       install_status_packages dev
@@ -57,18 +49,19 @@ install_status_requested_extras() {
   else printf '%s\n' none; fi
 }
 install_status_check() {
-  local profile="$1" extras="${2:-none}" pkg
+  local profile="$1" extras="${2:-none}" pkg raw
   local -A seen=()
   INSTALL_STATUS_TOTAL=0
   INSTALL_STATUS_PRESENT=0
   INSTALL_STATUS_MISSING=""
   while IFS= read -r pkg; do
     [[ -n "$pkg" && -z "${seen[$pkg]+x}" ]] || continue
-    pkg="$(package_resolve "$pkg")"
+    raw="$pkg"
+    pkg="$(package_resolve "$raw")"
     [[ -z "${seen[$pkg]+x}" ]] || continue
     seen["$pkg"]=1
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-    if has_package "$pkg"; then
+    if has_package "$raw"; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
     else
       if [[ -n "$INSTALL_STATUS_MISSING" ]]; then INSTALL_STATUS_MISSING+=","; fi
@@ -95,7 +88,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
     fi
   fi
-  if [[ "$profile" != premium ]]; then
+  if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]]; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if obsidian_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -108,8 +101,12 @@ install_status_check() {
     else
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}lm-studio"
     fi
+  fi
+  if [[ "$profile" != premium ]]; then
     local executable
-    for executable in claude codex openclaude chatgpt; do
+    local -a executables=(claude codex openclaude)
+    [[ "${DESKTOP_KIND:-other}" == other ]] || executables+=(chatgpt)
+    for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if dev_ai_command_exists "$executable"; then
         INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -117,6 +114,12 @@ install_status_check() {
         INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}$executable"
       fi
     done
+  fi
+  INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+  if dotnet10_available; then
+    INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+  else
+    INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet10-executaveis"
   fi
   local php_missing count=0
   while IFS= read -r php_missing; do
@@ -129,10 +132,14 @@ install_status_check() {
   fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
-  if [[ "$profile" != dev && "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] && ! command -v krema >/dev/null 2>&1; then
+  if [[ "$profile" != dev && "${DESKTOP_KIND:-other}" == kde ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
       INSTALL_STATUS_MISSING+=",krema-executavel"
     fi
+  fi
+  if [[ "$profile" != dev ]] && { [[ "${DESKTOP_KIND:-other}" != kde && "${DESKTOP_KIND:-other}" != cinnamon ]] || [[ "${VISUAL_SKIPPED:-0}" == 1 ]]; }; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}perfil-visual-incompativel"
   fi
   [[ -z "$INSTALL_STATUS_MISSING" ]]
 }

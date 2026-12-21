@@ -2,8 +2,9 @@
 # Catalogo nativo por distro, compartilhado por instalacao e inventario.
 php_dev_packages() {
   case "${DISTRO_BACKEND:-}" in
-    cachyos) printf '%s\n' php php-gd php-pgsql php-sqlite composer git unzip ;;
-    fedora) printf '%s\n' php-cli php-common php-mbstring php-xml php-bcmath php-intl php-gd php-pecl-zip php-pdo php-mysqlnd php-pgsql php-sodium composer git unzip ;;
+    cachyos|pacman) printf '%s\n' php php-gd php-pgsql php-sqlite composer git unzip ;;
+    fedora|dnf) printf '%s\n' php-cli php-common php-mbstring php-xml php-bcmath php-intl php-gd php-pecl-zip php-pdo php-mysqlnd php-pgsql php-sodium composer git unzip ;;
+    zypper) printf '%s\n' php8 php8-cli php8-mbstring php8-ctype php8-dom php8-curl php8-bcmath php8-intl php8-gd php8-zip php8-mysql php8-pgsql php8-sqlite composer git unzip ;;
     *) printf '%s\n' php-cli php-mbstring php-xml php-curl php-bcmath php-intl php-gd php-zip php-mysql php-pgsql php-sqlite3 composer git unzip ;;
   esac
 }
@@ -50,8 +51,8 @@ setup_php_dev() {
   local -a packages
   local missing
   mapfile -t packages < <(php_dev_packages)
-  package_install_safe "PHP e Composer" "${packages[@]}"
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then php_dev_enable_arch; fi
+  package_install_optional "PHP e Composer" "${packages[@]}"
+  if [[ "$(package_family)" == pacman ]] && [[ -x /usr/bin/php ]]; then php_dev_enable_arch; fi
   missing="$(php_dev_missing)"
   if [[ -n "$missing" ]]; then warn "PHP incompleto: $missing"; else php --version; composer --version; fi
 }

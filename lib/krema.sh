@@ -6,13 +6,27 @@ install_krema() {
     return 0
   fi
   require_kde_wayland_session
-  if [[ "$DISTRO_BACKEND" != cachyos ]]; then
+  if [[ "$(package_family)" == apt ]]; then apt_update; fi
+  if package_pick krema >/dev/null; then
+    package_install_safe "Dock Krema" krema
+    command -v krema >/dev/null && return 0
+  fi
+  # So usar feeds externos previamente homologados; nunca misturar releases.
+  case "$DISTRO_BACKEND" in
+    ubuntu) [[ "$DISTRO_VERSION" =~ ^26\.04(\.|$) ]] || { warn "PPA Krema nao validado nesta versao."; return 0; } ;;
+    debian) [[ "$DISTRO_VERSION" =~ ^13(\.|$) ]] || { warn "OBS Krema nao validado nesta versao."; return 0; } ;;
+    cachyos) ;;
+    pacman)
+      if ! command -v paru >/dev/null && ! command -v yay >/dev/null; then warn "Krema sem helper AUR; painel nativo preservado."; return 0; fi ;;
+    *) warn "Krema indisponivel neste backend; painel nativo preservado."; return 0 ;;
+  esac
+  if [[ "$(package_family)" != pacman ]]; then
     confirm "Adicionar o repositorio de terceiros do Krema para $DISTRO_NAME?" ||
-      die "Instalacao do Krema nao autorizada."
+      { warn "Krema nao autorizado; painel nativo preservado."; return 0; }
   fi
 
   case "$DISTRO_BACKEND" in
-    cachyos)
+    cachyos|pacman)
       # Krema no Arch e distribuido via AUR. Nunca executar como root.
       aur_install_confirmed krema
       command -v krema >/dev/null 2>&1 ||
@@ -73,6 +87,6 @@ install_krema() {
 
   package_install_safe "Dock Krema" krema
   command -v krema >/dev/null 2>&1 ||
-    die "Pacote Krema indisponivel ou nao instalado; painel KDE original preservado."
+    { warn "Pacote Krema indisponivel ou nao instalado; painel KDE original preservado."; return 0; }
   info "Krema instalado."
 }

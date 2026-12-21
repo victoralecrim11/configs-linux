@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Testes somente de leitura: NAO usa sudo/apt, NAO modifica configuracoes.
 set -Eeuo pipefail
+export XDG_CURRENT_DESKTOP=KDE
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for script in "$ROOT/install.sh" "$ROOT"/lib/*.sh "$ROOT"/scripts/*.sh; do
   bash -n "$script"
@@ -109,13 +110,11 @@ grep -q 'Perfil: dev-fullstack' <<< "$out"
 alias_out="$(bash "$ROOT/install.sh" --dry-run --profile dev --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Perfil: dev-fullstack' <<< "$alias_out"
 echo "[OK] dev-fullstack com alias dev e extras"
-if bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/fedora-45.os-release" > /dev/null 2>&1; then
-  echo "[ERRO] Fedora nao homologado foi aceito." >&2; exit 1
-fi
-if bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/debian-12.os-release" > /dev/null 2>&1; then
-  echo "[ERRO] Debian 12 foi aceito." >&2; exit 1
-fi
-echo "[OK] bloqueio de distros nao homologadas"
+out="$(bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/fedora-45.os-release")"
+grep -q 'Backend: fedora' <<< "$out"
+out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/debian-12.os-release")"
+grep -q 'Backend: debian' <<< "$out"
+echo "[OK] Fedora e Debian de outra versao aceitos"
 if bash "$ROOT/install.sh" --profile dev-fullstack --yes --os-release "$ROOT/tests/fixtures/debian-13.os-release" > /dev/null 2>&1; then
   echo "[ERRO] override de OS permitido em instalacao real." >&2; exit 1
 fi
@@ -123,7 +122,7 @@ echo "[OK] override de distro permitido somente em simulacao"
 # LMDE e Mint usam Cinnamon sem Krema/Discover.
 for fixture in lmde-7 mint-22.3; do
   for profile in dev-fullstack premium full; do
-    out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
+    out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     grep -q 'Mint Software Manager' <<< "$out"
     if grep -qE 'Krema|Discover' <<< "$out"; then echo "[ERRO] backend Cinnamon usou KDE" >&2; exit 1; fi
     if [[ "$profile" != dev-fullstack ]]; then grep -q 'Premium Cinnamon: Plank' <<< "$out"; fi
@@ -159,4 +158,6 @@ bash "$ROOT/tests/install-status-smoke.sh"
 bash "$ROOT/tests/flatpak-discover-smoke.sh"
 bash "$ROOT/tests/dev-ai-tools-smoke.sh"
 bash "$ROOT/tests/lm-studio-smoke.sh"
+bash "$ROOT/tests/php-dev-smoke.sh"
+bash "$ROOT/tests/adaptive-smoke.sh"
 echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."

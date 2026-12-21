@@ -2,10 +2,10 @@
 # Dependencias e preferencias comuns a todos os perfis.
 setup_common_desktop() {
   setup_flatpak_discover
-  package_install_safe "Fontes comuns" fonts-firacode fonts-jetbrains-mono fonts-inter
+  package_install_optional "Fontes comuns" fonts-firacode fonts-jetbrains-mono fonts-inter
   if command -v fc-cache >/dev/null 2>&1; then fc-cache -f >/dev/null 2>&1 || warn "fc-cache falhou"; fi
   # Preferencias KDE sao por usuario e nao exigem root.
-  if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* || "${XDG_CURRENT_DESKTOP:-}" == *Plasma* ]]; then
+  if [[ "${DESKTOP_KIND:-other}" == kde ]] && kde_wayland_session_ok; then
     if command -v kwriteconfig6 >/dev/null 2>&1; then
       kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
       kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -23,7 +23,7 @@ setup_common_desktop() {
       warn "Nao foi possivel configurar clique para minimizar na Krema."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-kde.sh" --apply ||
       warn "Atalhos nao foram aplicados integralmente; veja Configuracoes > Atalhos."
-  elif [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* ]]; then
+  elif [[ "${DESKTOP_KIND:-other}" == cinnamon ]] && cinnamon_session_ok; then
     gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close" || warn "Nao foi possivel configurar botoes Cinnamon."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
   else

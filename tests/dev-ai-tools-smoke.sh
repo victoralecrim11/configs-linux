@@ -4,10 +4,11 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
-export HOME="$TMP/home" NVM_DIR="$TMP/nvm" PATH="$TMP/bin:$PATH" TEST_LOG="$TMP/log"
+export HOME="$TMP/home" NVM_DIR="$TMP/nvm" PATH="$TMP/bin:/usr/bin:/bin" TEST_LOG="$TMP/log"
 mkdir -p "$HOME" "$NVM_DIR/bin" "$TMP/bin"
 : > "$TEST_LOG"
 source "$ROOT/lib/core.sh"
+source "$ROOT/lib/pacman.sh"
 source "$ROOT/lib/flatpak-discover.sh"
 source "$ROOT/lib/dev-ai-tools.sh"
 cat > "$NVM_DIR/nvm.sh" <<'SH'
@@ -69,6 +70,7 @@ echo x86_64
 SH
 chmod +x "$TMP/bin/"*
 DISTRO_BACKEND=debian
+DESKTOP_KIND=kde
 setup_dev_ai_tools
 setup_dev_ai_tools
 [[ "$(grep -c '^npm ' "$TEST_LOG")" == 2 ]]

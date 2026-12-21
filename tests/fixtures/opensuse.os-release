@@ -1,0 +1,4 @@
+ID="opensuse-tumbleweed"
+ID_LIKE="suse opensuse"
+PRETTY_NAME="openSUSE Tumbleweed"
+VERSION_ID="20990101"

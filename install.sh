@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Linux Hybrid Installer 3.0: Debian/Kubuntu, LMDE 7 Cinnamon (dev) e CachyOS.
-# Suporte de instalacao: Ubuntu/Kubuntu 26.04, Debian 13 e CachyOS KDE.
+# Linux Hybrid Installer 4.0: instalacao adaptativa APT/Pacman/DNF/Zypper.
 set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,7 +46,7 @@ OS_RELEASE_FILE="/etc/os-release"
 
 help_text() {
   cat <<'HELP'
-Linux Hybrid Setup 3.0
+Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
   --profile dev-fullstack  NVM, Node.js LTS, Java, Python, PHP e ferramentas de desenvolvimento (alias: dev)
@@ -67,8 +66,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
 
-Suportadas: Kubuntu/Ubuntu 26.04, Debian 13, LMDE 7 / Mint 22.3 (Cinnamon X11) e CachyOS (KDE Plasma 6 / Wayland para Premium).
-Outras distros (inclusive Arch generico): diagnosticadas, mas instalacao BLOQUEADA.
+Backends: APT, Pacman, DNF e Zypper. Versoes novas usam os repositorios nativos.
+Perfis visuais completos: Cinnamon X11 e KDE Plasma 6/Wayland; outras sessoes recebem recursos comuns.
+Compatibilidade de pacotes e feeds externos e verificada separadamente.
 Os extras dev sao opcionais para evitar adicionar repositorios sem necessidade.
 Sem --profile, escolha interativa quando executado no terminal.
 HELP
@@ -100,13 +100,17 @@ if [[ "$OS_RELEASE_FILE" != "/etc/os-release" && "$DRY_RUN" -ne 1 ]]; then
   die "--os-release e exclusivo de --dry-run (na instalacao real usamos /etc/os-release)."
 fi
 
-# A deteccao pode mostrar distros ainda nao suportadas; instalar nao.
+# Deteccao por familia; a versao limita apenas fontes externas especificas.
 PLATFORM_OK=0
 detect_platform "$OS_RELEASE_FILE" && PLATFORM_OK=1 || true
 info "Sistema: ${DISTRO_NAME:-desconhecido}"
 info "ID/versao: ${DISTRO_ID:-?} / ${DISTRO_VERSION:-?}"
 info "Familia: ${DISTRO_FAMILY:-desconhecida}"
-info "Backend: ${DISTRO_BACKEND:-nao homologado}"
+info "Backend: ${DISTRO_BACKEND:-indisponivel}"
+DESKTOP_KIND="$(detect_desktop)"
+info "Desktop: $DESKTOP_KIND"
+info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
+
 if (( DETECT_ONLY )); then exit 0; fi
 if (( LIST_PROFILES )); then
   install_status_display
@@ -122,21 +126,17 @@ if [[ -n "$VERIFY_PROFILE" ]]; then
 fi
 if (( CHECK_SESSION )); then
   print_graphical_diagnostics
-  if [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]]; then
-    if [[ "${XDG_CURRENT_DESKTOP:-}" == *Cinnamon* || "${XDG_CURRENT_DESKTOP:-}" == *cinnamon* ]] && [[ "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
-      info "Sessao Cinnamon X11 acessivel."; exit 0
-    fi
-    die "Premium Cinnamon exige sessao X11."
-  fi
-  if kde_wayland_session_ok; then
-    info "Sessao KDE Plasma Wayland acessivel para o instalador."
-    exit 0
-  fi
-  warn "A instalacao Premium nao deve continuar neste shell."
+  case "$DESKTOP_KIND" in
+    cinnamon)
+      if cinnamon_session_ok; then info "Sessao Cinnamon X11 acessivel."; exit 0; fi
+      warn "Premium Cinnamon exige sessao X11." ;;
+    kde)
+      if kde_wayland_session_ok; then info "Sessao KDE Plasma Wayland acessivel para o instalador."; exit 0; fi ;;
+  esac
+  warn "A instalacao Premium nao deve continuar neste shell; Dev Fullstack continua disponivel."
   exit 1
 fi
-(( PLATFORM_OK )) ||
-  die "Distribuicao/versao nao homologada. Suportadas: Ubuntu/Kubuntu 26.04, Debian 13, LMDE 7 / Mint 22.3 e CachyOS."
+(( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido; este instalador requer APT, Pacman, DNF ou Zypper."
 
 if [[ -z "$PROFILE" ]]; then
   if (( DRY_RUN )); then
@@ -153,7 +153,13 @@ fi
 [[ "$PROFILE" != "dev-fullstack" ]] || PROFILE="dev"
 case "$PROFILE" in premium|dev|full) ;; *) die "Perfil invalido: $PROFILE" ;; esac
 CINNAMON_BACKEND=0
-if [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]]; then CINNAMON_BACKEND=1; fi
+if [[ "$DESKTOP_KIND" == cinnamon ]]; then CINNAMON_BACKEND=1; fi
+VISUAL_ALLOWED=0
+case "$DESKTOP_KIND" in
+  cinnamon) if cinnamon_session_ok; then VISUAL_ALLOWED=1; fi ;;
+  kde) if kde_wayland_session_ok && command -v kwriteconfig6 >/dev/null && command -v plasmashell >/dev/null &&
+    [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]]; then VISUAL_ALLOWED=1; fi ;;
+esac
 
 if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_VSCODE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
@@ -166,68 +172,65 @@ info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$P
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$PROFILE" != dev ]]; then
-    if (( CINNAMON_BACKEND )); then
-      info "Premium Cinnamon: Plank, Papirus, painel superior, zoom e ocultacao; Magic Lamp opcional via Spices."
-    else
-      info "Premium: Papirus, Breeze Dark, wallpaper, painel superior, Krema"
-    fi
-    case "$DISTRO_BACKEND" in
-      debian) info "Repositorio Krema: OBS Debian_13" ;;
-      ubuntu) info "Repositorio Krema: PPA isac322/krema" ;;
-      cachyos) info "Krema: AUR (paru/yay, consentimento e revisao do PKGBUILD)" ;;
+    case "$DESKTOP_KIND" in
+      cinnamon) info "Premium Cinnamon: Plank, Papirus, painel e dock (requer X11)." ;;
+      kde)
+        info "Premium: Papirus, Breeze Dark, wallpaper, painel e Krema (requer Plasma 6/Wayland)."
+        case "$DISTRO_BACKEND" in
+          debian) [[ "$DISTRO_VERSION" =~ ^13(\.|$) ]] && info "Repositorio Krema: OBS Debian_13" || info "Krema: apenas repositorios configurados" ;;
+          ubuntu) [[ "$DISTRO_VERSION" =~ ^26\.04(\.|$) ]] && info "Repositorio Krema: PPA isac322/krema" || info "Krema: apenas repositorios configurados" ;;
+          cachyos|pacman) info "Krema: AUR (se helper autorizado e PKGBUILD revisado)" ;;
+          *) info "Krema: apenas repositorios configurados" ;;
+        esac ;;
+      *) info "Premium visual indisponivel em $DESKTOP_KIND; instalar apenas os recursos comuns e registrar parcial." ;;
     esac
   fi
   if [[ "$PROFILE" != premium ]]; then
-    info "Dev Fullstack: Git, toolchain de compilacao, Python 3, Java 21, Maven, PHP/Composer, CLI, NVM oficial v0.40.3 e Node.js LTS (usuario; Bash/Zsh)"
-    info "Ferramentas: Obsidian Flatpak, Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio."
+    info "Dev Fullstack: Git, toolchain, Python 3, Java 21, Maven, PHP/Composer, NVM e Node.js LTS."
+    info "Ferramentas: Claude Code, Codex CLI, OpenClaude; em desktop: Obsidian, ChatGPT Desktop e LM Studio conforme disponibilidade."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
+    info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
-  info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10."
-  if [[ "$DISTRO_BACKEND" == debian || "$DISTRO_BACKEND" == lmde ]]; then info "Dotnet no Debian: pacote oficial packages-microsoft-prod.deb se necessario, mediante confirmacao."; fi
-  if (( CINNAMON_BACKEND )); then
-    info "Comum: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Mint Software Manager e Flathub; sem ajustes KDE."
-  elif [[ "$DISTRO_BACKEND" == cachyos ]]; then
-    info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, CachyOS Package Installer e Flathub; atalhos Windows KDE."
-  else
-    info "Comum a todos: fontes Fira Code, JetBrains Mono e Inter; Flatpak, Discover e Flathub; atalhos Windows KDE."
+  info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 (quando disponiveis)."
+  if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
+    info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, mediante confirmacao."
   fi
+  case "$DESKTOP_KIND:$DISTRO_BACKEND" in
+    other:*) info "Comum: fontes, Flatpak e Flathub; sem ajustes graficos." ;;
+    *:mint|*:lmde) info "Comum: fontes, Flatpak, Mint Software Manager e Flathub." ;;
+    *:cachyos) info "Comum: fontes, Flatpak, CachyOS Package Installer e Flathub." ;;
+    kde:*) info "Comum: fontes, Flatpak, Discover e Flathub." ;;
+    gnome:*) info "Comum: fontes, Flatpak, GNOME Software e Flathub." ;;
+    *) info "Comum: fontes, Flatpak e Flathub; preservar desktop atual." ;;
+  esac
   if (( WITH_VISUAL_PRESETS )); then
-    if (( CINNAMON_BACKEND )); then
-      info "Presets Cinnamon integrados; temas externos exigem instalacao manual."
-    else
-      info "Presets opcionais KDE (somente registra, nao aplica; baixa temas de terceiros)."
-    fi
-  else
-    info "Presets visuais nao sao registrados por padrao; use --with-visual-presets no Premium/Full."
+    case "$DESKTOP_KIND" in
+      cinnamon) info "Presets Cinnamon integrados." ;;
+      kde) info "Presets opcionais KDE (somente registra, nao aplica; baixa temas de terceiros)." ;;
+      *) info "Presets visuais indisponiveis; desktop preservado." ;;
+    esac
   fi
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then
-    info "Instalacao real: confirmacao, backup, Pacman -Syu completo e revisao interativa de conflitos."
-  else
-    info "Instalacao real: confirmacao, backup, simulacao APT e bloqueio de remocoes."
-  fi
+  case "$DISTRO_FAMILY" in
+    pacman) info "Instalacao real: confirmacao, backup, Pacman -Syu completo e revisao interativa de conflitos." ;;
+    apt) info "Instalacao real: confirmacao, backup, simulacao APT e bloqueio de remocoes." ;;
+    *) info "Instalacao real: confirmacao, preflight RPM e revisao de transacao sem allowerasing." ;;
+  esac
+  info "Pacotes candidatos serao verificados durante instalacao real; nenhuma fonte externa de outra versao sera aplicada."
   exit 0
 fi
 
 [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash. Use bash install.sh."
 require_cmd sudo
-case "$DISTRO_BACKEND" in
-  ubuntu|debian|lmde|mint)
-    require_cmd apt-get
-    require_cmd dpkg-query
-    require_cmd apt-cache
-    ;;
-  cachyos)
-    require_cmd pacman
-    ;;
+case "$DISTRO_FAMILY" in
+  apt) require_cmd apt-get; require_cmd dpkg-query; require_cmd apt-cache ;;
+  pacman) require_cmd pacman ;;
+  dnf) require_cmd dnf; require_cmd rpm ;;
+  zypper) require_cmd zypper; require_cmd rpm ;;
 esac
 require_cmd tee
-if [[ "$PROFILE" != dev ]]; then
-  if (( CINNAMON_BACKEND )); then
-    [[ "${XDG_CURRENT_DESKTOP:-}" == *Cinnamon* || "${XDG_CURRENT_DESKTOP:-}" == *cinnamon* ]] && [[ "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Premium Cinnamon exige sessao Cinnamon X11."
-  else
-    require_kde_wayland_session
-  fi
+if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then
+  warn "Sessao visual incompatível ou inacessivel; os recursos comuns e de desenvolvimento serao instalados sem aplicar dock/tema. Premium ficara parcial."
 fi
 confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME?" ||
   die "Instalacao cancelada pelo usuario."
@@ -235,11 +238,13 @@ sudo -v || die "Nao foi possivel obter permissao administrativa."
 
 umask 077
 prepare_state
-backup_kde
+if [[ "$DESKTOP_KIND" == kde ]] && (( VISUAL_ALLOWED )); then backup_kde; fi
 
 # Registra etapas separadamente. Um "full" so e concluido quando os dois
 # componentes (dev e premium) foram realmente executados e verificados.
 REQUESTED_INSTALL="$PROFILE"
+VISUAL_SKIPPED=0
+if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then VISUAL_SKIPPED=1; fi
 ACTIVE_STEP=""
 REQUESTED_EXTRAS="$(install_status_requested_extras)"
 install_failure_record() {
@@ -278,9 +283,16 @@ run_install_step() {
   if [[ "$step" == dev ]]; then
     setup_developer
   else
-    if (( CINNAMON_BACKEND )); then
-      package_install_safe "Premium Cinnamon" plank papirus-icon-theme dconf-cli
-      bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos
+    if (( ! VISUAL_ALLOWED )); then
+      warn "Premium visual ignorado por incompatibilidade da sessao."
+    elif (( CINNAMON_BACKEND )); then
+      package_install_optional "Premium Cinnamon" plank papirus-icon-theme dconf-cli python3
+      if command -v plank >/dev/null && command -v dconf >/dev/null; then
+        bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos
+      else
+        VISUAL_SKIPPED=1
+        warn "Plank/dconf indisponivel; perfil Cinnamon nao aplicado."
+      fi
     else
       setup_premium
     fi
@@ -302,12 +314,12 @@ setup_dotnet10
 setup_php_dev
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   setup_dev_ai_tools
-  setup_lm_studio
+  if [[ "$DESKTOP_KIND" != other ]]; then setup_lm_studio; fi
 fi
-if [[ "$PROFILE" == full ]] && (( ! CINNAMON_BACKEND )); then
+if [[ "$PROFILE" == full && "$DESKTOP_KIND" == kde ]] && (( VISUAL_ALLOWED )); then
   setup_full_visual
 fi
-if (( WITH_VISUAL_PRESETS && ! CINNAMON_BACKEND )); then
+if (( WITH_VISUAL_PRESETS && VISUAL_ALLOWED )) && [[ "$DESKTOP_KIND" == kde ]]; then
   confirm "Baixar e registrar os presets KDE, incluindo Windows 11? O Layan executa o instalador do projeto terceiro como usuario normal." ||
     die "Instalacao de presets cancelada."
   bash "$PROJECT_ROOT/scripts/catalogo-visual-kde.sh" instalar-todos ||
@@ -335,7 +347,7 @@ trap - EXIT
 info "Etapas finalizadas. Consulte: bash install.sh --status"
 if (( CINNAMON_BACKEND )); then
   info "Perfis: bash scripts/perfis-cinnamon.sh listar"
-else
+elif [[ "$DESKTOP_KIND" == kde ]]; then
   info "Para alternar a barra: bash scripts/perfis-kde.sh listar"
 fi
 info "Faca logout/login se a sessao ainda nao refletir as novas configuracoes."

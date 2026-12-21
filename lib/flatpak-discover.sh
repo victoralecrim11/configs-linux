@@ -6,26 +6,35 @@ flatpak_flathub_exists() {
   flatpak remotes "$scope" --columns=name 2>/dev/null | grep -Fxq flathub
 }
 flatpak_store_packages() {
-  if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
-    # LMDE traz o Mint Software Manager (mintinstall); nao instalar Discover KDE.
-    printf '%s\n' flatpak mintinstall
-  elif [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
-    printf '%s\n' flatpak cachyos-packageinstaller
-  else
-    printf '%s\n' flatpak plasma-discover plasma-discover-backend-flatpak kde-config-flatpak
-  fi
+  printf '%s\n' flatpak
+  case "${DESKTOP_KIND:-other}" in
+    other) return 0 ;;
+  esac
+  case "${DISTRO_BACKEND:-}" in
+    mint|lmde) printf '%s\n' mintinstall; return ;;
+    cachyos) printf '%s\n' cachyos-packageinstaller; return ;;
+  esac
+  case "${DESKTOP_KIND:-other}" in
+    kde) printf '%s\n' plasma-discover plasma-discover-backend-flatpak kde-config-flatpak ;;
+    gnome) printf '%s\n' gnome-software ;;
+    *) ;; # Nao instalar outra interface grafica para obter uma loja.
+  esac
 }
 setup_flatpak_discover() {
-  local pkg store="Discover"
+  local pkg store="Flatpak"
   local -a packages
   mapfile -t packages < <(flatpak_store_packages)
-  [[ "${DISTRO_BACKEND:-}" != cachyos ]] || store="CachyOS Package Installer"
-  [[ "${DISTRO_BACKEND:-}" != lmde && "${DISTRO_BACKEND:-}" != mint ]] || store="Gerenciador de Aplicativos do Mint"
-  package_install_safe "Flatpak e $store" "${packages[@]}"
+  case "${packages[1]:-}" in
+    mintinstall) store="Gerenciador de Aplicativos do Mint" ;;
+    cachyos-packageinstaller) store="CachyOS Package Installer" ;;
+    plasma-discover) store=Discover ;;
+    gnome-software) store="GNOME Software" ;;
+  esac
+  package_install_optional "Flatpak e $store" "${packages[@]}"
   for pkg in "${packages[@]}"; do
-    has_package "$pkg" || die "Integracao Flatpak incompleta: pacote ausente: $pkg"
+    has_package "$pkg" || warn "Integracao Flatpak incompleta: pacote ausente: $pkg"
   done
-  require_cmd flatpak
+  if ! command -v flatpak >/dev/null; then warn "Flatpak indisponivel; Flathub nao configurado."; return 0; fi
   if flatpak_flathub_exists --user; then
     info "Flathub ja configurado para este usuario; preservado."
   elif flatpak_flathub_exists --system; then

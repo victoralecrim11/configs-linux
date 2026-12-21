@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Teste isolado de estado e inventario: sem sudo, APT ou mudancas no KDE real.
 set -Eeuo pipefail
+export XDG_CURRENT_DESKTOP=KDE
+DESKTOP_KIND=kde
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
@@ -43,13 +45,25 @@ cat > "$TMP/mock/php" <<'SH'
 printf '%s\n' ctype curl dom fileinfo filter hash mbstring openssl pcre PDO session tokenizer xml bcmath intl gd zip pdo_mysql pdo_pgsql pdo_sqlite mysqli
 SH
 cp "$TMP/mock/krema" "$TMP/mock/composer"
+cat > "$TMP/mock/dotnet" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  --list-sdks) printf '10.0.100 [mock]\n' ;;
+  --list-runtimes) printf 'Microsoft.NETCore.App 10.0.0 [mock]\nMicrosoft.AspNetCore.App 10.0.0 [mock]\n' ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$TMP/mock/dotnet"
 chmod +x "$TMP/mock/php" "$TMP/mock/composer"
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
+source "$PROJECT_ROOT/lib/dev.sh"
+source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
+DISTRO_BACKEND=debian
 DISTRO_ID=debian
 DISTRO_VERSION=13
 

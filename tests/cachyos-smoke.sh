@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Testes isolados do backend CachyOS. Nunca acessam pacman/sudo reais.
 set -Eeuo pipefail
+export XDG_CURRENT_DESKTOP=KDE
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ROOT/tests/fixtures/cachyos.os-release"
 
@@ -56,9 +57,6 @@ fi
 [[ ! -f "$tmp/indisponivel" || "$(grep -c '^sudo ' "$tmp/indisponivel" || true)" == 0 ]]
 echo "[OK] bloqueio de pacote indisponivel antes de sudo"
 
-if bash "$ROOT/install.sh" --profile full --dry-run \
-  --os-release "$ROOT/tests/fixtures/arch.os-release" >/dev/null 2>&1; then
-  echo "[ERRO] Arch generico foi homologado acidentalmente" >&2
-  exit 1
-fi
-echo "[OK] Arch generico continua bloqueado"
+out="$(bash "$ROOT/install.sh" --profile full --dry-run --os-release "$ROOT/tests/fixtures/arch.os-release")"
+grep -q 'Backend: pacman' <<< "$out"
+echo "[OK] Arch generico usa backend Pacman"
