@@ -26,6 +26,10 @@ kde_wayland_session_ok() {
   esac
   wayland_socket_ok
 }
+cinnamon_session_ok() {
+  [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && "${XDG_SESSION_TYPE:-}" == x11 &&
+     -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]
+}
 print_graphical_diagnostics() {
   local group_list="" loginctl_details=""
   group_list="$(id -nG 2>/dev/null || true)"
@@ -81,21 +85,19 @@ apt_update() {
   fi
 }
 apt_install_safe() {
-  local label="$1" pkg candidate simulation
+  local label="$1" raw pkg simulation
   shift
   local to_install=()
   apt_update
-  for pkg in "$@"; do
-    if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q '^install ok installed$'; then
-      info "Ja instalado: $pkg"
+  local -A seen=()
+  for raw in "$@"; do
+    if ! pkg="$(package_pick "$raw")"; then
+      warn "Pacote indisponivel no APT de $DISTRO_NAME: $raw"
       continue
     fi
-    candidate="$(LC_ALL=C apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/{print $2;exit}')"
-    if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
-      warn "Pacote indisponivel no APT de $DISTRO_NAME: $pkg"
-    else
-      to_install+=("$pkg")
-    fi
+    [[ -z "${seen[$pkg]+x}" ]] || continue
+    seen[$pkg]=1
+    if package_native_installed "$pkg"; then info "Ja instalado: $pkg"; else to_install+=("$pkg"); fi
   done
   (("${#to_install[@]}")) || return 0
   simulation="$(LC_ALL=C apt-get --simulate install "${to_install[@]}" 2>&1)" ||
@@ -105,14 +107,12 @@ apt_install_safe() {
     die "APT removeria pacotes existentes. Cancelando $label."
   fi
   info "$label: instalando ${to_install[*]}"
-  sudo apt-get install -y "${to_install[@]}" || die "Falha na instalacao de $label"
+  sudo apt-get install --no-remove -y "${to_install[@]}" || die "Falha na instalacao de $label"
 }
 has_package() {
   local pkg
-  pkg="$(package_resolve "$1")"
-  if [[ "${DISTRO_BACKEND:-}" == cachyos ]]; then
-    pacman -Q "$pkg" >/dev/null 2>&1
-  else
-    dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q '^install ok installed$'
-  fi
+  while IFS= read -r pkg; do
+    if package_native_installed "$pkg"; then return 0; fi
+  done < <(package_candidates "$1")
+  return 1
 }

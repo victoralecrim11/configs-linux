@@ -1,10 +1,23 @@
-# Configs Linux — KDE Plasma
+# Configs Linux — instalador adaptativo
 
-Scripts para preparar e personalizar o KDE Plasma 6 no **Debian 13**, **Kubuntu/Ubuntu 26.04 LTS** e **CachyOS** (Pacman), com suporte experimental aos perfis **LMDE 7 e Mint 22.3 Cinnamon**. Inclui instalação de ferramentas, temas, barra de tarefas e gerenciamento de perfis visuais com backup.
+Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
 
-## Linux Mint LMDE 7 / Mint 22.3 (Cinnamon)
+| Família | Exemplos | Backend |
+| --- | --- | --- |
+| APT | Linux Mint (inclusive 27), LMDE, Debian, Ubuntu/Kubuntu e derivadas | APT |
+| Pacman | CachyOS, Arch, EndeavourOS, Manjaro e derivadas | Pacman |
+| DNF | Fedora e derivadas RHEL | DNF |
+| Zypper | openSUSE e derivadas SUSE | Zypper |
 
-Os três perfis de instalação estão disponíveis experimentalmente: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
+**Compatibilidade adaptativa não significa homologação de todos os pacotes em todas as versões.** Os novos backends têm cobertura de testes simulados; valide a instalação real em VM. O instalador consulta os repositórios já configurados, escolhe nomes equivalentes e informa recursos indisponíveis no log e no status. Feeds externos específicos (.NET/Krema) continuam limitados a releases compatíveis; não são adicionados feeds de outra versão.
+
+- KDE Plasma 6 + Wayland: perfis KDE; dock Krema somente quando disponível.
+- Cinnamon + X11: perfis Cinnamon/Plank, independentemente da distro.
+- GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop.
+
+## Linux Mint / LMDE (Cinnamon)
+
+Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
@@ -20,9 +33,9 @@ Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e res
 
 ## Instalação rápida
 
-O projeto **não é instalado pela loja de aplicativos**: você clona o repositório com Git e executa `install.sh` no terminal **como usuário normal**. Use o procedimento da sua distribuição, sempre após concluir a instalação do Linux e iniciar uma sessão KDE Plasma.
+O projeto **não é instalado pela loja de aplicativos**: você clona o repositório com Git e executa `install.sh` no terminal **como usuário normal**. Use o procedimento da sua distribuição, sempre após concluir a instalação do Linux. Para perfis visuais, entre no desktop compatível.
 
-### Debian 13 / Kubuntu 26.04
+### Debian / Ubuntu / Kubuntu / Mint (APT)
 
 ```bash
 sudo apt update
@@ -33,13 +46,25 @@ git clone https://github.com/victoralecrim11/configs-linux.git
 cd configs-linux
 ```
 
-### CachyOS KDE (Pacman)
+### CachyOS / Arch e derivadas (Pacman)
 
 ```bash
 # Atualiza o sistema e instala o Git
 sudo pacman -Syu --needed git
 
 # Baixa o instalador da branch principal
+cd "$HOME"
+git clone https://github.com/victoralecrim11/configs-linux.git
+cd configs-linux
+```
+
+### Fedora (DNF) ou openSUSE (Zypper)
+
+```bash
+# Fedora:
+sudo dnf install git
+# openSUSE (use somente o comando da sua distro):
+# sudo zypper install git
 cd "$HOME"
 git clone https://github.com/victoralecrim11/configs-linux.git
 cd configs-linux
@@ -68,7 +93,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Os perfis Premium e Full exigem KDE Plasma em sessão Wayland. NVM e Node.js LTS são instalados por padrão. Todos os perfis incluem .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10. Para instalar também Node.js da distribuição, Docker ou VS Code, use `--with-node`, `--with-docker` e `--with-vscode` (Dev Fullstack ou Full). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. Para instalar também Node.js da distribuição, Docker ou VS Code, use `--with-node`, `--with-docker` e `--with-vscode` (Dev Fullstack ou Full). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
@@ -83,7 +108,7 @@ cd "$HOME/configs-linux"
 bash install.sh --detect
 ```
 
-A saída deve mostrar `Familia: pacman` e `Backend: cachyos`. Se aparecer `nao homologado`, **não prossiga**.
+A saída deve mostrar `Familia: pacman` e `Backend: cachyos`. Se aparecer `indisponivel`, o gerenciador não foi reconhecido; **não prossiga**.
 
 **3. Confira a sessão KDE e simule o perfil desejado.**
 
@@ -148,7 +173,7 @@ bash scripts/perfis-kde.sh aplicar layan-minimalist-modern
 
 ### Flatpak, Flathub e loja da distribuição
 
-**Todos os perfis de instalação** incluem Flatpak e a loja da distribuição. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. A instalação não baixa aplicativos do Flathub automaticamente.
+**Todos os perfis de instalação** tentam instalar Flatpak e a loja compatível com o desktop e a distro, quando disponível. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. A instalação não baixa aplicativos do Flathub automaticamente.
 
 ```bash
 # Conferir os pacotes e a fonte Flathub depois de instalar
@@ -160,7 +185,7 @@ Feche e reabra a loja gráfica; faça logout/login (ou reinicie) se os apps Flat
 
 ### Notas sobre pacotes no CachyOS
 
-O backend CachyOS instala pacotes oficiais via **Pacman** e evita o uso isolado de `pacman -Sy` (atualizações parciais). `--yes` não ignora as confirmações do Pacman nem as autorizações exigidas para o AUR. **Arch Linux genérico não é uma distribuição homologada por este instalador.**
+O backend CachyOS instala pacotes oficiais via **Pacman** e evita o uso isolado de `pacman -Sy` (atualizações parciais). `--yes` não ignora as confirmações do Pacman nem as autorizações exigidas para o AUR. Arch genérico e derivadas usam o mesmo adaptador Pacman, sem instalar automaticamente o helper exclusivo do CachyOS.
 
 No CachyOS, o script mapeia nomes de pacotes APT para equivalentes Pacman, integra Flatpak/Package Installer, utiliza `dotnet-sdk-10.0` para .NET 10 e solicita confirmação para o uso do AUR com Krema ou VS Code. Os perfis visuais KDE são separados dos perfis de instalação, e os snapshots pessoais permanecem locais.
 
@@ -463,7 +488,7 @@ Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Cha
 
 ## Desenvolvimento PHP (todos os perfis)
 
-PHP CLI e Composer usam a versão empacotada pela distribuição, sem PPA adicional. Inclui extensões para Laravel, APIs, MySQL/MariaDB, PostgreSQL, SQLite, GD, Intl, BCMath, XML, Mbstring, cURL e ZIP. No CachyOS, as extensões ausentes podem ser habilitadas em `/etc/php/conf.d/90-configs-linux-dev.ini`, mediante confirmação e sem sobrescrever php.ini ou arquivo existente. O catálogo Fedora está preparado para integração com o backend DNF, ainda não publicado nesta base.
+PHP CLI e Composer usam a versão empacotada pela distribuição, sem PPA adicional. Inclui extensões para Laravel, APIs, MySQL/MariaDB, PostgreSQL, SQLite, GD, Intl, BCMath, XML, Mbstring, cURL e ZIP. No CachyOS, as extensões ausentes podem ser habilitadas em `/etc/php/conf.d/90-configs-linux-dev.ini`, mediante confirmação e sem sobrescrever php.ini ou arquivo existente. O catálogo Fedora alimenta o backend DNF; o openSUSE possui catálogo próprio de PHP. A disponibilidade das extensões é conferida no inventário.
 
 ```bash
 php -v

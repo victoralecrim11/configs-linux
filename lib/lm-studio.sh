@@ -4,13 +4,16 @@ lm_studio_installed() {
   [[ -x "$HOME/.local/opt/lm-studio/LM-Studio.AppImage" ]] ||
     command -v lm-studio >/dev/null 2>&1 ||
     command -v lmstudio >/dev/null 2>&1 ||
-    { [[ "${DISTRO_BACKEND:-}" == cachyos ]] && pacman -Q lm-studio >/dev/null 2>&1; } ||
-    { [[ "${DISTRO_BACKEND:-}" != cachyos ]] &&
-      dpkg-query -W -f='${Status}' lm-studio 2>/dev/null | grep -q '^install ok installed$'; }
+    has_package lm-studio
+
 }
 
 setup_lm_studio() {
   if lm_studio_installed; then info "LM Studio ja disponivel; instalacao preservada."; return 0; fi
+  if ! command -v curl >/dev/null || ! command -v python3 >/dev/null; then
+    warn "LM Studio: curl ou Python indisponivel."
+    return 0
+  fi
   local arch tmp checksum target desktop
   case "$(uname -m)" in
     x86_64) arch=x64 ;;
@@ -21,6 +24,8 @@ setup_lm_studio() {
   desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/linux-hybrid-lm-studio.desktop"
   [[ ! -e "$target" && ! -e "$desktop" ]] ||
     die "Arquivos LM Studio existentes em $target ou $desktop; revise antes de instalar."
+  package_install_optional "FUSE 2 para AppImage" libfuse2t64
+  if ! has_package libfuse2t64; then warn "LM Studio: FUSE 2 indisponivel; AppImage nao instalado."; return 0; fi
   tmp="$(mktemp -d)"
   if ! curl --proto '=https' --tlsv1.2 --fail --show-error --location --retry 2 \
     "https://lmstudio.ai/download?os=linux&arch=$arch" -o "$tmp/page.html"; then
@@ -50,8 +55,6 @@ PY
     [[ "$(head -c 4 "$tmp/LM-Studio.AppImage" | od -An -tx1 | tr -d ' \n')" != 7f454c46 ]]; then
     rm -rf -- "$tmp"; die "Checksum ou formato AppImage invalido. Tente novamente."
   fi
-  package_install_safe "FUSE 2 para AppImage" libfuse2t64
-  has_package libfuse2t64 || { rm -rf -- "$tmp"; die "FUSE 2 indisponivel."; }
   mkdir -p -- "$(dirname "$target")" "$(dirname "$desktop")"
   install -m 0755 "$tmp/LM-Studio.AppImage" "$target" ||
     { rm -rf -- "$tmp"; die "Falha ao instalar AppImage."; }

@@ -75,7 +75,17 @@ setup_chatgpt_desktop() {
     aarch64|arm64) arch=arm64 ;;
     *) die "Arquitetura sem pacote ChatGPT Desktop: $arch" ;;
   esac
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then
+  if [[ "$(package_family)" == dnf || "$(package_family)" == zypper ]]; then
+    package_install_optional "ChatGPT Desktop (repositorios configurados)" chatgpt
+    dev_ai_command_exists chatgpt || warn "ChatGPT Desktop: sem instalador RPM integrado; mantendo Codex CLI."
+    return 0
+  fi
+  if [[ "$(package_family)" == pacman ]]; then
+    if [[ "$DISTRO_ID" != cachyos && "$DISTRO_ID" != arch ]]; then
+      package_install_optional "ChatGPT Desktop (repositorios configurados)" chatgpt
+      dev_ai_command_exists chatgpt || warn "ChatGPT Desktop: derivada Arch sem instalador homologado."
+      return 0
+    fi
     confirm "Instalar ChatGPT Desktop pelo script oficial OpenAI? Ele configura o repositorio assinado e executa upgrade completo do Pacman." ||
       die "Instalacao ChatGPT Desktop cancelada."
     temp="$(mktemp)"
@@ -104,15 +114,23 @@ setup_chatgpt_desktop() {
       rm -rf -- "$temp"
       die "APT removeria pacotes ao instalar ChatGPT."
     fi
-    sudo apt-get install -y "$pkg" || { rm -rf -- "$temp"; die "Falha ao instalar ChatGPT Desktop."; }
+    sudo apt-get install --no-remove -y "$pkg" || { rm -rf -- "$temp"; die "Falha ao instalar ChatGPT Desktop."; }
     rm -rf -- "$temp"
   fi
   dev_ai_command_exists chatgpt || die "ChatGPT Desktop nao encontrado apos instalacao."
 }
 
 setup_dev_ai_tools() {
-  setup_obsidian
-  setup_claude_code
-  setup_npm_ai_tools
-  setup_chatgpt_desktop
+  if command -v curl >/dev/null; then setup_claude_code; else warn "Claude Code: curl indisponivel."; fi
+  if [[ -s "${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}/nvm.sh" || -s "$HOME/.nvm/nvm.sh" ]]; then
+    setup_npm_ai_tools
+  else
+    warn "Codex/OpenClaude: NVM indisponivel."
+  fi
+  if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+    if command -v flatpak >/dev/null; then setup_obsidian; else warn "Obsidian: Flatpak indisponivel."; fi
+    if command -v curl >/dev/null; then setup_chatgpt_desktop; else warn "ChatGPT Desktop: curl indisponivel."; fi
+  else
+    warn "Sem desktop identificado: Obsidian e ChatGPT Desktop nao instalados."
+  fi
 }

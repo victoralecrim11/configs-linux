@@ -1,0 +1,4 @@
+ID=ubuntu
+ID_LIKE=debian
+PRETTY_NAME="Ubuntu future fixture"
+VERSION_ID=99.04

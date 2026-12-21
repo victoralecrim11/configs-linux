@@ -8,7 +8,7 @@ export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" PATH="$tmp/bin:$PATH" FIXTURE=
 mkdir -p "$HOME" "$tmp/bin"
 source "$ROOT/lib/core.sh"
 source "$ROOT/lib/lm-studio.sh"
-package_install_safe() { [[ "$2" == libfuse2t64 ]]; }
+package_install_optional() { [[ "$2" == libfuse2t64 ]]; }
 has_package() { [[ "$1" == libfuse2t64 ]]; }
 cat > "$tmp/bin/uname" <<'SH'
 #!/usr/bin/env bash

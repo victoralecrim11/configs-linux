@@ -2,23 +2,29 @@
 
 Documentação ampliada dos perfis de instalação. Consulte também [Status de instalação](status-instalacao.md), [Problemas comuns](solucao-de-problemas.md) e o [README principal](../README.md).
 
-## LMDE 7 / Mint 22.3 — Cinnamon
+## LMDE / Mint — Cinnamon
 
 Suporte experimental para Dev Fullstack, Premium e Full. Premium/Full usam Plank em Cinnamon X11 e não executam scripts KDE. Veja [guia LMDE](lmde7.md) e [perfis Cinnamon](perfis-cinnamon.md). A loja é mintinstall. Os procedimentos KDE abaixo não se aplicam ao Cinnamon.
 
-## Comece aqui: instalador multidistro v3
+## Comece aqui: instalador multidistro v4
 
-O instalador `install.sh` **detecta automaticamente a distribuição** usando `/etc/os-release`. Na versão 3, a instalação está disponível para **Kubuntu/Ubuntu 26.04**, **Debian 13**, **CachyOS com KDE Plasma 6** e **LMDE 7 / Mint 22.3 Cinnamon**. Arch genérico, Fedora e openSUSE podem ser detectados, mas continuam bloqueados.
+O instalador `install.sh` detecta distribuição, família e versão em `/etc/os-release` sem executar seu conteúdo. Na versão 4, APT, Pacman, DNF e Zypper possuem adaptadores de instalação. A versão não bloqueia uma família conhecida; controla somente feeds externos específicos. Um gerenciador ausente ou não reconhecido continua bloqueado.
+
+A interface ativa (KDE, Cinnamon, GNOME, XFCE, MATE ou outra) é detectada separadamente. Somente Plasma 6/Wayland e Cinnamon/X11 têm presets próprios. Os demais ambientes recebem os recursos comuns e Dev; o perfil visual é marcado parcial. Os backends novos e versões futuras têm testes com fixtures e comandos simulados, não homologação de toda combinação em uma VM.
+
+Para Mint 27, atualize o clone e use `bash install.sh --detect` e `bash install.sh --profile full --dry-run`. Verifique `Backend: mint` e `Desktop: cinnamon` (se estiver no Cinnamon). Em seguida, instale como usuário comum.
 
 
 ### Instalação do zero
 
-Após instalar a distro e fazer o primeiro login no KDE Plasma, abra o Konsole:
+Após instalar a distro e fazer login, abra um terminal. Use o gerenciador nativo (exemplo APT abaixo):
 
 ```bash
 sudo apt update
 sudo apt install -y git
-# CachyOS: substitua os comandos acima por sudo pacman -Syu --needed git
+# Arch/CachyOS: sudo pacman -Syu --needed git
+# Fedora: sudo dnf install git
+# openSUSE: sudo zypper install git
 cd "$HOME"
 git clone https://github.com/victoralecrim11/configs-linux.git
 cd configs-linux
@@ -152,20 +158,22 @@ bash install.sh --profile dev-fullstack --dry-run
 Os testes verificam sintaxe e seleção de distro/perfil **sem instalar pacotes**. A primeira instalação real em cada sistema, especialmente CachyOS com AUR/Krema, deve ser validada em VM ou ambiente descartável antes de usar na máquina principal. A lógica de pacotes é baseada em listas revisadas e fontes oficiais do projeto; o instalador **não pesquisa e executa comandos arbitrários da internet**.
 
 
-### Projetos de suporte futuro
+### Resolução adaptativa e limites
 
-Fedora (DNF), Arch genérico (Pacman) e openSUSE (Zypper/OBS) possuem detecção de família, mas **continuam sem backend homologado**. CachyOS usa o backend `lib/pacman.sh`. O instalador interrompe a instalação nesses sistemas para proteger o ambiente.
+O catálogo em `lib/pacman.sh` traduz nomes lógicos para candidatos nativos, procura o pacote instalado e verifica candidatos disponíveis. APT simula e usa `--no-remove`; Pacman mantém upgrade completo na primeira transação; DNF e Zypper fazem uma prévia e mantêm a transação interativa, sem `--allowerasing`. Itens indisponíveis em grupos adaptativos são informados; falhas reais de transação são interrompidas. Consulte `--status` e o log de cada execução para conferir dependências faltantes.
+
+Repositórios específicos de terceiros continuam restritos: OBS Krema Debian 13, PPA Krema Ubuntu 26.04, e feed Microsoft Debian 13 (incluindo LMDE 7 mediante consentimento). Não reutilize esses feeds em releases diferentes. Em RPM, ChatGPT Desktop e VS Code são buscados nos repositórios configurados; não se instala um DEB. Outras aplicações mantêm seus caminhos existentes (Flatpak, AppImage e instaladores próprios).
 
 ---
 
 ## Estrutura
 
 ```text
-install.sh                       # Entrada unica v3; detecta a distro e o perfil
+install.sh                       # Entrada unica v4; detecta a distro e o perfil
 lib/
 ├── platform.sh                 # Deteccao de distro/versao/familia
 ├── core.sh                     # Backups, confirmacoes e instalacao APT
-├── pacman.sh                   # Pacotes, seguranca e mapeamento CachyOS
+├── pacman.sh                   # Catalogo e adaptadores APT/Pacman/DNF/Zypper
 ├── krema.sh                    # Krema: PPA Ubuntu 26.04 / OBS Debian 13
 ├── premium.sh                  # Tema KDE + wallpaper + dock
 └── dev.sh                      # Pacotes Developer e extras opt-in
@@ -184,8 +192,8 @@ tests/
 
 ## Requisitos
 
-- Kubuntu/Ubuntu 26.04, Debian 13 ou CachyOS com KDE Plasma 6.
-- Sessão KDE Wayland para recursos da dock.
+- Distribuição com APT, Pacman, DNF ou Zypper e repositórios funcionais.
+- Sessão KDE Plasma 6 Wayland para Krema ou Cinnamon X11 para Plank; não é requisito do Dev.
 - Bash, systemd e acesso administrativo **apenas quando solicitado pelo instalador**.
 - Revise os scripts e seus repositórios externos antes da execução.
 
@@ -214,7 +222,7 @@ No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O m
 
 ## .NET 10 em todos os perfis
 
-Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 na etapa comum, uma vez por execução. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed necessário interrompe a etapa.
+Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 na etapa comum, uma vez por execução. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed ou não encontrar o pacote deixa .NET incompleto; a instalação continua com o status parcial.
 
 Verifique com `dotnet --list-sdks`, `dotnet --list-runtimes` e `bash install.sh --status`.
 
@@ -232,7 +240,7 @@ Os perfis `dev-fullstack` e `full` incluem
 | OpenClaude CLI | npm `@gitlawb/openclaude` no Node LTS do NVM | `openclaude` |
 | LM Studio | AppImage oficial com SHA-512, no usuario | `~/.local/opt/lm-studio/LM-Studio.AppImage` |
 
-O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. O backend Fedora deste projeto ainda nao esta homologado.
+O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. No backend RPM, o script consulta apenas repositórios configurados; na ausência de pacote, informa a pendência.
 
 O Claude Code usa o instalador nativo oficial. O aplicativo Claude Desktop nao tem suporte Linux segundo a documentacao de desktop consultada. O OpenClaude escolhido e o projeto de terceiros Gitlawb, com seu proprio modelo de configuracao. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
 

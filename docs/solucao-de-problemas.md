@@ -1,5 +1,19 @@
 # Solução de problemas
 
+
+## Mint 27 ou nova versão: "Distribuicao/versao nao homologada"
+
+Essa mensagem pertencia ao instalador v3, que bloqueava versões fora de uma lista fixa. Atualize seu clone para o instalador adaptativo:
+
+```bash
+cd ~/configs-linux
+git pull --ff-only
+bash install.sh --detect
+bash install.sh --profile full --dry-run
+```
+
+O backend deve ser reconhecido pela família (APT/Pacman/DNF/Zypper). O número da versão não bloqueia o perfil. Pacotes ausentes, feeds específicos ou sessão gráfica incompatível ainda podem deixar recursos parciais: consulte `bash install.sh --status` e o caminho do log informado pelo instalador. Não force repositórios de versões antigas nem falsifique `/etc/os-release`.
+
 Diagnóstico de privilégios, Wayland, repositórios APT, Krema e recuperação de painéis. Faça backup antes de qualquer mudança.
 
 ## Erros de permissão administrativa (`sudo` / `sudoers`)

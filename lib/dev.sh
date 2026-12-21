@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 # Pacotes para desenvolvimento: catalogo APT comum; extras sao opt-in.
+dotnet10_available() {
+  local sdks runtimes
+  command -v dotnet >/dev/null || return 1
+  sdks="$(dotnet --list-sdks 2>/dev/null)" || return 1
+  runtimes="$(dotnet --list-runtimes 2>/dev/null)" || return 1
+  grep -q '^10\.' <<< "$sdks" &&
+    grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes" &&
+    grep -q '^Microsoft.AspNetCore.App 10\.' <<< "$runtimes"
+}
 setup_dotnet10() {
   local -a packages=(dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0)
   local candidate tmp pkg
-  if [[ "$DISTRO_BACKEND" == debian || "$DISTRO_BACKEND" == lmde ]]; then
+  if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
     apt_update
     candidate="$(LC_ALL=C apt-cache policy dotnet-sdk-10.0 | awk '/Candidate:/{print $2;exit}')"
     if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
       confirm "Adicionar feed Microsoft Debian 13 para .NET 10? (LMDE nao e homologado separadamente pela Microsoft.)" ||
-        die "Repositorio Microsoft nao autorizado."
+        { warn "Repositorio Microsoft nao autorizado; .NET sera verificado no inventario."; return 0; }
       package_install_safe "Ferramentas de instalacao .NET" curl ca-certificates
       tmp="$(mktemp --suffix=.deb)"
       curl --fail --show-error --location --retry 2 https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -o "$tmp" ||
@@ -21,27 +30,32 @@ setup_dotnet10() {
       APT_UPDATED=0
     fi
   fi
-  package_install_safe ".NET SDK e runtimes 10" "${packages[@]}"
-  dotnet --list-sdks 2>/dev/null | grep -q '^10\.' || die ".NET SDK 10 indisponivel."
-  local runtimes
-  runtimes="$(dotnet --list-runtimes)" || die "Falha ao verificar runtimes .NET."
-  grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes" || die "Runtime .NET 10 indisponivel."
-  grep -q '^Microsoft.AspNetCore.App 10\.' <<< "$runtimes" || die "Runtime ASP.NET Core 10 indisponivel."
+  package_install_optional ".NET SDK e runtimes 10" "${packages[@]}"
+  dotnet10_available || warn ".NET SDK/runtime 10 ou ASP.NET Core 10 indisponivel; perfil parcial."
 }
 
 setup_vscode() {
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then
-    if has_package visual-studio-code-bin; then
+  if [[ "$(package_family)" == pacman ]]; then
+    if has_package code; then
       info "VS Code Microsoft ja instalado via AUR."
       return 0
     fi
-    aur_install_confirmed visual-studio-code-bin
-    has_package visual-studio-code-bin ||
-      die "Pacote VS Code Microsoft nao encontrado apos AUR."
+    if package_pick code >/dev/null; then
+      package_install_safe "VS Code" code
+    elif [[ "$DISTRO_BACKEND" == cachyos ]] || command -v paru >/dev/null || command -v yay >/dev/null; then
+      aur_install_confirmed visual-studio-code-bin
+    else
+      warn "VS Code indisponivel: instale um helper AUR autorizado ou o pacote oficial."
+    fi
     return 0
   fi
   if command -v code >/dev/null 2>&1; then
     info "VS Code ja disponivel."
+    return 0
+  fi
+  if [[ "$(package_family)" != apt ]]; then
+    package_install_optional "Visual Studio Code (repositorios configurados)" code
+    command -v code >/dev/null || warn "VS Code indisponivel; instale pelo repositorio RPM oficial, se compativel."
     return 0
   fi
   confirm "Adicionar repositorio da Microsoft para VS Code?" ||
@@ -71,9 +85,9 @@ setup_docker() {
     warn "podman-docker presente; nao instalarei Docker Engine para evitar conflitos."
     return
   fi
-  package_install_safe "Docker Engine distro" docker.io
-  if [[ "$DISTRO_BACKEND" == cachyos ]]; then
-    package_install_safe "Docker Compose" docker-compose
+  package_install_optional "Docker Engine distro" docker.io
+  if [[ "$(package_family)" != apt ]]; then
+    package_install_optional "Docker Compose" docker-compose-v2
     info "Docker: serviço nao ativado automaticamente; execute sudo systemctl enable --now docker se desejar."
     return 0
   fi
@@ -128,16 +142,22 @@ setup_nvm() (
   fi
 )
 
+developer_packages() {
+  case "${DISTRO_BACKEND:-}" in
+    fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
+    *) printf '%s\n' build-essential ;;
+  esac
+  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven
+}
 setup_developer() {
   info "Preparando ferramentas Developer no $DISTRO_NAME"
-  package_install_safe "Developer" \
-    build-essential git curl wget ca-certificates unzip jq \
-    python3 python3-pip python3-venv pipx \
-    openjdk-21-jdk maven
-
-  setup_nvm || die "Falha na configuracao NVM."
-  (( WITH_NODE )) && package_install_safe "Node.js (pacotes da distribuicao)" nodejs npm
+  local -a packages
+  mapfile -t packages < <(developer_packages)
+  package_install_optional "Developer" "${packages[@]}"
+  if command -v curl >/dev/null; then setup_nvm || die "Falha na configuracao NVM."
+  else warn "Curl indisponivel: NVM nao instalado."; fi
+  (( WITH_NODE )) && package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm
   (( WITH_DOCKER )) && setup_docker
   (( WITH_VSCODE )) && setup_vscode
-  info "Ambiente Developer concluido (pacotes indisponiveis foram reportados)."
+  info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }

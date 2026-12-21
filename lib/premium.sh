@@ -38,7 +38,7 @@ setup_premium() {
   require_cmd kwriteconfig6
   [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]] ||
     die "Faca login no KDE e aguarde a criacao do painel antes de instalar Premium."
-  package_install_safe "Premium" papirus-icon-theme fonts-firacode btop fastfetch \
+  package_install_optional "Premium" papirus-icon-theme fonts-firacode btop fastfetch \
     python3 librsvg2-bin curl ca-certificates
   # Salva o painel original na primeira instalacao, sem sobrescrever backups previos.
   if [[ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/kubuntu-hybrid/perfis-alternancia/original/.snapshot" ]]; then
@@ -63,7 +63,11 @@ setup_premium() {
   bash "$PROJECT_ROOT/scripts/efeito-lampada-magica.sh" --apply ||
     warn "Efeito Magic Lamp nao ativado; confira Configuracoes > Efeitos da area de trabalho."
   # Este script conserva o painel e aceita Debian quando Krema ja esta instalado.
-  bash "$perfil" aplicar || die "Falha ao configurar painel ou dock."
-  bash "$alternar" backup || warn "Nao foi possivel registrar o perfil personalizado."
-  info "Premium instalado: painel lateral esquerdo auto-oculto, Krema e tema. Pode exigir logout/login."
+  if command -v krema >/dev/null; then
+    bash "$perfil" aplicar || die "Falha ao configurar painel ou dock."
+    bash "$alternar" backup || warn "Nao foi possivel registrar o perfil personalizado."
+    info "Premium KDE instalado: painel lateral, Krema e tema."
+  else
+    warn "Krema indisponivel: tema processado e painel original preservado."
+  fi
 }

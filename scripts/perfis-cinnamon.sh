@@ -37,8 +37,6 @@ fi
 name="${args[1]:-}"
 session() {
   [[ "$EUID" != 0 ]] || die "Execute como usuario normal."
-  detect_platform || die "Distro nao suportada."
-  [[ "$DISTRO_BACKEND" == lmde || "$DISTRO_BACKEND" == mint ]] || die "Use apenas LMDE 7 ou Mint 22.3."
   [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Entre em Cinnamon X11 para usar Plank."
   require_cmd dconf; require_cmd gsettings; require_cmd python3
   gsettings list-keys org.cinnamon >/dev/null || die "Schema Cinnamon indisponivel."

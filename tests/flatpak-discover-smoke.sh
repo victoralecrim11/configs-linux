@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Teste isolado da integracao Flatpak/Discover: nao usa APT ou Flatpak reais.
 set -Eeuo pipefail
+export XDG_CURRENT_DESKTOP=KDE
+DESKTOP_KIND=kde
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
@@ -30,9 +32,10 @@ SH
 chmod +x "$TMP/mock/flatpak"
 source "$ROOT/lib/flatpak-discover.sh"
 info() { :; }
+warn() { echo "$*" >&2; }
 die() { echo "$*" >&2; exit 1; }
 require_cmd() { command -v "$1" >/dev/null 2>&1; }
-package_install_safe() {
+package_install_optional() {
   if [[ "${DISTRO_BACKEND:-}" == lmde || "${DISTRO_BACKEND:-}" == mint ]]; then
     [[ "$1" == "Flatpak e Gerenciador de Aplicativos do Mint" && "$#" -eq 3 && "$2" == flatpak && "$3" == mintinstall ]]
     return
@@ -62,10 +65,9 @@ setup_flatpak_discover
 [[ "$(grep -c '^remote-add ' "$TEST_LOG")" -eq 1 ]]
 echo '[OK] Flatpak: remoto de sistema ja existente nao duplicado'
 
-if ( export TEST_MISSING_PACKAGE=kde-config-flatpak; setup_flatpak_discover >/dev/null 2>&1 ); then
-  echo '[ERRO] Pacote ausente nao foi detectado.' >&2; exit 1
-fi
-echo '[OK] Flatpak: pacote faltante bloqueia conclusao'
+out="$(export TEST_MISSING_PACKAGE=kde-config-flatpak; setup_flatpak_discover 2>&1)"
+grep -q 'pacote ausente: kde-config-flatpak' <<< "$out"
+echo '[OK] Flatpak: pacote faltante reportado sem bloquear demais recursos'
 
 out="$(bash "$ROOT/install.sh" --profile full --with-visual-presets --dry-run \
   --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
@@ -81,17 +83,16 @@ echo '[OK] presets visuais disponiveis apenas via opt-in Premium/Full'
 DISTRO_BACKEND=cachyos
 setup_flatpak_discover
 [[ "$(grep -c '^remote-add ' "$TEST_LOG")" -eq 1 ]]
-if ( export TEST_MISSING_PACKAGE=cachyos-packageinstaller; setup_flatpak_discover >/dev/null 2>&1 ); then
-  echo "[ERRO] Package Installer ausente nao detectado." >&2; exit 1
-fi
+out="$(export TEST_MISSING_PACKAGE=cachyos-packageinstaller; setup_flatpak_discover 2>&1)"
+grep -q 'pacote ausente: cachyos-packageinstaller' <<< "$out"
 echo "[OK] CachyOS: loja nativa e remoto existente preservado"
 
 # Ambos os backends Cinnamon devem usar mintinstall, nunca Discover.
+DESKTOP_KIND=cinnamon
 for DISTRO_BACKEND in lmde mint; do
   setup_flatpak_discover
   [[ "$(grep -c '^remote-add ' "$TEST_LOG")" -eq 1 ]]
-  if ( export TEST_MISSING_PACKAGE=mintinstall; setup_flatpak_discover >/dev/null 2>&1 ); then
-    echo "[ERRO] mintinstall ausente nao detectado ($DISTRO_BACKEND)." >&2; exit 1
-  fi
+  out="$(export TEST_MISSING_PACKAGE=mintinstall; setup_flatpak_discover 2>&1)"
+  grep -q 'pacote ausente: mintinstall' <<< "$out"
   echo "[OK] $DISTRO_BACKEND: loja Mint e remoto existente preservado"
 done
