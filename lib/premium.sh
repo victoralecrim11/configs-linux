@@ -66,7 +66,7 @@ setup_premium() {
   if command -v krema >/dev/null; then
     bash "$perfil" aplicar || die "Falha ao configurar painel ou dock."
     bash "$alternar" backup || warn "Nao foi possivel registrar o perfil personalizado."
-    info "Premium KDE instalado: painel lateral, Krema e tema."
+    info "Premium KDE instalado: painel superior visivel, Krema e tema."
   else
     warn "Krema indisponivel: tema processado e painel original preservado."
   fi
