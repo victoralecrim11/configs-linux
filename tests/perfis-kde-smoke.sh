@@ -35,8 +35,8 @@ printf '#!/bin/sh\nexit 0\n' > "$TMP/mock/krema"
 cat > "$TMP/mock/busctl" <<'MOCKBUS'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$HOME/mock-busctl.log"
-if [[ "$*" == *"target.location='left'"* ]]; then
-  printf 's "KDE_DOCK_PANEL_OK:2:left"\n'
+if [[ "$*" == *"target.location='top'"* ]]; then
+  printf 's "KDE_DOCK_PANEL_OK:2:top"\n'
 else
   printf 's "KDE_DOCK_PANEL_OK:2:bottom"\n'
 fi
@@ -95,7 +95,11 @@ grep -q 'layout=original' "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
 [[ ! -e "$CONFIG/kwinrc" ]]
 grep -q '^Hidden=true$' "$CONFIG/autostart/com.bhyoo.krema.autostart.desktop"
 
+: > "$HOME/mock-busctl.log"
 bash "$SCRIPT" aplicar sweet >/dev/null
+if grep -q 'KDE_DOCK_PANEL_OK' "$HOME/mock-busctl.log"; then
+  echo '[ERRO] dock keep alterou o painel.' >&2; exit 1
+fi
 # dock=keep precisa conservar o override de autostart existente.
 grep -q '^Hidden=true$' "$CONFIG/autostart/com.bhyoo.krema.autostart.desktop"
 grep -q 'theme=Sweet' "$CONFIG/kdeglobals"
@@ -176,16 +180,24 @@ fi
 output="$(bash "$SCRIPT" aplicar painel-sem-tarefas --dock on --dry-run)"
 grep -q 'dock=on' <<< "$output"
 
-# Toggle de dock respeita painel left/bottom e Krema auto-hide no mock.
+# Toggle de dock respeita painel top/bottom visivel e Krema auto-hide no mock.
 bash "$SCRIPT" aplicar sweet --dock on >/dev/null
-grep -q "target.location='left'" "$HOME/mock-busctl.log"
+grep -q "target.location='top'" "$HOME/mock-busctl.log"
+grep -q "target.hiding='none'" "$HOME/mock-busctl.log"
+grep -q "target.lengthMode='fill'" "$HOME/mock-busctl.log"
 grep -q 'VisibilityMode --type int 1' "$HOME/mock-kwrite.log"
 grep -q 'RevealTriggerLocation --type int 0' "$HOME/mock-kwrite.log"
 grep -q 'HideDelay --type int 700' "$HOME/mock-kwrite.log"
 bash "$SCRIPT" aplicar original --dock off >/dev/null
 grep -q "target.location='bottom'" "$HOME/mock-busctl.log"
+: > "$HOME/mock-busctl.log"
 bash "$SCRIPT" dock on >/dev/null
+grep -q "target.location='top'" "$HOME/mock-busctl.log"
+grep -q "target.hiding='none'" "$HOME/mock-busctl.log"
+: > "$HOME/mock-busctl.log"
 bash "$SCRIPT" dock off >/dev/null
+grep -q "target.location='bottom'" "$HOME/mock-busctl.log"
+grep -q "target.hiding='none'" "$HOME/mock-busctl.log"
 [[ -f "$STATE/.historico" ]] || [[ -d "$STATE/.historico" ]]
 grep -q '^Hidden=true$' "$CONFIG/autostart/com.bhyoo.krema.autostart.desktop"
 
@@ -213,6 +225,29 @@ check_catppuccin_dock
 bash "$SCRIPT" dock on >/dev/null
 check_catppuccin_dock
 echo '[OK] Catppuccin: AutoHide, zoom natural e opacidade no apply e dock on'
+
+# Caminho inicial Premium: mantem a barra superior visivel e a dock inferior.
+printf '[Containments][2]\nplugin=org.kde.plasma.panel\n[Containments][2][Applets][3]\nplugin=org.kde.plasma.systemtray\n' > "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
+: > "$HOME/mock-busctl.log"
+: > "$HOME/mock-kwrite.log"
+bash "$ROOT/scripts/perfil-barra-atual-kde.sh" aplicar >/dev/null
+grep -Fq 'p.location="top"' "$HOME/mock-busctl.log"
+grep -Fq 'p.hiding="none"' "$HOME/mock-busctl.log"
+grep -Fq -- '--key panelVisibility 0' "$HOME/mock-kwrite.log"
+grep -Fq -- '--key Edge 1' "$HOME/mock-kwrite.log"
+# Full nao deve sobrescrever a posicao/visibilidade configuradas pelo Premium.
+(
+  source "$ROOT/lib/full-visual.sh"
+  require_cmd() { command -v "$1" >/dev/null; }
+  warn() { :; }
+  info() { :; }
+  : > "$HOME/mock-busctl.log"
+  setup_full_visual
+  if grep -Eq '[.]hiding=|[.]location=' "$HOME/mock-busctl.log"; then
+    echo '[ERRO] Full sobrescreveu o painel Premium.' >&2; exit 1
+  fi
+)
+echo '[OK] Premium e Full: painel superior visivel, dock inferior preservada'
 
 printf 'conteudo-externo\n' > "$TMP/externo"
 rm -f -- "$CONFIG/kwinrc"
