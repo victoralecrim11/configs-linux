@@ -23,8 +23,8 @@ def update(key, value):
     prefix = pid + ":"
     put(key, [x for x in existing if not x.startswith(prefix)] + [prefix+value])
 if mode == "on":
-    put("panels-enabled", [f"{pid}:{monitor}:left"])
-    update("panels-autohide", "true")
+    put("panels-enabled", [f"{pid}:{monitor}:top"])
+    update("panels-autohide", "false")
     if compact == "1":
         update("panels-height","28")
         # Reposition existing calendar only; never remove applets or create duplicates.
@@ -41,7 +41,7 @@ else:
     # Preserve the panel and make it reachable before stopping the dock.
     update("panels-autohide","false")
     put("panels-enabled",[f"{pid}:{monitor}:bottom"])
-print("[INFO] Painel Cinnamon:", "lateral esquerdo auto-oculto" if mode == "on" else "inferior visivel")
+print("[INFO] Painel Cinnamon:", "superior visivel" if mode == "on" else "inferior visivel")
 PY
 }
 
