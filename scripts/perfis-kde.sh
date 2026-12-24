@@ -411,8 +411,8 @@ restore_config() {
 panel_for_dock() {
   local mode="$1" style="${2:-}" edge result js hiding=none
   [[ "$style" == catppuccin-mocha-videoyt || "$style" == windows11-modern ]] || style=""
-  [[ "$mode" != on ]] || hiding=autohide
-  case "$mode" in on) edge=left ;; off) edge=bottom ;; keep) return 0 ;;
+  # Com dock animada, o painel nativo permanece visivel no topo.
+  case "$mode" in on) edge=top ;; off) edge=bottom ;; keep) return 0 ;;
     *) die "Modo de dock invalido: $mode" ;; esac
   command -v busctl >/dev/null 2>&1 || die "busctl nao encontrado."
   js="(function(){
@@ -432,6 +432,7 @@ panel_for_dock() {
     }))throw Error('Nao desligar dock sem gerenciador de tarefas');
     target.location='$edge';
     target.hiding='$hiding';
+    if('$mode'==='on'){target.lengthMode='fill';}
     if('$mode'==='on' && '$style'==='catppuccin-mocha-videoyt'){target.height=28;}
     if('$mode'==='off' && '$style'==='windows11-modern'){
       target.height=48;target.alignment='center';
