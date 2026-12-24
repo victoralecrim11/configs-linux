@@ -240,7 +240,7 @@ bash scripts/perfis-kde.sh editar meu-estilo --recursos --dock off
 bash scripts/perfis-kde.sh aplicar meu-estilo --dry-run
 bash scripts/perfis-kde.sh aplicar meu-estilo
 
-# Dock Krema + painel lateral esquerdo auto-oculto ou painel inferior sem dock
+# Dock Krema + painel superior sempre visível ou painel inferior sem dock
 bash scripts/perfis-kde.sh dock on
 bash scripts/perfis-kde.sh dock off
 ```
@@ -270,7 +270,7 @@ bash install.sh --profile full --with-visual-presets
 
 O instalador pede confirmação adicional: registra os sete perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
 
-O perfil `catppuccin-mocha-videoyt` segue o vídeo [COMO DEIXAR SEU LINUX LINDO!](https://youtu.be/usXZBNjo8gI): Catppuccin Mocha Mauve, painel KDE lateral esquerdo auto-oculto e dock Krema inferior em ocultação automática. O wallpaper japonês do trem e os widgets/calendário do vídeo não são distribuídos pelo preset, pois sua origem e licença ainda não foram confirmadas. O perfil novo é registrado sem aplicar a sessão.\n\nA instalação dos temas de terceiros exige Git e internet; a dock Krema precisa estar instalada separadamente. O catálogo não publica snapshots pessoais e não garante reprodução pixel a pixel. Consulte [perfis KDE](docs/perfis-visuais.md) e [recursos visuais](docs/recursos-visuais.md) para detalhes e limitações.
+O perfil `catppuccin-mocha-videoyt` segue o vídeo [COMO DEIXAR SEU LINUX LINDO!](https://youtu.be/usXZBNjo8gI): Catppuccin Mocha Mauve, painel KDE superior sempre visível e dock Krema inferior em ocultação automática. O wallpaper japonês do trem e os widgets/calendário do vídeo não são distribuídos pelo preset, pois sua origem e licença ainda não foram confirmadas. O perfil novo é registrado sem aplicar a sessão.\n\nA instalação dos temas de terceiros exige Git e internet; a dock Krema precisa estar instalada separadamente. O catálogo não publica snapshots pessoais e não garante reprodução pixel a pixel. Consulte [perfis KDE](docs/perfis-visuais.md) e [recursos visuais](docs/recursos-visuais.md) para detalhes e limitações.
 
 ## Atalhos do Windows no KDE
 
@@ -455,7 +455,7 @@ Os testes usam arquivos temporários e chamadas KDE simuladas; valide desktop, m
 
 ### Dock automática e atalhos Windows (KDE e Cinnamon)
 
-Perfis com dock animada usam o painel principal lateral esquerdo auto-oculto; desligar a dock recupera o painel inferior visível (no KDE, quando há gerenciador de tarefas). Layouts Cinnamon com múltiplos painéis são preservados. Catppuccin no KDE/Cinnamon usa dock compacta e central, com zoom; dimensões são aproximadas e dependem da resolução e dos lançadores. Veja [Cinnamon](docs/perfis-cinnamon.md) para detalhes, limitações e comandos.
+Perfis com dock animada usam o painel principal superior sempre visível, mantendo a dock animada centralizada embaixo; desligar a dock recupera o painel inferior visível (no KDE, quando há gerenciador de tarefas). Layouts Cinnamon com múltiplos painéis são preservados. Catppuccin no KDE/Cinnamon usa dock compacta e central, com zoom; dimensões são aproximadas e dependem da resolução e dos lançadores. Veja [Cinnamon](docs/perfis-cinnamon.md) para detalhes, limitações e comandos.
 
 ```bash
 # Execute apenas o comando do ambiente em uso.
