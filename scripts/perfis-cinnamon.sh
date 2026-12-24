@@ -204,7 +204,7 @@ if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
   if [[ "$cmd" == aplicar && ( "$name" == cinnamon-sweet || "$name" == cinnamon-catppuccin ) ]]; then
     info "Tema: $(cinnamon_theme_name "$name"); instala se ausente, sem sudo."
-    [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel lateral esquerdo 28px auto-oculto."
+    [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel superior 28px sempre visivel."
   fi
   if [[ "$cmd" == aplicar ]]; then info "Wallpaper: $name (classic restaura snapshot original); sem alteracoes."; fi
   exit 0

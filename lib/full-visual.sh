@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ajustes exclusivos do perfil de instalacao full.
 setup_full_visual() {
-  local wallpaper="" candidate result
+  local wallpaper="" candidate
   require_cmd kwriteconfig6
   # KWin: Plastik (o esquema de cores escuro e preservado).
   if [[ -d /usr/share/kwin/decorations/kwin4_decoration_qml_plastik ]]; then
@@ -37,14 +37,8 @@ setup_full_visual() {
     warn "Wallpaper Nuvole nao encontrado. O wallpaper atual foi preservado."
   fi
 
-  # Painel nativo KDE: auto-hide na borda atual, sem apagar widgets.
-  local js='(function(){var p=null;for(var i=0;i<panelIds.length;i++){var x=panelById(panelIds[i]);if(!x)continue;var t=x.widgetIds.map(function(id){return x.widgetById(id).type;});if(t.indexOf("org.kde.plasma.icontasks")>=0||t.indexOf("org.kde.plasma.taskmanager")>=0){p=x;break;}if(!p&&t.indexOf("org.kde.plasma.systemtray")>=0)p=x;}if(!p)throw Error("Painel nao encontrado");p.hiding="autohide";print("FULL_PANEL_AUTOHIDE_OK");})();'
-  if command -v busctl >/dev/null 2>&1; then
-    result="$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" 2>&1)" ||
-      { warn "Nao foi possivel configurar ocultacao automatica: $result"; return 0; }
-    [[ "$result" == *FULL_PANEL_AUTOHIDE_OK* ]] ||
-      warn "Ocultacao automatica nao confirmada: $result"
-  fi
+  # Premium ja posiciona o painel no topo quando Krema esta disponivel.
+  # Full preserva essa disposicao (ou o painel original, se nao houver Krema).
   if command -v qdbus6 >/dev/null 2>&1; then
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
   fi
