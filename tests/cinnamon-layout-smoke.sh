@@ -6,7 +6,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 mkdir -p "$TMP/bin"
 export PANEL_FIXTURE="$TMP/panel.json"
 cat > "$PANEL_FIXTURE" <<'JSON'
-{"panels-enabled":["1:0:bottom"],"panels-autohide":["1:false"],"panels-height":["1:40"],"enabled-applets":["panel1:right:0:calendar@cinnamon.org:2","panel1:left:0:menu@cinnamon.org:1"]}
+{"panels-enabled":["1:0:left"],"panels-autohide":["1:true"],"panels-height":["1:40"],"enabled-applets":["panel1:right:0:calendar@cinnamon.org:2","panel1:left:0:menu@cinnamon.org:1"]}
 JSON
 cat > "$TMP/bin/gsettings" <<'PY'
 #!/usr/bin/env python3
@@ -26,8 +26,8 @@ cinnamon_panel_for_dock on 1
 python3 - "$PANEL_FIXTURE" <<'PY'
 import json,sys
 with open(sys.argv[1]) as f: d=json.load(f)
-assert d["panels-enabled"] == ["1:0:left"]
-assert d["panels-autohide"] == ["1:true"]
+assert d["panels-enabled"] == ["1:0:top"]
+assert d["panels-autohide"] == ["1:false"]
 assert d["panels-height"] == ["1:28"]
 assert "panel1:center:0:calendar@cinnamon.org:2" in d["enabled-applets"]
 assert "panel1:left:0:menu@cinnamon.org:1" in d["enabled-applets"]
@@ -39,6 +39,28 @@ with open(sys.argv[1]) as f: d=json.load(f)
 assert d["panels-enabled"] == ["1:0:bottom"]
 assert d["panels-autohide"] == ["1:false"]
 PY
+# General (non-compact) path and multi-panel protection.
+cinnamon_panel_for_dock on
+python3 - "$PANEL_FIXTURE" <<'PY'
+import json,sys
+p=sys.argv[1]
+with open(p) as f: d=json.load(f)
+assert d["panels-enabled"] == ["1:0:top"]
+assert d["panels-autohide"] == ["1:false"]
+d["panels-enabled"].append("2:1:right")
+with open(p,"w") as f: json.dump(d,f)
+PY
+cp "$PANEL_FIXTURE" "$TMP/multiple.json"
+cinnamon_panel_for_dock on
+cmp "$PANEL_FIXTURE" "$TMP/multiple.json"
+python3 - "$PANEL_FIXTURE" <<'PY'
+import json,sys
+p=sys.argv[1]
+with open(p) as f: d=json.load(f)
+d["panels-enabled"].pop()
+with open(p,"w") as f: json.dump(d,f)
+PY
+cinnamon_panel_for_dock off
 # Add native grouped task list to the fixture, then verify centered layout.
 python3 - "$PANEL_FIXTURE" <<'PY'
 import json,sys
@@ -66,7 +88,7 @@ import xml.etree.ElementTree as ET,sys
 ET.parse(sys.argv[1])
 PY
 grep -q '^FillStartColor=49;;50;;68;;210$' "$ROOT/assets/plank-catppuccin/dock.theme"
-echo "[OK] Cinnamon: painel lateral esquerdo auto-oculto, retorno visivel, relogio central, atalhos dry-run e recursos Catppuccin"
+echo "[OK] Cinnamon: painel superior visivel, retorno visivel, relogio central, atalhos dry-run e recursos Catppuccin"
 
 # Exercise real dock functions in an isolated HOME; no Plank/X11 process.
 (
@@ -113,6 +135,8 @@ echo "[OK] Cinnamon: painel lateral esquerdo auto-oculto, retorno visivel, relog
   CINNAMON_CATPPUCCIN_HIDE_MODE=auto dock_on cinnamon-catppuccin
   if (CINNAMON_CATPPUCCIN_HIDE_MODE=invalid dock_on cinnamon-catppuccin) >/dev/null 2>&1; then exit 1; fi
   grep -qx 'pressure-reveal false' "$log"
+  grep -qx 'position bottom' "$log"
+  grep -qx 'alignment center' "$log"
   grep -qx 'zoom-enabled true' "$log"
   grep -qx 'zoom-percent 150' "$log"
   theme="$(sed -n 's/^theme //p' "$log" | tail -1)"
