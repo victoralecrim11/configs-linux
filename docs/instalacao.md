@@ -235,14 +235,16 @@ Os perfis `dev-fullstack` e `full` incluem
 | --- | --- | --- |
 | Obsidian | Flathub, via Flatpak no escopo existente | `flatpak run md.obsidian.Obsidian` |
 | Claude Code | Instalador nativo oficial da Anthropic, no usuario | `claude` |
+| Claude Desktop | APT oficial em beta ou pacote comunitario autorizado | `claude-desktop` (ou `claude-desktop-unofficial`) |
 | ChatGPT Desktop | Pacote oficial OpenAI para Debian/Ubuntu ou instalador oficial Arch | `chatgpt` |
 | Codex CLI | npm `@openai/codex` no Node LTS do NVM | `codex` |
 | OpenClaude CLI | npm `@gitlawb/openclaude` no Node LTS do NVM | `openclaude` |
+| Desktop Commander | npm oficial `@wonderwhy-er/desktop-commander`, Node >=22.12; local e remoto | `~/.local/bin/desktop-commander-local` / `~/.local/bin/desktop-commander-remote` |
 | LM Studio | AppImage oficial com SHA-512, no usuario | `~/.local/opt/lm-studio/LM-Studio.AppImage` |
 
 O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. No backend RPM, o script consulta apenas repositórios configurados; na ausência de pacote, informa a pendência.
 
-O Claude Code usa o instalador nativo oficial. O aplicativo Claude Desktop nao tem suporte Linux segundo a documentacao de desktop consultada. O OpenClaude escolhido e o projeto de terceiros Gitlawb, com seu proprio modelo de configuracao. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
+O Claude Code usa o instalador nativo oficial. Claude Desktop e distinto de Claude Code. O OpenClaude escolhido e o projeto de terceiros Gitlawb, com seu proprio modelo de configuracao. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
 
 Execute `bash install.sh --profile dev-fullstack --dry-run` para revisar o plano e `bash install.sh --profile dev-fullstack` para instalar. Use `bash install.sh --verify-profile dev-fullstack` para conferir a presenca das ferramentas. O instalador preserva comandos existentes e nao atualiza automaticamente CLIs ja encontrados.
 
@@ -250,10 +252,43 @@ Fontes oficiais e projeto escolhido
 
 - [Obsidian](https://obsidian.md/help/install)
 - [Claude Code](https://code.claude.com/docs/en/overview)
+- [Claude Desktop oficial](https://support.claude.com/pt/articles/10065433-instalar-claude-desktop)
+- [Desktop Commander Remote](https://desktopcommander.app/help/devices/connect-computer)
+- [Desktop Commander local](https://desktopcommander.app/help/local-mcp/install-claude-desktop-cowork-claude-code)
 - [ChatGPT Linux](https://learn.chatgpt.com/docs/linux/linux-app)
 - [Codex CLI](https://github.com/openai/codex)
 - [OpenClaude](https://github.com/Gitlawb/openclaude)
 
+
+### Claude Desktop (beta para Linux)
+
+- Debian 12+ e Ubuntu 22.04+ (amd64/arm64): feed APT estável da Anthropic, somente mediante confirmação. A chave baixada por HTTPS precisa corresponder à fingerprint publicada pela Anthropic; fontes e chaves existentes não são sobrescritas. APT simula a transação e bloqueia remoções. Atualizações chegam pelo APT.
+- Mint/LMDE: tentativa por meio do mesmo feed oficial, com aviso de derivada não homologada separadamente. Compatibilidade efetiva depende das dependências da versão instalada.
+- Arch/CachyOS: procura pacote nativo já configurado; na ausência, permite AUR comunitário `claude-desktop` mediante confirmação e revisão do PKGBUILD. Não é distribuição oficial da Anthropic para Arch.
+- Fedora/openSUSE e demais backends RPM: procura `claude-desktop` ou `claude-desktop-unofficial` nos repositórios já configurados; caso indisponível, avisa e registra o perfil parcial. Não adiciona feeds comunitários automaticamente. A [reempacotagem comunitária](https://github.com/celso-alexandre/claude-desktop) pode ser avaliada separadamente para Fedora.
+- Instalações existentes são preservadas. O aplicativo não é aberto, autenticado nem configurado automaticamente. Cowork depende de plano e requisitos de virtualização específicos; o script não altera KVM nem desativa o sandbox.
+
+### Desktop Commander
+
+Dev Fullstack/Full instalam o pacote oficial npm no Node padrão do NVM (>=22.12), preservando uma instalação existente e criando dois launchers no usuário. A inicialização gráfica usa um terminal, mesmo quando o NVM não está carregado no menu. Nenhuma conexão, serviço em segundo plano, autostart, mudança de permissões ou configuração MCP é ativada sem ação do usuário.
+
+**Remote (ChatGPT e Claude web):** abra **Desktop Commander Remote** pelo menu de aplicativos ou execute:
+
+```bash
+~/.local/bin/desktop-commander-remote
+```
+
+Verifique o código de pareamento no navegador, vincule a conta desejada e mantenha o terminal aberto para o computador permanecer acessível. Se já estiver pareado no mesmo usuário, a configuração anterior é preservada. Não compartilhe códigos ou credenciais.
+
+**MCP local (Claude Desktop, Claude Code e outros clientes):** use o comando absoluto `~/.local/bin/desktop-commander-local` expandido para seu HOME. Para o Claude Code, se desejar conceder acesso ao MCP local:
+
+```bash
+claude mcp add --scope user desktop-commander -- "$HOME/.local/bin/desktop-commander-local"
+```
+
+Para Claude Desktop, adicione o servidor nas configurações de MCP ou em `~/.config/Claude/claude_desktop_config.json`, preservando os servidores existentes; o comando deve ser o caminho absoluto de `desktop-commander-local`. Reinicie o aplicativo. Limite os diretórios e revise os comandos bloqueados conforme a [orientação de segurança do projeto](https://desktopcommander.app/help/security-privacy/use-safely-limit-access).
+
+`bash install.sh --verify-profile dev-fullstack` verifica presença do Claude Desktop nos desktops reconhecidos, e versão Node/comando/launchers do Desktop Commander. Não confirma login, pareamento, disponibilidade online nem permissões do MCP.
 
 ### LM Studio
 

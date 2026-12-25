@@ -2,9 +2,11 @@
 # Testes com comandos simulados. Nenhuma rede ou instalacao real.
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$ROOT"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 export HOME="$TMP/home" NVM_DIR="$TMP/nvm" PATH="$TMP/bin:/usr/bin:/bin" TEST_LOG="$TMP/log"
+export XDG_DATA_HOME="$HOME/.local/share"
 mkdir -p "$HOME" "$NVM_DIR/bin" "$TMP/bin"
 : > "$TEST_LOG"
 source "$ROOT/lib/core.sh"
@@ -20,9 +22,10 @@ printf 'npm %s\n' "$*" >> "$TEST_LOG"
 case "$3" in
   @openai/codex) name=codex ;;
   @gitlawb/openclaude) name=openclaude ;;
+  @wonderwhy-er/desktop-commander) name=desktop-commander ;;
   *) exit 1 ;;
 esac
-printf '#!/usr/bin/env bash\nexit 0\n' > "$NVM_DIR/bin/$name"
+printf '#!/usr/bin/env bash\nprintf "exec %%s\\n" "$*" >> "$TEST_LOG"\nexit 0\n' > "$NVM_DIR/bin/$name"
 chmod +x "$NVM_DIR/bin/$name"
 SH
 cat > "$TMP/bin/flatpak" <<'SH'
@@ -68,15 +71,39 @@ cat > "$TMP/bin/uname" <<'SH'
 #!/usr/bin/env bash
 echo x86_64
 SH
+cat > "$TMP/bin/node" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == -e && "${TEST_OLD_NODE:-0}" == 1 ]] && exit 1
+exit 0
+SH
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/claude-desktop"
 chmod +x "$TMP/bin/"*
 DISTRO_BACKEND=debian
+DISTRO_VERSION=13
 DESKTOP_KIND=kde
 setup_dev_ai_tools
 setup_dev_ai_tools
-[[ "$(grep -c '^npm ' "$TEST_LOG")" == 2 ]]
+[[ "$(grep -c '^npm ' "$TEST_LOG")" == 3 ]]
 [[ "$(grep -c '^flatpak install ' "$TEST_LOG")" == 1 ]]
 [[ "$(grep -c '^apt-get install ' "$TEST_LOG")" == 1 ]]
-for tool in claude codex openclaude chatgpt; do dev_ai_command_exists "$tool"; done
+for tool in claude codex openclaude chatgpt desktop-commander; do dev_ai_command_exists "$tool"; done
+claude_desktop_installed
+desktop_commander_installed
+[[ -f "$HOME/.local/share/applications/linux-hybrid-desktop-commander.desktop" ]]
+[[ "$(grep -c '^exec ' "$TEST_LOG" || true)" == 0 ]] # Never started/paird during setup.
+"$HOME/.local/bin/desktop-commander-remote" --help
+"$HOME/.local/bin/desktop-commander-local" --no-onboarding
+grep -Fxq 'exec remote --help' "$TEST_LOG"
+grep -Fxq 'exec --no-onboarding' "$TEST_LOG"
+if (TEST_OLD_NODE=1 setup_desktop_commander) >/dev/null 2>&1; then
+  echo "[ERRO] Node antigo aceito." >&2; exit 1
+fi
+# User-modified launcher is not overwritten.
+printf 'local customizado\n' > "$HOME/.local/bin/desktop-commander-local"
+if setup_desktop_commander >/dev/null 2>&1; then exit 1; fi
+grep -Fxq 'local customizado' "$HOME/.local/bin/desktop-commander-local"
+cp "$ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-local"
+
 # Uma simulacao com remocao deve bloquear a instalacao real.
 rm -- "$TMP/bin/chatgpt"
 printf '#!/usr/bin/env bash\necho "Remv exemplo"\n' > "$TMP/bin/apt-get"
@@ -87,3 +114,63 @@ if (setup_chatgpt_desktop) >/dev/null 2>&1; then
 fi
 [[ ! -s "$TEST_LOG" ]]
 echo '[OK] ferramentas IA: instalacao simulada, idempotencia e bloqueio APT'
+
+# Known official fingerprint; reject altered and additional primary keys.
+(
+  gpg() {
+    printf 'pub:::::::::\nfpr:::::::::%s:\n' "${TEST_KEY:-31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE}"
+    if [[ "${TEST_EXTRA_KEY:-0}" == 1 ]]; then printf 'pub:::::::::\nfpr:::::::::EXTRA:\n'; fi
+    return 0
+  }
+  claude_desktop_key_valid ignored
+  if TEST_KEY=BAD claude_desktop_key_valid ignored; then exit 1; fi
+  if TEST_EXTRA_KEY=1 claude_desktop_key_valid ignored; then exit 1; fi
+)
+# Simulate official repo creation and install without touching system paths.
+(
+  rm "$TMP/bin/claude-desktop"
+  : > "$TEST_LOG"
+  DISTRO_BACKEND=mint; DISTRO_VERSION=27
+  dpkg() { if [[ "$1" == --print-architecture ]]; then echo amd64; else return 0; fi; }
+  grep() { if [[ "$1" == -Rqs ]]; then return 1; else command grep "$@"; fi; }
+  confirm() { printf 'confirm %s\n' "$*" >> "$TEST_LOG"; }
+  gpg() { printf 'pub:::::::::\nfpr:::::::::%s:\n' "${TEST_KEY:-31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE}"; }
+  sudo() {
+    [[ "$1" == install ]] || return 1
+    printf 'sudo %s\n' "$*" >> "$TEST_LOG"
+    if [[ "${@: -1}" == *.list ]]; then cat "${@: -2:1}" >> "$TEST_LOG"; fi
+  }
+  package_install_safe() {
+    printf 'package %s\n' "$*" >> "$TEST_LOG"
+    if [[ "${@: -1}" == claude-desktop ]]; then
+      printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/claude-desktop"
+      chmod +x "$TMP/bin/claude-desktop"
+    fi
+  }
+  if TEST_KEY=BAD setup_claude_desktop_apt >/dev/null 2>&1; then exit 1; fi
+  ! grep -q '^sudo install ' "$TEST_LOG"
+  setup_claude_desktop_apt
+  grep -Fq 'Mint/LMDE sao derivados' "$TEST_LOG"
+  grep -Fq 'https://downloads.claude.ai/claude-desktop/apt/stable stable main' "$TEST_LOG"
+  claude_desktop_installed
+  count="$(grep -c '^sudo install ' "$TEST_LOG")"
+  setup_claude_desktop
+  [[ "$(grep -c '^sudo install ' "$TEST_LOG")" == "$count" ]]
+)
+# Native packages on non-APT systems, AUR only after existing confirmation workflow.
+(
+  rm -f "$TMP/bin/claude-desktop"
+  DISTRO_BACKEND=cachyos
+  package_pick() { return 1; }
+  aur_install_confirmed() {
+    [[ "$1" == claude-desktop ]] || return 1
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/claude-desktop"
+    chmod +x "$TMP/bin/claude-desktop"
+  }
+  setup_claude_desktop
+  claude_desktop_installed
+  rm "$TMP/bin/claude-desktop"
+  DISTRO_BACKEND=fedora
+  if setup_claude_desktop >/dev/null 2>&1; then exit 1; fi
+)
+echo '[OK] Claude Desktop: assinatura, repositorio oficial, derivada Mint, idempotencia, AUR e RPM sem fontes'

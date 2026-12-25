@@ -36,10 +36,13 @@ nvm() {
   export PATH="$NVM_DIR/versions/node/v22.0.0/bin:$PATH"
 }
 SH
-for executable in node npm claude codex openclaude chatgpt; do
+for executable in node npm claude codex openclaude chatgpt desktop-commander; do
   printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
   chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
 done
+mkdir -p "$HOME/.local/bin"
+for mode in local remote; do cp "$PROJECT_ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-$mode"; chmod +x "$HOME/.local/bin/desktop-commander-$mode"; done
+cp "$TMP/mock/krema" "$TMP/mock/claude-desktop"
 cat > "$TMP/mock/php" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' ctype curl dom fileinfo filter hash mbstring openssl pcre PDO session tokenizer xml bcmath intl gd zip pdo_mysql pdo_pgsql pdo_sqlite mysqli
@@ -160,3 +163,15 @@ if install_status_write '../unsafe' concluido none instalador '' >/dev/null; the
   echo '[ERRO] Perfil nao autorizado aceito.' >&2; exit 1
 fi
 echo 'Testes de status de instalacao passaram.'
+
+# New desktop tools are required for dev/full, not for the visual-only Premium.
+mv "$TMP/mock/claude-desktop" "$TMP/mock/claude-desktop.disabled"
+if install_status_check dev none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *claude-desktop* ]]
+install_status_check premium none
+mv "$TMP/mock/claude-desktop.disabled" "$TMP/mock/claude-desktop"
+mv "$HOME/.local/bin/desktop-commander-remote" "$HOME/.local/bin/desktop-commander-remote.disabled"
+if install_status_check full none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *desktop-commander* ]]
+install_status_check premium none
+echo '[OK] Claude Desktop e Desktop Commander verificados no Dev/Full'
