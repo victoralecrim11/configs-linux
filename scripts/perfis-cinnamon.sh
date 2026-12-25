@@ -245,7 +245,19 @@ case "$cmd" in
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
       if [[ ! -f "$state/original" ]]; then backup; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
-      backup; restore "$(cat "$state/original")"; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."; exit 0
+      # O visual classic restaura todo /org/cinnamon/, inclusive gestos.
+      # Preservar a configuracao de gestos da sessao; restaurar explicitamente
+      # um backup (comando restaurar) continua recuperando o snapshot inteiro.
+      gestures_before="$(dconf dump /org/cinnamon/gestures/)"
+      backup; restore "$(cat "$state/original")"
+      dconf reset -f /org/cinnamon/gestures/
+      if [[ -n "$gestures_before" ]]; then
+        printf '%s\n' "$gestures_before" | dconf load /org/cinnamon/gestures/
+      fi
+      gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"
+      printf '%s\n' "$name" > "$state/current"
+      bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."
+      exit 0
     fi
     theme=""
     if [[ "$name" == cinnamon-windows11 ]]; then cinnamon_theme_path Mint-Y-Dark-Blue >/dev/null || die "Tema nativo Mint-Y-Dark-Blue ausente."; fi
