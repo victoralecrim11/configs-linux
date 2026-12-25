@@ -72,6 +72,24 @@ setup_vscode_apt_source() (
   sudo install -m 0644 "$tmp/vscode.sources" "$source_file" || die "Falha ao adicionar repositorio VS Code."
   [[ -r "$source_file" ]] || die "Fonte VS Code inacessivel."
 )
+# An executable is already unpacked before dpkg completes postinst. Do not
+# count a half-configured APT package as installed, even if code --version works.
+vscode_installed() {
+  local status
+  if [[ "$(package_family)" == apt ]] && status="$(dpkg-query -W -f='${Status}' code 2>/dev/null)"; then
+    case "$status" in
+      *' ok installed'|*' ok config-files'|*' ok not-installed') ;;
+      *) return 1 ;;
+    esac
+  fi
+  dev_ai_command_exists code
+}
+vscode_debconf_prepare() {
+  # Our own signed APT source is already configured. Do not let the package
+  # add a redundant source or an unrequested optional Copilot launcher.
+  printf '%s\n' 'code code/add-microsoft-repo boolean false' 'code code/add-copilot-command boolean false' |
+    sudo debconf-set-selections || die "Falha ao preparar respostas do instalador VS Code."
+}
 setup_vscode() {
   if [[ "$(package_family)" == pacman ]]; then
     if has_package code; then
@@ -87,7 +105,7 @@ setup_vscode() {
     fi
     return 0
   fi
-  if command -v code >/dev/null 2>&1; then
+  if vscode_installed; then
     info "VS Code ja disponivel."
     return 0
   fi
@@ -101,8 +119,9 @@ setup_vscode() {
   package_install_safe "Ferramentas de assinatura" curl gnupg ca-certificates
   setup_vscode_apt_source || die "Falha ao preparar fonte oficial VS Code."
   APT_UPDATED=0
+  vscode_debconf_prepare
   package_install_safe "Visual Studio Code" code
-  command -v code >/dev/null 2>&1 || die "VS Code nao encontrado apos a instalacao."
+  vscode_installed || die "VS Code nao instalado ou configuracao de pacote incompleta."
 }
 
 setup_docker() {
