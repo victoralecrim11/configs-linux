@@ -100,7 +100,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. Para instalar também Node.js da distribuição, Docker ou VS Code, use `--with-node`, `--with-docker` e `--with-vscode` (Dev Fullstack ou Full). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Node.js da distribuição e Docker continuam opcionais (`--with-node`, `--with-docker`). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
@@ -490,7 +490,7 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 
 ## Ferramentas de IA e notas
 
-Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, OpenCode, Gemini CLI, GitHub CLI, VS Code, Antigravity CLI/IDE, SDKs Google, Eclipse Java (Flatpak) e Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
 
 
 ## Desenvolvimento PHP (todos os perfis)

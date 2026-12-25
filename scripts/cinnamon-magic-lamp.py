@@ -38,7 +38,10 @@ def set_list(key, value):
 
 def validate_extension(path):
     meta = json.loads((path / "metadata.json").read_text(encoding="utf-8"))
-    if meta.get("uuid") != UUID or not (path / "extension.js").is_file():
+    versioned = [child for child in path.iterdir()
+                 if child.is_dir() and re.fullmatch(r"[1-9][0-9]*\.[0-9]+(?:\.[0-9]+)?", child.name)
+                 and (child / "extension.js").is_file()]
+    if meta.get("uuid") != UUID or not ((path / "extension.js").is_file() or versioned):
         raise ValueError("Extensao Magic Lamp incompleta ou UUID incorreto.")
     return path
 

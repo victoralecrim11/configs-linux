@@ -118,8 +118,15 @@ install_status_check() {
       fi
     fi
     local executable
-    local -a executables=(claude codex openclaude)
-    [[ "${DESKTOP_KIND:-other}" == other ]] || executables+=(chatgpt)
+    local -a executables=(claude codex openclaude opencode gemini agy)
+    if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+      executables+=(chatgpt code)
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+2))
+      if eclipse_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}eclipse"; fi
+      if google_ide_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}antigravity-ide"; fi
+    fi
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if google_sdk_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}google-python-sdks"; fi
     for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if dev_ai_command_exists "$executable"; then

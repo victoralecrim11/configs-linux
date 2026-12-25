@@ -18,10 +18,13 @@ nvm() { export PATH="$NVM_DIR/bin:$PATH"; }
 SH
 cat > "$TMP/bin/npm" <<'SH'
 #!/usr/bin/env bash
+if [[ "$1" == prefix && "$2" == -g ]]; then echo "$NVM_DIR"; exit 0; fi
 printf 'npm %s\n' "$*" >> "$TEST_LOG"
 case "$3" in
   @openai/codex) name=codex ;;
   @gitlawb/openclaude) name=openclaude ;;
+  opencode-ai) name=opencode ;;
+  @google/gemini-cli) name=gemini ;;
   @wonderwhy-er/desktop-commander) name=desktop-commander ;;
   *) exit 1 ;;
 esac
@@ -78,15 +81,21 @@ exit 0
 SH
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/claude-desktop"
 chmod +x "$TMP/bin/"*
+eval "$(declare -f dev_ai_command_exists | sed '1s/dev_ai_command_exists/dev_ai_command_exists_original/')"
+dev_ai_command_exists() {
+  if [[ "$1" == chatgpt ]]; then [[ -x "$TMP/bin/chatgpt" ]]; else dev_ai_command_exists_original "$@"; fi
+}
+# A transient npx binary must not satisfy the global installation.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/desktop-commander"; chmod +x "$TMP/bin/desktop-commander"
 DISTRO_BACKEND=debian
 DISTRO_VERSION=13
 DESKTOP_KIND=kde
 setup_dev_ai_tools
 setup_dev_ai_tools
-[[ "$(grep -c '^npm ' "$TEST_LOG")" == 3 ]]
+[[ "$(grep -c '^npm ' "$TEST_LOG")" == 5 ]]
 [[ "$(grep -c '^flatpak install ' "$TEST_LOG")" == 1 ]]
 [[ "$(grep -c '^apt-get install ' "$TEST_LOG")" == 1 ]]
-for tool in claude codex openclaude chatgpt desktop-commander; do dev_ai_command_exists "$tool"; done
+for tool in claude codex openclaude opencode gemini chatgpt desktop-commander; do dev_ai_command_exists "$tool"; done
 claude_desktop_installed
 desktop_commander_installed
 [[ -f "$HOME/.local/share/applications/linux-hybrid-desktop-commander.desktop" ]]

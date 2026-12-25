@@ -77,7 +77,7 @@ bash install.sh --profile full --with-node --with-docker --with-vscode
 - `--with-node`: instala Node.js e npm da distribuição.
 - `--with-docker`: tenta Docker do repositório da distro, sem remover Podman automaticamente.
 - `--with-dotnet`: alias legado; .NET 10 já é obrigatório nos três perfis.
-- `--with-vscode`: no Debian/Kubuntu, usa o repositório oficial Microsoft para VS Code após confirmação; no CachyOS, `visual-studio-code-bin` no AUR (helper paru/yay e consentimento).
+- VS Code padrão no Dev/Full com desktop; `--with-vscode` permanece compatível (e permite instalar em headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
 
 Os extras **não** são instalados implicitamente no perfil Dev ou Full. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
 
@@ -105,7 +105,7 @@ No CachyOS, inicie com `sudo pacman -Syu --needed git`, clone o repositório e r
 
 Os nomes dos pacotes são traduzidos internamente (ex.: `build-essential` → `base-devel`, `openjdk-21-jdk` → `jdk21-openjdk`, `fonts-inter` → `inter-font`, `plasma-discover` → `discover`). Verificação de status usa `pacman -Q`, não `dpkg-query`.
 
-Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. O acesso ao AUR requer uma segunda confirmação. O extra `--with-vscode` também depende do AUR; o .NET padrão e os extras `--with-node` e `--with-docker` usam pacotes dos repositórios oficiais. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
+Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. O acesso ao AUR requer uma segunda confirmação. O VS Code pode depender do AUR; o .NET padrão e os extras `--with-node` e `--with-docker` usam pacotes dos repositórios oficiais. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
 
 O status confirma presença de **pacotes** e execução registrada, não garante que a dock, o painel ou um tema funcionem perfeitamente na versão atual do Plasma. Faça snapshot da VM antes de testar `premium` e `full`.
 
@@ -297,3 +297,22 @@ Dev Fullstack e Full instalam o aplicativo grafico AppImage x64 ou ARM64 no usua
 O CLI `lms` acompanha o aplicativo e pode ser habilitado nas configuracoes do LM Studio. O script nao baixa modelos, nao inicia servidor e nao altera configuracoes de API. Modelos locais podem consumir bastante RAM e disco. A compatibilidade grafica depende da distribuicao e dos drivers.
 
 Fonte [LM Studio](https://lmstudio.ai/download?os=linux). Consulte `bash install.sh --verify-profile dev-fullstack` para verificar o aplicativo.
+
+
+## Kit de desenvolvimento e menu de aplicativos
+
+Dev Fullstack e Full incluem GitHub CLI (`gh`), OpenCode estável (`opencode-ai`), Gemini CLI (`@google/gemini-cli`), Antigravity CLI (`agy`) e SDKs Google em venvs isolados (`google-antigravity`, `google-adk`, `google-genai`). Antigravity IDE 2.10.0 (tarball oficial Google x64/arm64) e Eclipse Java (Flatpak comunitário `org.eclipse.Java`) são instalados quando há desktop e consentimento. VS Code também é padrão em desktops; Docker continua opcional. Não são feitos login, ativação de serviços ou configuração automática de credenciais.
+
+Os aplicativos gráficos devem aparecer no menu; Obsidian recebe uma entrada de Desenvolvimento a partir do próprio atalho Flatpak, preservando overrides existentes. CLIs são executadas no terminal, não são aplicativos gráficos. O Desktop Commander precisa ser instalado globalmente no Node padrão, e não apenas encontrado no cache temporário de npx.
+
+```bash
+bash install.sh --verify-profile dev-fullstack
+code --version
+gh --version
+opencode --version
+gemini --version
+agy --version
+flatpak info org.eclipse.Java
+```
+
+Fontes: [VS Code](https://code.visualstudio.com/docs/setup/linux), [OpenCode](https://opencode.ai/docs), [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Antigravity](https://antigravity.google/docs/getting-started/), [Eclipse Flatpak](https://flathub.org/apps/org.eclipse.Java). Os SDKs usam `~/.local/opt/configs-linux-google/{adk,antigravity-sdk}`; versões de Python ou pacotes incompatíveis deixam o perfil parcial. Atualizações do tarball Antigravity são manuais.

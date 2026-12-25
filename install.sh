@@ -23,6 +23,8 @@ source "$PROJECT_ROOT/lib/full-visual.sh"
 source "$PROJECT_ROOT/lib/dev.sh"
 # shellcheck source=lib/dev-ai-tools.sh
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
+# shellcheck source=lib/google-dev.sh
+source "$PROJECT_ROOT/lib/google-dev.sh"
 # shellcheck source=lib/lm-studio.sh
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 # shellcheck source=lib/flatpak-discover.sh
@@ -61,7 +63,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-node         Opcional: incluir tambem Node.js e npm da distro
   --with-docker       Incluir Docker (se nao houver podman-docker)
   --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
-  --with-vscode       Incluir VS Code e feed Microsoft se necessario
+  --with-vscode       Alias legado: VS Code ja incluido em Dev/Full
   --with-visual-presets  Registrar presets KDE; Cinnamon possui catalogo integrado
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
@@ -188,7 +190,8 @@ if (( DRY_RUN )); then
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain, Python 3, Java 21, Maven, PHP/Composer, NVM e Node.js LTS."
     info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento); em desktop: Obsidian, Claude Desktop beta, ChatGPT Desktop e LM Studio conforme disponibilidade."
-    info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
+    info "Dev: GitHub CLI, VS Code, OpenCode, Gemini CLI, agy, SDKs Google e (desktop) Antigravity IDE e Eclipse Java."
+    info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
@@ -317,6 +320,7 @@ setup_dotnet10
 setup_php_dev
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   setup_dev_ai_tools
+  setup_google_dev_tools
   if [[ "$DESKTOP_KIND" != other ]]; then setup_lm_studio; fi
 fi
 if [[ "$PROFILE" == full && "$DESKTOP_KIND" == kde ]] && (( VISUAL_ALLOWED )); then
