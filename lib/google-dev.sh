@@ -51,9 +51,22 @@ google_ide_url() {
   printf 'https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/%s/Antigravity%%20IDE.tar.gz\n' "$arch"
 }
 
+# New tarballs use antigravity-ide as the top-level executable, older
+# releases use antigravity. Never mistake the small bin/ CLI shim for the root.
+google_ide_binary() {
+  local root="$1" bin base
+  while IFS= read -r -d '' bin; do
+    base="$(dirname "$bin")"
+    [[ -f "$base/resources/app/product.json" ]] || continue
+    printf '%s\n' "$bin"
+    return 0
+  done < <(find "$root" -maxdepth 2 -type f \( -name antigravity-ide -o -name antigravity \) -executable -print0)
+  return 1
+}
+
 setup_google_ide() (
   if google_ide_installed; then info "Antigravity IDE ja disponivel."; return 0; fi
-  local url tmp bin dest launcher
+  local url tmp bin dest launcher name cli icon
   url="$(google_ide_url "$(uname -m)")" || { warn "Arquitetura IDE nao suportada."; return 0; }
   dest="$(google_dev_root)/antigravity-ide"
   launcher="$HOME/.local/bin/antigravity-ide"
@@ -69,13 +82,17 @@ setup_google_ide() (
   curl --proto '=https' --tlsv1.2 -fsSL --retry 2 "$url" -o "$tmp/ide.tar.gz" &&
     tar -xzf "$tmp/ide.tar.gz" --no-same-owner -C "$tmp/extract" ||
     { warn "Falha no download/extracao do IDE."; return 0; }
-  bin="$(find "$tmp/extract" -type f -name antigravity -executable -print -quit)"
-  [[ -n "$bin" ]] || { warn "Binario Antigravity nao encontrado."; return 0; }
+  bin="$(google_ide_binary "$tmp/extract")" || { warn "Binario Antigravity nao encontrado."; return 0; }
+  name="${bin##*/}"
   mv -T -- "$(dirname "$bin")" "$dest" || { warn "Falha ao instalar IDE."; return 0; }
-  ln -s -- "$dest/antigravity" "$launcher" || { warn "Falha ao criar atalho IDE."; return 0; }
+  cli="$dest/$name"
+  [[ ! -x "$dest/bin/$name" ]] || cli="$dest/bin/$name"
+  ln -s -- "$cli" "$launcher" || { warn "Falha ao criar atalho IDE."; return 0; }
   local desktop="$HOME/.local/share/applications/configs-linux-antigravity-ide.desktop"
   if [[ ! -e "$desktop" ]]; then
     printf '[Desktop Entry]\nType=Application\nName=Antigravity IDE\nExec="%s" %%F\nTerminal=false\nCategories=Development;IDE;\n' "$launcher" > "$desktop"
+    icon="$dest/resources/app/resources/linux/code.png"
+    [[ ! -r "$icon" ]] || printf 'Icon=%s\n' "$icon" >> "$desktop"
     chmod 0644 "$desktop"
   fi
 )
