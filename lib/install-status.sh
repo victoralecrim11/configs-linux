@@ -103,6 +103,20 @@ install_status_check() {
     fi
   fi
   if [[ "$profile" != premium ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if desktop_commander_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}desktop-commander"
+    fi
+    if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if claude_desktop_installed; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}claude-desktop"
+      fi
+    fi
     local executable
     local -a executables=(claude codex openclaude)
     [[ "${DESKTOP_KIND:-other}" == other ]] || executables+=(chatgpt)

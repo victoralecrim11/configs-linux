@@ -120,6 +120,158 @@ setup_chatgpt_desktop() {
   dev_ai_command_exists chatgpt || die "ChatGPT Desktop nao encontrado apos instalacao."
 }
 
+# Claude Desktop is distinct from Claude Code. Preserve previous installations,
+# including known community packaging, instead of replacing them.
+claude_desktop_installed() {
+  command -v claude-desktop >/dev/null 2>&1 ||
+    command -v claude-desktop-unofficial >/dev/null 2>&1 ||
+    [[ -x "$HOME/.local/bin/claude-desktop" || -x "$HOME/.local/bin/claude-desktop-unofficial" ]]
+}
+
+# Verify exactly the primary Anthropic key documented for its Linux APT feed.
+claude_desktop_key_valid() {
+  local fingerprint
+  fingerprint="$(gpg --batch --no-options --with-colons --show-keys "$1" 2>/dev/null |
+    awk -F: '$1=="pub"{primary=1;next} $1=="fpr" && primary{print $10;primary=0}')" || return 1
+  [[ "$fingerprint" == 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ]]
+}
+
+setup_claude_desktop_apt() (
+  local arch tmp keyring=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+  local source_file=/etc/apt/sources.list.d/claude-desktop.list
+  arch="$(dpkg --print-architecture)" || die "Arquitetura APT desconhecida."
+  case "$arch" in amd64|arm64) ;; *) die "Claude Desktop oficial indisponivel para $arch." ;; esac
+  case "${DISTRO_BACKEND:-}" in
+    debian|ubuntu)
+      # Minimum supported release; no upper version pin on official stable feed.
+      if [[ "$DISTRO_BACKEND" == debian ]]; then
+        dpkg --compare-versions "${DISTRO_VERSION:-0}" ge 12 || die "Claude Desktop exige Debian 12+."
+      else
+        dpkg --compare-versions "${DISTRO_VERSION:-0}" ge 22.04 || die "Claude Desktop exige Ubuntu 22.04+."
+      fi ;;
+    mint|lmde) ;;
+    *) die "Claude Desktop: derivada APT nao identificada como Debian, Ubuntu, Mint ou LMDE." ;;
+  esac
+  if ! grep -Rqs 'https://downloads.claude.ai/claude-desktop/apt/stable' /etc/apt/sources.list.d /etc/apt/sources.list 2>/dev/null; then
+    local message="Adicionar repositorio APT oficial assinado da Anthropic para Claude Desktop beta?"
+    if [[ "$DISTRO_BACKEND" == mint || "$DISTRO_BACKEND" == lmde ]]; then
+      message+=" Mint/LMDE sao derivados; tentativa de compatibilidade sem homologacao separada."
+    fi
+    confirm "$message" || die "Repositorio Claude Desktop nao autorizado."
+    package_install_safe "Assinatura Claude Desktop" curl ca-certificates gnupg
+    tmp="$(mktemp -d)" || die "Nao foi possivel criar diretorio temporario."
+    trap 'rm -rf -- "$tmp"' EXIT
+    export GNUPGHOME="$tmp/gnupg"
+    mkdir -m 700 "$GNUPGHOME" || die "Nao foi possivel criar chaveiro temporario."
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --show-error --location --retry 2 \
+      --connect-timeout 15 --max-time 90 https://downloads.claude.ai/claude-desktop/key.asc -o "$tmp/key.asc" ||
+      die "Falha ao baixar chave Claude Desktop."
+    claude_desktop_key_valid "$tmp/key.asc" || die "Fingerprint da chave Claude Desktop divergente; nenhuma fonte adicionada."
+    [[ ! -e "$source_file" && ! -L "$source_file" ]] || die "Fonte $source_file existente, revise sem sobrescrever."
+    if [[ -e "$keyring" || -L "$keyring" ]]; then
+      [[ ! -L "$keyring" ]] && claude_desktop_key_valid "$keyring" ||
+        die "Chave Claude Desktop existente divergente; nao sobrescrevendo."
+    else
+      sudo install -m 0644 "$tmp/key.asc" "$keyring" || die "Falha ao instalar chave Claude Desktop."
+    fi
+    printf 'deb [arch=%s signed-by=%s] https://downloads.claude.ai/claude-desktop/apt/stable stable main\n' "$arch" "$keyring" > "$tmp/claude-desktop.list"
+    sudo install -m 0644 "$tmp/claude-desktop.list" "$source_file" || die "Falha ao configurar fonte Claude Desktop."
+    APT_UPDATED=0
+  fi
+  package_install_safe "Claude Desktop beta (APT, sem remocoes)" claude-desktop
+  claude_desktop_installed || die "Claude Desktop nao encontrado apos instalacao."
+)
+
+setup_claude_desktop() (
+  if claude_desktop_installed; then info "Claude Desktop ja disponivel; instalacao preservada."; return 0; fi
+  local pkg
+  if [[ "$(package_family)" == apt ]]; then
+    setup_claude_desktop_apt
+    return $?
+  fi
+  # Reuse already configured native repositories; never install Debian packages
+  # on RPM/Pacman distributions or silently add an unofficial repository.
+  for pkg in claude-desktop claude-desktop-unofficial; do
+    if package_pick "$pkg" >/dev/null; then
+      confirm "Instalar $pkg dos repositorios configurados? Fora do APT oficial, o empacotamento e comunitario." ||
+        die "Claude Desktop comunitario nao autorizado."
+      package_install_safe "Claude Desktop comunitario" "$pkg"
+      claude_desktop_installed || die "Claude Desktop nao encontrado apos instalacao."
+      return 0
+    fi
+  done
+  if [[ "$(package_family)" == pacman ]] &&
+    { [[ "${DISTRO_BACKEND:-}" == cachyos ]] || command -v paru >/dev/null || command -v yay >/dev/null; }; then
+    warn "Claude Desktop no Arch/CachyOS: AUR comunitario, nao pacote oficial Anthropic."
+    aur_install_confirmed claude-desktop || die "Claude Desktop AUR indisponivel ou cancelado."
+    claude_desktop_installed || die "Claude Desktop nao encontrado apos instalacao AUR."
+    return 0
+  fi
+  die "Claude Desktop: sem pacote nativo nos repositorios configurados. Consulte docs/instalacao.md."
+)
+
+desktop_commander_node_supported() {
+  command -v node >/dev/null &&
+    node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22 || a===22 && b>=12 ? 0 : 1)' >/dev/null
+}
+
+desktop_commander_installed() (
+  [[ -x "$HOME/.local/bin/desktop-commander-local" && -x "$HOME/.local/bin/desktop-commander-remote" ]] || return 1
+  set +u
+  export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+    source "$NVM_DIR/nvm.sh" --no-use
+    nvm use default >/dev/null 2>&1 || return 1
+  fi
+  desktop_commander_node_supported && command -v desktop-commander >/dev/null
+)
+
+setup_desktop_commander() (
+  set +u
+  export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  [[ -s "$NVM_DIR/nvm.sh" ]] || die "Desktop Commander requer NVM/Node.js."
+  source "$NVM_DIR/nvm.sh" --no-use
+  nvm use default >/dev/null || die "Node padrao indisponivel."
+  desktop_commander_node_supported ||
+    die "Desktop Commander requer Node.js >=22.12; atualize o Node padrao."
+  if ! command -v desktop-commander >/dev/null; then
+    npm install -g @wonderwhy-er/desktop-commander || die "Falha ao instalar Desktop Commander."
+  fi
+  command -v desktop-commander >/dev/null || die "Executavel Desktop Commander indisponivel."
+  local mode target desktop launcher="${PROJECT_ROOT:?}/scripts/desktop-commander-launcher.sh"
+  mkdir -p -- "$HOME/.local/bin" || die "Nao foi possivel criar ~/.local/bin."
+  for mode in local remote; do
+    target="$HOME/.local/bin/desktop-commander-$mode"
+    if [[ -e "$target" || -L "$target" ]]; then
+      [[ -x "$target" ]] && cmp -s "$launcher" "$target" || die "Launcher $target preexistente; preservado."
+    else
+      install -m 0755 "$launcher" "$target" || die "Falha ao instalar launcher Desktop Commander."
+    fi
+  done
+  if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+    desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/linux-hybrid-desktop-commander.desktop"
+    if [[ ! -e "$desktop" && ! -L "$desktop" ]]; then
+      mkdir -p -- "$(dirname "$desktop")" || die "Nao foi possivel criar pasta de aplicativos."
+      python3 - "$HOME/.local/bin/desktop-commander-remote" "$desktop" <<'PY_MENU' || die "Falha ao criar atalho Desktop Commander."
+import sys
+target, desktop = sys.argv[1:]
+if "\n" in target or "\r" in target:
+    raise SystemExit("Caminho de atalho invalido")
+escaped = "".join(("\\" + c) if c in (chr(92), chr(34), chr(36), chr(96)) else c for c in target)
+with open(desktop, "x", encoding="utf-8") as f:
+    f.write("[Desktop Entry]\nType=Application\nName=Desktop Commander Remote\n")
+    f.write('Exec="' + escaped.replace("\\", "\\\\").replace("%", "%%") + '"\n')
+    f.write("Terminal=true\nIcon=utilities-terminal\nCategories=Development;Utility;\n")
+PY_MENU
+    fi
+  fi
+  desktop_commander_installed || die "Desktop Commander nao encontrado apos instalacao."
+  info "Desktop Commander instalado. Para parear, abra Desktop Commander Remote no menu ou execute ~/.local/bin/desktop-commander-remote."
+  info "MCP local: ~/.local/bin/desktop-commander-local. Nenhum servidor foi iniciado, pareado ou autorizado automaticamente."
+)
+
 setup_dev_ai_tools() {
   if command -v curl >/dev/null; then setup_claude_code; else warn "Claude Code: curl indisponivel."; fi
   if [[ -s "${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}/nvm.sh" || -s "$HOME/.nvm/nvm.sh" ]]; then
@@ -127,10 +279,12 @@ setup_dev_ai_tools() {
   else
     warn "Codex/OpenClaude: NVM indisponivel."
   fi
+  setup_desktop_commander || warn "Desktop Commander incompleto; consulte o log e repita o perfil."
   if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+    setup_claude_desktop || warn "Claude Desktop incompleto; consulte o log e repita o perfil."
     if command -v flatpak >/dev/null; then setup_obsidian; else warn "Obsidian: Flatpak indisponivel."; fi
     if command -v curl >/dev/null; then setup_chatgpt_desktop; else warn "ChatGPT Desktop: curl indisponivel."; fi
   else
-    warn "Sem desktop identificado: Obsidian e ChatGPT Desktop nao instalados."
+    warn "Sem desktop identificado: Obsidian, Claude Desktop e ChatGPT Desktop nao instalados."
   fi
 }

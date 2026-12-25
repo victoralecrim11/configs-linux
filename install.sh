@@ -187,7 +187,7 @@ if (( DRY_RUN )); then
   fi
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, toolchain, Python 3, Java 21, Maven, PHP/Composer, NVM e Node.js LTS."
-    info "Ferramentas: Claude Code, Codex CLI, OpenClaude; em desktop: Obsidian, ChatGPT Desktop e LM Studio conforme disponibilidade."
+    info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento); em desktop: Obsidian, Claude Desktop beta, ChatGPT Desktop e LM Studio conforme disponibilidade."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER vscode=$WITH_VSCODE"
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi

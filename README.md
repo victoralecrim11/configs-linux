@@ -490,7 +490,7 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 
 ## Ferramentas de IA e notas
 
-Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, ChatGPT Desktop, Codex CLI, OpenClaude CLI e LM Studio. O perfil `premium` nao inclui essas ferramentas. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
 
 
 ## Desenvolvimento PHP (todos os perfis)
