@@ -38,6 +38,22 @@ setup_common_desktop() {
     fi
     gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close" || warn "Nao foi possivel configurar botoes Cinnamon."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
+    # Gestos nativos: somente em sessao/formato suportado, sem segundo cliente Touchégg.
+    local gestures="$PROJECT_ROOT/scripts/gestos-touchpad-cinnamon.sh"
+    if bash "$gestures" --supported >/dev/null 2>&1; then
+      local -a gesture_deps=()
+      command -v touchegg >/dev/null || gesture_deps+=(touchegg)
+      command -v xdotool >/dev/null || gesture_deps+=(xdotool)
+      if (( ${#gesture_deps[@]} )); then
+        package_install_optional "Gestos touchpad Cinnamon" "${gesture_deps[@]}"
+      fi
+      if command -v touchegg >/dev/null && ! systemctl is-active --quiet touchegg.service; then
+        sudo systemctl enable --now touchegg.service || warn "Touchégg indisponivel; confira o servico."
+      fi
+      bash "$gestures" --apply || warn "Gestos touchpad nao aplicados integralmente; confira Configuracoes > Gestos."
+    else
+      info "Gestos personalizados: sessao/formato Cinnamon nao suportado; configuracao existente preservada."
+    fi
   else
     info "Desktop nao-KDE: fontes instaladas; configuracoes visuais e atalhos KDE preservados."
   fi

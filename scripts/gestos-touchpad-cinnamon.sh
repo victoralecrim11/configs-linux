@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Gestos por usuario, somente Cinnamon X11 com suporte nativo.
+set -Eeuo pipefail
+schema=org.cinnamon.gestures
+module="${CINNAMON_GESTURE_MODULE:-/usr/share/cinnamon/cinnamon-settings/modules/cs_gestures.py}"
+mode="${1:---dry-run}"
+say() { printf '%s\n' "$*"; }
+fail() { say "$*" >&2; exit 1; }
+[[ $# -le 1 ]] || fail "Uso: $0 --dry-run|--supported|--apply|--verify"
+case "$mode" in --dry-run|--supported|--apply|--verify) ;; *) fail "Uso: $0 --dry-run|--supported|--apply|--verify" ;; esac
+keys=(swipe-left-3 swipe-right-3 swipe-up-3 swipe-down-3 swipe-left-4 swipe-right-4 swipe-up-4 enabled)
+if [[ "$mode" == --dry-run ]]; then
+  say "Cinnamon X11: 3 dedos esquerda/direita = janelas; cima = visao geral; baixo = mostrar desktop."
+  say "4 dedos esquerda/direita = aba anterior/proxima; cima = areas de trabalho."
+  say "Dependencias: Touchégg (daemon ativo), xdotool; backup por usuario antes de aplicar."
+  exit 0
+fi
+[[ "$EUID" != 0 ]] || fail "Execute como usuario da sessao, sem sudo."
+desktop="${XDG_CURRENT_DESKTOP:-}"
+[[ "${desktop,,}" == *cinnamon* && "${XDG_SESSION_TYPE:-}" == x11 ]] || fail "Gestos personalizados suportados apenas no Cinnamon X11; outras sessoes preservadas."
+command -v gsettings >/dev/null || fail "GSettings indisponivel."
+# O formato dos bindings mudou entre versoes. Nao gravar valores desconhecidos.
+# Consultar o codigo instalado do proprio painel, sem alterar arquivos do sistema.
+[[ -r "$module" ]] || fail "Painel de gestos Cinnamon indisponivel."
+grep -Fq 'return f"{action}::{phase}"' "$module" || fail "Formato de gestos Cinnamon nao reconhecido; configure manualmente no painel."
+for action in EXEC TOGGLE_OVERVIEW TOGGLE_DESKTOP TOGGLE_EXPO; do
+  grep -Fq "\"$action\"" "$module" || fail "Acao Cinnamon indisponivel: $action"
+done
+available="$(gsettings list-keys "$schema")" || fail "Schema de gestos indisponivel."
+for key in "${keys[@]}"; do
+  grep -Fxq "$key" <<< "$available" || fail "Gestos: chave indisponivel: $key"
+done
+[[ "$mode" != --supported ]] || exit 0
+command -v xdotool >/dev/null || fail "Instale xdotool pelo gerenciador de pacotes da distro."
+command -v touchegg >/dev/null || fail "Instale touchegg pelo gerenciador de pacotes da distro."
+systemctl is-active --quiet touchegg.service || fail "Touchégg nao esta ativo; verifique systemctl status touchegg.service."
+# Nas versoes com seletor continuo, usar a acao nativa. Nas demais que
+# reconhecem o formato atual, usar Alt+Tab apenas no X11.
+left='EXEC::xdotool key --clearmodifiers Alt+Shift+Tab::end'
+right='EXEC::xdotool key --clearmodifiers Alt+Tab::end'
+overview='TOGGLE_OVERVIEW::end'
+expo='TOGGLE_EXPO::end'
+if grep -Fq '::follow' "$module"; then
+  overview='TOGGLE_OVERVIEW::follow'
+  expo='TOGGLE_EXPO::follow'
+  if grep -Fq '"SWITCH_WINDOWS"' "$module"; then
+    left='SWITCH_WINDOWS::follow'
+    right="$left"
+  fi
+fi
+values=("$left" "$right" "$overview" 'TOGGLE_DESKTOP::end'
+        'EXEC::xdotool key --clearmodifiers ctrl+shift+Tab::end'
+        'EXEC::xdotool key --clearmodifiers ctrl+Tab::end' "$expo" true)
+expected() { if [[ "$1" == enabled ]]; then say "$2"; else printf "'%s'\n" "$2"; fi; }
+verify() {
+  local i actual want failed=0
+  for i in "${!keys[@]}"; do
+    actual="$(gsettings get "$schema" "${keys[i]}")" || return 1
+    want="$(expected "${keys[i]}" "${values[i]}")"
+    if [[ "$actual" != "$want" ]]; then say "Pendente: ${keys[i]} = $actual" >&2; failed=1; fi
+  done
+  (( failed == 0 ))
+}
+if [[ "$mode" == --verify ]]; then verify && say "Gestos Cinnamon: configuracao verificada (8/8)."; exit; fi
+if verify 2>/dev/null; then say "Gestos Cinnamon ja configurados."; exit 0; fi
+for key in "${keys[@]}"; do
+  [[ "$(gsettings writable "$schema" "$key")" == true ]] || fail "Chave bloqueada: $key"
+done
+# Snapshot apenas das chaves gerenciadas; preserve configuracoes nao relacionadas.
+umask 077
+state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/gestos-touchpad"
+mkdir -p "$state"
+backup="$(mktemp -d "$state/backup-XXXXXXXX")"
+{
+  say '#!/usr/bin/env bash'
+  say 'set -Eeuo pipefail'
+  for key in "${keys[@]}"; do
+    old="$(gsettings get "$schema" "$key")"
+    printf 'gsettings set %q %q %q\n' "$schema" "$key" "$old"
+  done
+} > "$backup/restore.sh"
+say "Backup: $backup/restore.sh"
+rollback() {
+  if ! bash "$backup/restore.sh"; then say "Falha ao restaurar; confira $backup/restore.sh" >&2; fi
+}
+for i in "${!keys[@]}"; do
+  if ! gsettings set "$schema" "${keys[i]}" "$(expected "${keys[i]}" "${values[i]}")"; then
+    rollback
+    fail "Falha ao aplicar ${keys[i]}; restauracao tentada."
+  fi
+done
+if ! verify; then rollback; fail "Falha na verificacao; restauracao tentada."; fi
+say "Gestos Cinnamon: configuracao verificada (8/8)."

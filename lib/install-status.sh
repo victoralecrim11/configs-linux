@@ -143,6 +143,14 @@ install_status_check() {
     else
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}atalhos-cinnamon"
     fi
+    if bash "$PROJECT_ROOT/scripts/gestos-touchpad-cinnamon.sh" --supported >/dev/null 2>&1; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if bash "$PROJECT_ROOT/scripts/gestos-touchpad-cinnamon.sh" --verify >/dev/null 2>&1; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}gestos-touchpad-cinnamon"
+      fi
+    fi
   fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   if dotnet10_available; then

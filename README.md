@@ -475,6 +475,29 @@ bash scripts/atalhos-windows-cinnamon.sh --verify
 
 Atalhos são registrados com backup; conflitos pessoais são preservados. No Cinnamon, Win+Shift+S abre o seletor nativo de captura para a área de transferência (o acelerador personalizado usa `S` maiúsculo, necessário no Mint 27), e Ctrl+Shift+Esc abre o gerenciador de tarefas gráfico (GNOME System Monitor por padrão, ou MATE/Xfce já instalado). Todos os perfis de instalação tentam instalar o gerenciador e a ferramenta de backup `dconf` quando necessário; --verify faz uma auditoria sem alterar configurações. Em notebooks, Alt+F4 pode exigir Fn se F4 estiver no modo multimídia. No KDE a ativação dos lançadores pode exigir novo login.
 
+### Gestos do touchpad (Cinnamon X11)
+
+Nos três perfis de instalação, a etapa comum configura os gestos nativos em sessões Cinnamon X11 com formato de bindings reconhecido. Reutiliza Touchégg e instala `xdotool` pelo gerenciador de pacotes se necessário; não adiciona um segundo cliente de gestos.
+
+| Gesto | Ação |
+| --- | --- |
+| 3 dedos ← / → | Alternar janelas (seletor nativo quando disponível) |
+| 3 dedos ↑ / ↓ | Visão geral das janelas / mostrar a área de trabalho |
+| 4 dedos ← / → | Aba anterior / próxima (Ctrl+Shift+Tab / Ctrl+Tab) |
+| 4 dedos ↑ | Visão geral das áreas de trabalho |
+
+Os atalhos de abas dependem do aplicativo em foco (por exemplo, navegadores ou editores); não alteram clique, rolagem de dois dedos, pinça ou gestos não listados. O touchpad precisa detectar três/quatro dedos. O instalador não altera gestos no KDE/Wayland ou em versões do Cinnamon com formato não reconhecido; use os recursos nativos do desktop nessas sessões.
+
+```bash
+bash scripts/gestos-touchpad-cinnamon.sh --dry-run
+# Após instalar touchegg e xdotool e iniciar o serviço touchegg:
+bash scripts/gestos-touchpad-cinnamon.sh --apply
+bash scripts/gestos-touchpad-cinnamon.sh --verify
+```
+
+O script não deve ser executado como root. Ao aplicar, grava somente as chaves listadas e habilita os gestos, com backup e comando de restauração no caminho informado (`bash <caminho-do-backup>/restore.sh`). A opção `--verify` não altera configurações e valida os bindings, não a resposta física do hardware. Ajustes manuais estão em Configurações do Sistema → Gestos.
+
+
 ### Controles de janela
 
 Os perfis visuais Cinnamon e KDE aplicam minimizar, maximizar e fechar à direita, preservando o tema. A restauração de backup mantém a configuração original.

@@ -207,6 +207,9 @@ if (( DRY_RUN )); then
     gnome:*) info "Comum: fontes, Flatpak, GNOME Software e Flathub." ;;
     *) info "Comum: fontes, Flatpak e Flathub; preservar desktop atual." ;;
   esac
+  if [[ "$DESKTOP_KIND" == cinnamon ]]; then
+    info "Comum Cinnamon X11: gestos nativos de touchpad (Touchégg + xdotool, se formato suportado)."
+  fi
   if (( WITH_VISUAL_PRESETS )); then
     case "$DESKTOP_KIND" in
       cinnamon) info "Presets Cinnamon integrados." ;;
