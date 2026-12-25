@@ -113,7 +113,7 @@ echo "[OK] Cinnamon: painel superior visivel, retorno visivel, relogio central, 
     case "$1" in
       range) printf "enum\n'none'\n'intelligent'\n'auto'\n";;
       set) printf '%s %s\n' "$3" "$4" >> "$log";;
-      get) printf "'Linux-Hybrid-Catppuccin'\n";;
+      get) if [[ "$3" == zoom-enabled ]]; then echo true; else printf "'Linux-Hybrid-Catppuccin'\n"; fi;;
       reset) printf 'reset %s\n' "$3" >> "$log";;
       *) return 1;;
     esac
@@ -156,12 +156,21 @@ echo "[OK] Cinnamon: painel superior visivel, retorno visivel, relogio central, 
   fi
   sed -i 's/^FadeOpacity=0.5$/FadeOpacity=1/' "$installed"
   ! grep -qx start "$log"
-  dock_restart_catppuccin
+  dock_restart
   [[ "$(tail -n 2 "$log")" == $'stop\nstart' ]]
   : > "$log"
   dock_on cinnamon-macos
   grep -qx 'hide-mode intelligent' "$log"
   grep -qx 'reset theme' "$log"
+  # The same restart path runs after non-Catppuccin configuration.
+  ! grep -qx start "$log"
+  dock_restart
+  [[ "$(tail -n 2 "$log")" == $'stop\nstart' ]]
+  CINNAMON_PLANK_HIDE_MODE=none dock_on cinnamon-macos
+  grep -qx 'hide-mode none' "$log"
+  systemd-detect-virt() { return 0; }
+  dock_on cinnamon-sweet
+  [[ "$(grep '^hide-mode ' "$log" | tail -1)" == 'hide-mode none' ]]
 )
 echo '[OK] Catppuccin Plank: actualizacao do tema, zoom, auto-hide e reinicio isolado'
 
@@ -219,3 +228,72 @@ PY_SVG
   grep -Fq 'restore "$(cat "$state/original")"' "$ROOT/scripts/perfis-cinnamon.sh"
 )
 echo '[OK] Cinnamon: wallpapers distintos, alternancia repetida, slideshow desativado e override local'
+
+# Test the real Spice helper with local ZIP fixtures and fake GSettings/D-Bus.
+python3 - "$ROOT/scripts/cinnamon-magic-lamp.py" "$TMP" <<'PY'
+import importlib.util, json, os, pathlib, sys, zipfile
+from unittest.mock import patch
+spec = importlib.util.spec_from_file_location("lamp", sys.argv[1])
+lamp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lamp)
+root = pathlib.Path(sys.argv[2])
+uuid = lamp.UUID
+with patch.dict(os.environ, {"XDG_DATA_HOME": str(root / "spices")}), patch.object(lamp.time, "sleep"):
+    data = {
+        "enabled-extensions": ["Existing@user"],
+        "disabled-extensions": [uuid, "Disabled@user"],
+        "desktop-effects": "false",
+    }
+    calls = []
+    def fake_run(*args):
+        if args == ("cinnamon", "--version"):
+            return "Cinnamon 6.4.8"
+        if args[0] == "gdbus":
+            return repr(([uuid] if uuid in data["enabled-extensions"] else [],))
+        if args[1] == "list-keys":
+            return "\n".join(data)
+        key = args[3]
+        if args[1] == "writable":
+            return "true"
+        if args[1] == "get":
+            return repr(data[key]) if isinstance(data[key], list) else data[key]
+        if args[1] == "set":
+            import ast
+            data[key] = ast.literal_eval(args[4]) if key.endswith("extensions") else args[4]
+            calls.append(key)
+            return ""
+        raise AssertionError(args)
+    def fake_download(args, **kwargs):
+        assert args[-1] == lamp.URL and "--proto-redir" in args
+        archive = args[args.index("--output") + 1]
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr(uuid + "/metadata.json", json.dumps({"uuid": uuid}))
+            z.writestr(uuid + "/extension.js", "test")
+    with patch.object(lamp, "run", side_effect=fake_run), patch.object(lamp.subprocess, "run", side_effect=fake_download) as download:
+        lamp.enable()
+        assert lamp.configured() and lamp.running()
+        assert data["enabled-extensions"] == ["Existing@user", uuid]
+        assert data["disabled-extensions"] == ["Disabled@user"]
+        assert data["desktop-effects"] == "true"
+        lamp.enable()
+        assert download.call_count == 1
+        assert calls.count("enabled-extensions") == 1
+        with patch.object(lamp, "running", return_value=False):
+            try:
+                lamp.enable()
+            except ValueError as err:
+                assert "nao confirmou" in str(err)
+            else:
+                raise AssertionError("Extensao nao carregada aceita")
+    bad = root / "unsafe.zip"
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("../escape", "invalid")
+    try:
+        lamp.extract_extension(bad, root / "bad-extract")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("ZIP inseguro aceito")
+    assert not (root / "escape").exists()
+print("[OK] Magic Lamp: install ZIP, activation, preservation, idempotence and runtime check")
+PY

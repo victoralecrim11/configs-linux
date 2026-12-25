@@ -17,7 +17,7 @@ Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plas
 
 ## Linux Mint / LMDE (Cinnamon)
 
-Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
+Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado e Magic Lamp via Cinnamon Spices em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
@@ -27,6 +27,13 @@ bash install.sh --detect
 bash install.sh --profile premium --dry-run
 bash install.sh --profile premium
 bash scripts/perfis-cinnamon.sh listar
+```
+
+Para reparar os efeitos e a dock no Cinnamon X11 sem reinstalar ferramentas:
+
+```bash
+CINNAMON_PLANK_HIDE_MODE=none bash scripts/perfis-cinnamon.sh dock on
+bash scripts/perfis-cinnamon.sh status
 ```
 
 Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e restauração](docs/perfis-cinnamon.md). Os comandos KDE abaixo são exclusivos do Plasma.

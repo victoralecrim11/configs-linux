@@ -129,7 +129,7 @@ if (( CHECK_SESSION )); then
   case "$DESKTOP_KIND" in
     cinnamon)
       if cinnamon_session_ok; then info "Sessao Cinnamon X11 acessivel."; exit 0; fi
-      warn "Premium Cinnamon exige sessao X11." ;;
+      warn "Premium Cinnamon exige sessao Cinnamon X11 (nao Wayland). Escolha Cinnamon na tela de login e abra o terminal." ;;
     kde)
       if kde_wayland_session_ok; then info "Sessao KDE Plasma Wayland acessivel para o instalador."; exit 0; fi ;;
   esac
@@ -173,7 +173,7 @@ if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$PROFILE" != dev ]]; then
     case "$DESKTOP_KIND" in
-      cinnamon) info "Premium Cinnamon: Plank, Papirus, painel e dock (requer X11)." ;;
+      cinnamon) info "Premium Cinnamon: Plank, Magic Lamp via Cinnamon Spices, Papirus, painel e dock (requer X11)." ;;
       kde)
         info "Premium: Papirus, Breeze Dark, wallpaper, painel e Krema (requer Plasma 6/Wayland)."
         case "$DISTRO_BACKEND" in
@@ -286,9 +286,12 @@ run_install_step() {
     if (( ! VISUAL_ALLOWED )); then
       warn "Premium visual ignorado por incompatibilidade da sessao."
     elif (( CINNAMON_BACKEND )); then
-      package_install_optional "Premium Cinnamon" plank papirus-icon-theme dconf-cli python3
+      package_install_optional "Premium Cinnamon" plank papirus-icon-theme dconf-cli python3 curl ca-certificates
       if command -v plank >/dev/null && command -v dconf >/dev/null; then
-        bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos
+        if ! bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" aplicar cinnamon-macos; then
+          VISUAL_SKIPPED=1
+          warn "Visual Cinnamon parcial; veja o log e execute scripts/perfis-cinnamon.sh dock on apos corrigir a causa."
+        fi
       else
         VISUAL_SKIPPED=1
         warn "Plank/dconf indisponivel; perfil Cinnamon nao aplicado."

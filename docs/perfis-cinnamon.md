@@ -14,7 +14,7 @@ bash install.sh --profile full --dry-run
 bash install.sh --profile full
 ```
 
-Premium instala Plank, Papirus e dconf-cli, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a borda superior, sempre visível. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev não altera o visual. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
+Premium instala Plank (ou Plank Reloaded dos repositórios já configurados), Papirus, dconf-cli, curl, certificados, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a borda superior, sempre visível. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev não altera o visual. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
 
 ## Gerenciamento
 
@@ -57,7 +57,7 @@ Os arquivos ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/themes`. O script val
 
 Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à esquerda e aplica um SVG urbano original. GTK4/libadwaita e Flatpak não são alterados. A validação automatizada usa arquivos simulados; teste a aparência em VM.
 
-Magic Lamp: abra Configurações → Extensões → Baixar → Magic Lamp Effect (https://cinnamon-spices.linuxmint.com/extensions/view/102). Instale e habilite manualmente; confirme compatibilidade. Burn My Windows (https://cinnamon-spices.linuxmint.com/extensions/view/103) e Flipper são opcionais via Spices. Não habilite efeitos de minimizar concorrentes.
+Magic Lamp: Premium/Full e os perfis macOS, Sweet e Catppuccin instalam e habilitam automaticamente [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) (Cinnamon >= 5.6.8), via ZIP HTTPS oficial do Cinnamon Spices, no diretório de extensões do usuário. A instalação valida o UUID e o conteúdo do arquivo ZIP, preserva outras extensões e cópias existentes, habilita os efeitos Cinnamon e verifica o carregamento pelo D-Bus. Se houver falha, o script informa o erro em vez de declarar sucesso; saia e entre na sessão caso o Cinnamon ainda não tenha carregado a extensão. Burn My Windows e Flipper são opcionais; não configure efeitos concorrentes de minimizar. O Magic Lamp usa a geometria da lista de janelas do Cinnamon; o destino da animação pode ser o painel superior, não o ícone do Plank.
 
 Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaurar recupera último snapshot, incluindo dconf Cinnamon, Plank e autostart gerenciado. Logout/login pode ser necessário. A restauração sobrescreve alterações Cinnamon feitas depois do snapshot. Não use sudo nos comandos de perfil. Os testes de simulação não validam a animação real na VM.
 
@@ -72,6 +72,20 @@ bash scripts/atalhos-windows-cinnamon.sh --apply
 
 Os perfis de instalação e aplicação visual normal acionam o mapa de atalhos, com backup dconf. Super (Win)+E, D, L, R, Tab, setas, Ctrl+Super+setas, Super+Shift+S, Alt+Tab, Alt+F4, Ctrl+Alt+T e, se os aplicativos existirem, Super+I e Ctrl+Shift+Esc. O mapa substitui apenas os conflitos conhecidos de Super+L (Looking Glass) e Super+Up/Down (tile vertical), preserva demais atalhos ocupados e informa incompatibilidades. Win+V e menu de contexto Win+X não são emulados. Valide no Cinnamon e na VM.
 
+
+### Reparar dock e Magic Lamp (sem reinstalar o ambiente)
+
+Em um terminal da sessão Cinnamon **X11**:
+
+```bash
+bash install.sh --check-session
+CINNAMON_PLANK_HIDE_MODE=none bash scripts/perfis-cinnamon.sh dock on
+bash scripts/perfis-cinnamon.sh status
+```
+
+`dock on` reaplica o zoom 150%, inicia/reinicia a dock após mover o painel e configurar o tema, salva autostart e log em todos os perfis, e instala/habilita o Magic Lamp. Não troca o wallpaper nem reinstala ferramentas dev. O modo `none` deixa a dock visível para diagnosticar ocultação; `intelligent` e `auto` também são aceitos. Por padrão em hardware físico, macOS/Sweet usam ocultação inteligente e Catppuccin usa auto-hide; em VMs, a dock fica visível. Plank não funciona no Wayland; use Cinnamon X11 na tela de login. Não adicione repositórios externos de outra versão da distro para corrigir a dock.
+
+O status verifica processo Plank, configuração do zoom, autostart e extensão em execução; não comprova visualmente a animação do hover. Algumas distribuições empacotam Plank sem suporte real ao zoom: o [Plank Reloaded](https://plankreloaded.org/) pode ser instalado quando oferecido pelos repositórios já configurados (sem substituir uma instalação existente automaticamente). Se o zoom não aparecer mesmo com status positivo, informe a versão de Plank, sessão e log para diagnosticar a compilação/composição gráfica.
 
 ### Reparar a animação do Plank no Catppuccin
 
