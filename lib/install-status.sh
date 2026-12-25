@@ -129,7 +129,7 @@ install_status_check() {
     if google_sdk_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}google-python-sdks"; fi
     for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if dev_ai_command_exists "$executable"; then
+      if { [[ "$executable" == code ]] && vscode_installed; } || { [[ "$executable" != code ]] && dev_ai_command_exists "$executable"; }; then
         INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
       else
         INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}$executable"

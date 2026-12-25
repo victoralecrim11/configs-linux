@@ -15,6 +15,7 @@ cat > "$TMP/mock/dpkg-query" <<'SH'
 pkg="${@: -1}"
 [[ "$pkg" != "${TEST_MISSING_PACKAGE:-}" ]] || exit 1
 if [[ "$pkg" == lm-studio && "${TEST_MISSING_TOOL:-}" == lm-studio ]]; then exit 1; fi
+if [[ "$pkg" == code && "${TEST_MISSING_TOOL:-}" == code-half-configured ]]; then printf "install ok half-configured"; exit 0; fi
 printf 'install ok installed'
 SH
 cat > "$TMP/mock/flatpak" <<'SH'
@@ -157,6 +158,10 @@ install_status_check premium none
 export TEST_MISSING_TOOL=lm-studio
 if install_status_check dev none; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *lm-studio* ]]
+install_status_check premium none
+export TEST_MISSING_TOOL=code-half-configured
+if install_status_check dev none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *code* ]]
 install_status_check premium none
 unset TEST_MISSING_TOOL
 (
