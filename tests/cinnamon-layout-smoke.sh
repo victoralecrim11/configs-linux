@@ -227,6 +227,20 @@ PY_SVG
   grep -Fq 'cinnamon_wallpaper_apply "$wallpaper"' "$ROOT/scripts/perfis-cinnamon.sh"
   grep -Fq 'restore "$(cat "$state/original")"' "$ROOT/scripts/perfis-cinnamon.sh"
 )
+# Modern Cinnamon clears picture-uri after migrating it to picture-uri-list.
+(
+  source "$ROOT/lib/cinnamon-wallpaper.sh"
+  info() { :; }
+  gsettings() {
+    case "$1" in
+      writable) echo true ;;
+      list-keys) if [[ "$2" == *.slideshow ]]; then echo slideshow-enabled; else echo picture-uri-list; fi ;;
+      set) if [[ "$3" == picture-uri ]]; then printf '%s' "$4" > "$TMP/modern-uri"; fi ;;
+      get) if [[ "$3" == picture-uri-list ]]; then printf "[{'picture-uri': <'%s'>}]\n" "$(cat "$TMP/modern-uri")"; else echo "''"; fi ;;
+    esac
+  }
+  cinnamon_wallpaper_apply "$TMP/wallpapers/backgrounds/linux-hybrid/cinnamon-macos.svg"
+)
 echo '[OK] Cinnamon: wallpapers distintos, alternancia repetida, slideshow desativado e override local'
 
 # Test the real Spice helper with local ZIP fixtures and fake GSettings/D-Bus.
@@ -268,7 +282,7 @@ with patch.dict(os.environ, {"XDG_DATA_HOME": str(root / "spices")}), patch.obje
         archive = args[args.index("--output") + 1]
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr(uuid + "/metadata.json", json.dumps({"uuid": uuid}))
-            z.writestr(uuid + "/extension.js", "test")
+            z.writestr(uuid + "/5.6/extension.js", "test")
     with patch.object(lamp, "run", side_effect=fake_run), patch.object(lamp.subprocess, "run", side_effect=fake_download) as download:
         lamp.enable()
         assert lamp.configured() and lamp.running()

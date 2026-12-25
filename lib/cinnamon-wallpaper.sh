@@ -51,6 +51,18 @@ cinnamon_wallpaper_apply() {
   gsettings set "$schema" picture-options zoom &&
   gsettings set "$schema" picture-opacity 100 &&
   gsettings set "$schema" picture-uri "$uri" || return 1
+  # Cinnamon 6.8+ migrates the legacy URI to the per-monitor list and
+  # clears picture-uri asynchronously. Verify the persistent representation.
+  if gsettings list-keys "$schema" 2>/dev/null | grep -Fxq picture-uri-list; then
+    local attempt value
+    for attempt in {1..20}; do
+      value="$(gsettings get "$schema" picture-uri-list)" || return 1
+      if [[ "$value" == *"'$uri'"* ]]; then info "Wallpaper Cinnamon: $image"; return 0; fi
+      sleep 0.1
+    done
+    warn "Wallpaper nao confirmado na lista por monitor."
+    return 1
+  fi
   [[ "$(gsettings get "$schema" picture-uri)" == "'$uri'" ]] || return 1
   info "Wallpaper Cinnamon: $image"
 }

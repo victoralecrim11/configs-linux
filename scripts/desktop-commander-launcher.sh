@@ -12,12 +12,14 @@ if ! command -v node >/dev/null || ! node -e 'const [a,b]=process.versions.node.
   echo "Desktop Commander requer Node.js >=22.12. Atualize o Node padrao do NVM." >&2
   exit 1
 fi
-if ! command -v desktop-commander >/dev/null; then
+prefix="$(npm prefix -g)"
+commander="$prefix/bin/desktop-commander"
+if [[ ! -x "$commander" ]]; then
   echo "Desktop Commander nao encontrado; reaplique o perfil dev-fullstack." >&2
   exit 1
 fi
 case "${0##*/}" in
-  desktop-commander-remote) exec desktop-commander remote "$@" ;;
-  desktop-commander-local) exec desktop-commander "$@" ;;
+  desktop-commander-remote) exec "$commander" remote "$@" ;;
+  desktop-commander-local) exec "$commander" "$@" ;;
   *) echo "Use desktop-commander-local ou desktop-commander-remote." >&2; exit 2 ;;
 esac

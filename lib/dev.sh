@@ -147,7 +147,7 @@ developer_packages() {
     fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
     *) printf '%s\n' build-essential ;;
   esac
-  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven
+  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven gh
 }
 setup_developer() {
   info "Preparando ferramentas Developer no $DISTRO_NAME"
@@ -158,6 +158,8 @@ setup_developer() {
   else warn "Curl indisponivel: NVM nao instalado."; fi
   (( WITH_NODE )) && package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm
   (( WITH_DOCKER )) && setup_docker
-  (( WITH_VSCODE )) && setup_vscode
+  if [[ "${DESKTOP_KIND:-other}" != other || "$WITH_VSCODE" == 1 ]]; then
+    (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."
+  fi
   info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }

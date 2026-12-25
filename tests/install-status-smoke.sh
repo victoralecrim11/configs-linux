@@ -36,9 +36,17 @@ nvm() {
   export PATH="$NVM_DIR/versions/node/v22.0.0/bin:$PATH"
 }
 SH
-for executable in node npm claude codex openclaude chatgpt desktop-commander; do
+for executable in node npm claude codex openclaude opencode gemini agy chatgpt code antigravity-ide desktop-commander; do
   printf '#!/usr/bin/env bash\nprintf "mock-version\\n"\n' > "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
   chmod +x "$NVM_DIR/versions/node/v22.0.0/bin/$executable"
+done
+cat > "$NVM_DIR/versions/node/v22.0.0/bin/npm" <<'SH'
+#!/usr/bin/env bash
+if [[ "$1" == prefix ]]; then echo "$NVM_DIR/versions/node/v22.0.0"; else echo mock-version; fi
+SH
+for sdk in antigravity-sdk adk; do
+  mkdir -p "$HOME/.local/opt/configs-linux-google/$sdk/bin"
+  cp "$TMP/mock/krema" "$HOME/.local/opt/configs-linux-google/$sdk/bin/python"
 done
 mkdir -p "$HOME/.local/bin"
 for mode in local remote; do cp "$PROJECT_ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-$mode"; chmod +x "$HOME/.local/bin/desktop-commander-$mode"; done
@@ -65,6 +73,7 @@ source "$PROJECT_ROOT/lib/dev.sh"
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
+source "$PROJECT_ROOT/lib/google-dev.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_BACKEND=debian
 DISTRO_ID=debian

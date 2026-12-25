@@ -33,6 +33,36 @@ setup_obsidian() {
   obsidian_installed || die "Obsidian nao encontrado apos instalacao."
 }
 
+# Preserve existing user menu overrides and use the exported exact Flatpak entry.
+setup_obsidian_development_menu() {
+  local data="${XDG_DATA_HOME:-$HOME/.local/share}" entry target
+  target="$data/applications/md.obsidian.Obsidian.desktop"
+  [[ ! -e "$target" && ! -L "$target" ]] || return 0
+  for entry in "$data/flatpak/exports/share/applications/md.obsidian.Obsidian.desktop" /var/lib/flatpak/exports/share/applications/md.obsidian.Obsidian.desktop; do
+    [[ -r "$entry" ]] || continue
+    mkdir -p "$data/applications"
+    (set -o noclobber; sed '/^Categories=/ { /Development;/! s/$/Development;/; }' "$entry" > "$target") || return 1
+    chmod 0644 "$target"
+    return 0
+  done
+}
+eclipse_installed() {
+  command -v eclipse >/dev/null 2>&1 || {
+    command -v flatpak >/dev/null && { flatpak info --user org.eclipse.Java >/dev/null 2>&1 || flatpak info --system org.eclipse.Java >/dev/null 2>&1; }
+  }
+}
+setup_eclipse() {
+  eclipse_installed && return 0
+  confirm "Instalar Eclipse IDE for Java Developers via Flathub (Flatpak comunitario)?" || return 0
+  if flatpak_flathub_exists --user; then
+    flatpak install --user -y flathub org.eclipse.Java
+  elif flatpak_flathub_exists --system; then
+    sudo flatpak install --system -y flathub org.eclipse.Java
+  else
+    warn "Flathub indisponivel para Eclipse."
+  fi
+}
+
 setup_claude_code() {
   if dev_ai_command_exists claude; then info "Claude Code ja disponivel."; return 0; fi
   local installer
@@ -52,18 +82,24 @@ setup_npm_ai_tools() (
   [[ -s "$NVM_DIR/nvm.sh" ]] || die "NVM necessario para Codex e OpenClaude."
   source "$NVM_DIR/nvm.sh" --no-use
   nvm use default >/dev/null || die "Node padrao indisponivel."
-  local executable package
+  local executable package prefix failed=0
+  prefix="$(npm prefix -g)" || die "Prefixo npm global indisponivel."
   while read -r executable package; do
-    if command -v "$executable" >/dev/null 2>&1; then
+    if [[ -x "$prefix/bin/$executable" ]]; then
       info "$executable ja disponivel; instalacao preservada."
       continue
     fi
-    npm install -g "$package" || die "Falha ao instalar $package."
-    command -v "$executable" >/dev/null 2>&1 || die "$executable nao encontrado apos instalacao."
+    if ! npm install -g "$package" || [[ ! -x "$prefix/bin/$executable" ]]; then
+      warn "Falha ao instalar $package; perfil parcial."
+      failed=1
+    fi
   done <<'PACKAGES'
 codex @openai/codex
 openclaude @gitlawb/openclaude
+opencode opencode-ai
+gemini @google/gemini-cli
 PACKAGES
+  return "$failed"
 )
 
 setup_chatgpt_desktop() {
@@ -224,7 +260,8 @@ desktop_commander_installed() (
     source "$NVM_DIR/nvm.sh" --no-use
     nvm use default >/dev/null 2>&1 || return 1
   fi
-  desktop_commander_node_supported && command -v desktop-commander >/dev/null
+  local prefix
+  prefix="$(npm prefix -g)" && desktop_commander_node_supported && [[ -x "$prefix/bin/desktop-commander" ]]
 )
 
 setup_desktop_commander() (
@@ -236,16 +273,22 @@ setup_desktop_commander() (
   nvm use default >/dev/null || die "Node padrao indisponivel."
   desktop_commander_node_supported ||
     die "Desktop Commander requer Node.js >=22.12; atualize o Node padrao."
-  if ! command -v desktop-commander >/dev/null; then
+  local prefix
+  prefix="$(npm prefix -g)" || die "Prefixo npm global indisponivel."
+  if [[ ! -x "$prefix/bin/desktop-commander" ]]; then
     npm install -g @wonderwhy-er/desktop-commander || die "Falha ao instalar Desktop Commander."
   fi
-  command -v desktop-commander >/dev/null || die "Executavel Desktop Commander indisponivel."
+  [[ -x "$prefix/bin/desktop-commander" ]] || die "Executavel global Desktop Commander indisponivel."
   local mode target desktop launcher="${PROJECT_ROOT:?}/scripts/desktop-commander-launcher.sh"
   mkdir -p -- "$HOME/.local/bin" || die "Nao foi possivel criar ~/.local/bin."
   for mode in local remote; do
     target="$HOME/.local/bin/desktop-commander-$mode"
     if [[ -e "$target" || -L "$target" ]]; then
-      [[ -x "$target" ]] && cmp -s "$launcher" "$target" || die "Launcher $target preexistente; preservado."
+      if [[ -f "$target" && ! -L "$target" && "$(sha256sum "$target" | cut -d" " -f1)" == 6c4e0fa94c89e66e10678a259474b0276132536b2ea4a5c1941a96bd5d211d0f ]]; then
+        install -m 0755 "$launcher" "$target" || die "Falha ao atualizar launcher original."
+      else
+        [[ -x "$target" ]] && cmp -s "$launcher" "$target" || die "Launcher $target preexistente; preservado."
+      fi
     else
       install -m 0755 "$launcher" "$target" || die "Falha ao instalar launcher Desktop Commander."
     fi
@@ -275,14 +318,14 @@ PY_MENU
 setup_dev_ai_tools() {
   if command -v curl >/dev/null; then setup_claude_code; else warn "Claude Code: curl indisponivel."; fi
   if [[ -s "${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}/nvm.sh" || -s "$HOME/.nvm/nvm.sh" ]]; then
-    setup_npm_ai_tools
+    setup_npm_ai_tools || warn "Uma ou mais CLIs npm incompletas; consulte --verify-profile."
   else
     warn "Codex/OpenClaude: NVM indisponivel."
   fi
   setup_desktop_commander || warn "Desktop Commander incompleto; consulte o log e repita o perfil."
   if [[ "${DESKTOP_KIND:-other}" != other ]]; then
     setup_claude_desktop || warn "Claude Desktop incompleto; consulte o log e repita o perfil."
-    if command -v flatpak >/dev/null; then setup_obsidian; else warn "Obsidian: Flatpak indisponivel."; fi
+    if command -v flatpak >/dev/null; then setup_obsidian; setup_obsidian_development_menu || warn "Menu Obsidian nao atualizado."; setup_eclipse || warn "Eclipse incompleto."; else warn "Obsidian: Flatpak indisponivel."; fi
     if command -v curl >/dev/null; then setup_chatgpt_desktop; else warn "ChatGPT Desktop: curl indisponivel."; fi
   else
     warn "Sem desktop identificado: Obsidian, Claude Desktop e ChatGPT Desktop nao instalados."
