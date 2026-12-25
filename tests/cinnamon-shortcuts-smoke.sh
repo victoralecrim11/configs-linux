@@ -3,6 +3,40 @@
 # preservation of third-party shortcuts, and read-only audit.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Exercise the common desktop entry point, independent of the host's packages
+# and without installing or configuring anything on the real system.
+(
+  PROJECT_ROOT="$ROOT" DESKTOP_KIND=cinnamon
+  source "$ROOT/lib/common-desktop.sh"
+  events=() dconf_installed=0 monitor_installed=0
+  cinnamon_session_ok() { return 0; }
+  setup_flatpak_discover() { :; }
+  warn() { printf '%s\n' "$*" >&2; return 1; }
+  command() {
+    if [[ "$1" == -v ]]; then
+      case "$2" in
+        dconf) (( dconf_installed )); return ;;
+        gnome-system-monitor) (( monitor_installed )); return ;;
+        mate-system-monitor|xfce4-taskmanager|fc-cache) return 1 ;;
+      esac
+    fi
+    builtin command "$@"
+  }
+  package_install_optional() {
+    case "$2" in
+      dconf-cli) events+=(backup); dconf_installed=1 ;;
+      gnome-system-monitor) events+=(monitor); monitor_installed=1 ;;
+    esac
+  }
+  gsettings() { :; }
+  bash() { [[ "$1" == "$ROOT/scripts/atalhos-windows-cinnamon.sh" && "$2" == --apply && "$dconf_installed" == 1 && "$monitor_installed" == 1 ]] || return 1; events+=(apply); }
+  setup_common_desktop
+  [[ "${events[*]}" == 'backup monitor apply' ]]
+  events=()
+  setup_common_desktop
+  [[ "${events[*]}" == apply ]]
+)
+echo '[OK] Cinnamon: dependencias de backup e monitor antes da aplicacao; instalados preservados'
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CURRENT_DESKTOP=X-Cinnamon DBUS_SESSION_BUS_ADDRESS=mock SHORTCUT_STATE="$tmp/state.json"
@@ -42,6 +76,8 @@ d[b+".wm"]["push-tile-down"]=["<Super>Down"]
 json.dump(d,open(os.environ["SHORTCUT_STATE"],"w"),sort_keys=True)
 PY
 s="$ROOT/scripts/atalhos-windows-cinnamon.sh"
+mkdir -p "$tmp/no-dconf"
+if PATH="$tmp/no-dconf" /bin/bash "$s" --verify; then echo "Toolkit de backup ausente foi aceito"; exit 1; fi
 if bash "$s" --verify; then echo "Inventario incompleto foi aceito"; exit 1; fi
 bash "$s" --apply
 bash "$s" --verify
