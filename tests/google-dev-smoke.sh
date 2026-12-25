@@ -21,4 +21,14 @@ done
 google_sdk_installed
 dev_ai_command_exists() { [[ "$1" == antigravity-ide ]]; }
 google_ide_installed
+# The real tarball 2.10.0 ships a root executable and nested CLI shim.
+mkdir -p "$TMP/extract/Antigravity IDE/bin" "$TMP/extract/Antigravity IDE/resources/app"
+root="$TMP/extract/Antigravity IDE"
+touch "$root/resources/app/product.json"
+printf '#!/bin/sh\nexit 0\n' > "$root/antigravity-ide"
+cp "$root/antigravity-ide" "$root/bin/antigravity-ide"
+chmod +x "$root/"antigravity-ide "$root/bin/"antigravity-ide
+[[ "$(google_ide_binary "$TMP/extract")" == "$root/antigravity-ide" ]]
+mv "$root/antigravity-ide" "$root/antigravity"
+[[ "$(google_ide_binary "$TMP/extract")" == "$root/antigravity" ]]
 echo '[OK] kit Google: arquitetura, PATH idempotente e inventario SDK/IDE'
