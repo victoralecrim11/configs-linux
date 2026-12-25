@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/lib/dev.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+die() { echo "$*" >&2; exit 1; }
+sudo() { "$@"; }
+vscode_apt_source_text amd64 /usr/share/keyrings/vscode-microsoft.gpg > "$tmp/expected"
+cp "$tmp/expected" "$tmp/source"
+chmod 0600 "$tmp/source"
+vscode_apt_source_repair "$tmp/source" "$tmp/expected"
+[[ "$(stat -c %a "$tmp/source")" == 644 ]]
+chmod 0600 "$tmp/source"
+printf 'conteudo personalizado\n' >> "$tmp/source"
+if (vscode_apt_source_repair "$tmp/source" "$tmp/expected") 2>/dev/null; then exit 1; fi
+[[ "$(stat -c %a "$tmp/source")" == 600 ]]
+ln -s "$tmp/expected" "$tmp/link"
+if (vscode_apt_source_repair "$tmp/link" "$tmp/expected") 2>/dev/null; then exit 1; fi
+grep -Fq 'sudo install -m 0644 "$tmp/vscode.sources" "$source_file"' "$ROOT/lib/dev.sh"
+echo '[OK] VS Code: fonte publica 0644, repara somente conteudo esperado, rejeita symlink e customizacao'
