@@ -136,6 +136,14 @@ install_status_check() {
       fi
     done
   fi
+  if [[ "${DESKTOP_KIND:-other}" == cinnamon ]] && cinnamon_session_ok; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --verify >/dev/null 2>&1; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}atalhos-cinnamon"
+    fi
+  fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   if dotnet10_available; then
     INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
