@@ -58,9 +58,22 @@ assert d[b+".media-keys"]["area-screenshot-clip"]==["<Control><Shift>Print"]
 assert d[b+".media-keys"]["terminal"]==["<Primary><Alt>t"]
 assert d[custom("custom9")]["binding"]==["<Super>x"]
 a={d[custom(i)]["command"]:d[custom(i)] for i in d[b]["custom-list"]}
-assert a["cinnamon-screenshot --area --clipboard"]["binding"]==["<Super><Shift>s"]
+assert a["cinnamon-screenshot --area --clipboard"]["binding"]==["<Super><Shift>S"]
 assert a["gnome-system-monitor"]["binding"]==["<Control><Shift>Escape"]
 assert a["cinnamon-settings"]["binding"]==["<Super>i"]
+# Simulate upgrading the earlier custom accelerator; preserve an extra chord.
+a["cinnamon-screenshot --area --clipboard"]["binding"]=["<Super><Shift>s","<Alt>Print"]
+json.dump(d,open(p,"w"),sort_keys=True)
+PY
+if bash "$s" --verify; then echo "Captura com s minusculo foi aceita"; exit 1; fi
+bash "$s" --apply
+bash "$s" --verify
+python3 - <<'PY'
+import json,os
+p=os.environ["SHORTCUT_STATE"]; d=json.load(open(p)); b="org.cinnamon.desktop.keybindings"
+def custom(i): return b+".custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/"+i+"/"
+a={d[custom(i)]["command"]:d[custom(i)] for i in d[b]["custom-list"]}
+assert a["cinnamon-screenshot --area --clipboard"]["binding"]==["<Alt>Print","<Super><Shift>S"]
 # An unrelated custom binding wins, not the installer.
 a["gnome-system-monitor"]["binding"]=[]
 d[custom("custom9")]["binding"]=["<Super>x","<Shift><Control>Escape"]

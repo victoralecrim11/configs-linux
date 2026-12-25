@@ -35,7 +35,7 @@ native = [
 monitors = ["gnome-system-monitor", "mate-system-monitor", "xfce4-taskmanager"]
 monitor = next((app for app in monitors if shutil.which(app)), monitors[0])
 apps = [("Linux Hybrid Settings","cinnamon-settings","<Super>i"),
-        ("Linux Hybrid Screenshot","cinnamon-screenshot --area --clipboard","<Super><Shift>s"),
+        ("Linux Hybrid Screenshot","cinnamon-screenshot --area --clipboard","<Super><Shift>S"),
         ("Linux Hybrid Task Manager",monitor,"<Control><Shift>Escape")]
 def gs(*args):
     return subprocess.check_output(["gsettings",*args],text=True).strip()
@@ -47,10 +47,12 @@ def norm(a):
     import re
     mods = sorted(x.lower().replace("primary","control") for x in re.findall(r"<([^>]+)>",a))
     return tuple(mods), re.sub(r"<[^>]+>","",a).lower()
-def append_binding(schema,key,shortcut):
+def append_binding(schema,key,shortcut,exact_key=False):
     vals=read(schema,key)
-    if not any(norm(x)==norm(shortcut) for x in vals):
-        put(schema,key,[x for x in vals if x]+[shortcut])
+    if not has_binding(vals,shortcut,exact_key):
+        # Cinnamon's custom accelerator requires uppercase S for Shift+S.
+        # Replace the previous lowercase form, preserving all other chords.
+        put(schema,key,[x for x in vals if x and norm(x)!=norm(shortcut)]+[shortcut])
 if mode == "--dry-run":
     for s,k,a in native: print(a,"->",k)
     for n,c,a in apps: print(a,"->",c)
@@ -73,12 +75,12 @@ for i in custom_ids:
     s=custom_schema(i)
     try: keys[s,"binding"]=read(s,"binding")
     except (ValueError,SyntaxError,subprocess.CalledProcessError): pass
-def has_binding(vals,a):
-    return any(norm(v)==norm(a) for v in vals)
+def has_binding(vals,a,exact_key=False):
+    return any(norm(v)==norm(a) and (not exact_key or v.rsplit(">",1)[-1]==a.rsplit(">",1)[-1]) for v in vals)
 def conflicts_for(s,k,a):
     return [(cs,ck,v) for (cs,ck),vals in keys.items()
             if (cs,ck)!=(s,k) for v in vals if norm(v)==norm(a)]
-def assign(s,k,a,allowed=(),fresh=False):
+def assign(s,k,a,allowed=(),fresh=False,exact_key=False):
     if (s,k) not in keys:
         print("[AVISO] Acao indisponivel:",k); return False
     conflicts=conflicts_for(s,k,a)
@@ -90,9 +92,9 @@ def assign(s,k,a,allowed=(),fresh=False):
         keys[cs,ck]=[x for x in keys[cs,ck] if norm(x)!=norm(v)]
         put(cs,ck,keys[cs,ck])
     if fresh: put(s,k,[a])
-    else: append_binding(s,k,a)
+    else: append_binding(s,k,a,exact_key)
     keys[s,k]=read(s,k)
-    if not has_binding(keys[s,k],a):
+    if not has_binding(keys[s,k],a,exact_key):
         print("[AVISO] Atalho nao persistiu:",a); return False
     print("[OK]",a,"->",k)
     return True
@@ -106,6 +108,7 @@ for s,k,a in native:
     failures+=not ok
 
 for label,command,a in apps:
+    exact_key=label=="Linux Hybrid Screenshot"
     if not shutil.which(shlex.split(command)[0]):
         print("[AVISO] Aplicativo ausente:",command)
         failures+=1
@@ -124,7 +127,7 @@ for label,command,a in apps:
         ok=False
         if not fresh:
             s=custom_schema(selected)
-            ok=has_binding(keys.get((s,"binding"),[]),a) and not conflicts_for(s,"binding",a)
+            ok=has_binding(keys.get((s,"binding"),[]),a,exact_key) and not conflicts_for(s,"binding",a)
         print("[OK]" if ok else "[AVISO]",a,"->",command)
         failures+=not ok
         continue
@@ -140,7 +143,7 @@ for label,command,a in apps:
     # Move only our specific legacy screenshot binding to its explicit
     # launcher. Do not displace unrelated shortcuts assigned by users.
     allowed=((media,"area-screenshot-clip","<Super><Shift>s"),) if label=="Linux Hybrid Screenshot" else ()
-    if assign(s,"binding",a,allowed=allowed,fresh=fresh):
+    if assign(s,"binding",a,allowed=allowed,fresh=fresh,exact_key=exact_key):
         if fresh:
             put(s,"name",label); put(s,"command",command)
             custom_ids.append(selected); put(base,"custom-list",custom_ids)
