@@ -14,7 +14,7 @@ install_status_packages() {
   case "$1" in
     premium)
       case "${DESKTOP_KIND:-other}" in
-        cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 ;;
+        cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 curl ca-certificates ;;
         kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
       esac
       ;;

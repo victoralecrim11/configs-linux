@@ -13,7 +13,8 @@ profiles=(cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist 
 usage() {
   printf '%s\n' 'Uso: bash scripts/perfis-cinnamon.sh aplicar NOME [--dry-run]' \
     '     bash scripts/perfis-cinnamon.sh listar|atual|restaurar' \
-    '     bash scripts/perfis-cinnamon.sh dock on|off'
+    '     bash scripts/perfis-cinnamon.sh dock on|off' \
+    '     bash scripts/perfis-cinnamon.sh status'
   printf 'Perfis: %s\n' "${profiles[*]}"
 }
 valid() { local p; for p in "${profiles[@]}"; do [[ "$1" != "$p" ]] || return 0; done; return 1; }
@@ -37,7 +38,7 @@ fi
 name="${args[1]:-}"
 session() {
   [[ "$EUID" != 0 ]] || die "Execute como usuario normal."
-  [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && "${XDG_SESSION_TYPE:-}" == x11 && -n "${DISPLAY:-}" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "Entre em Cinnamon X11 para usar Plank."
+  cinnamon_session_ok || die "Entre em Cinnamon (X11, nao Wayland) e abra um terminal da sessao para usar Plank."
   require_cmd dconf; require_cmd gsettings; require_cmd python3
   gsettings list-keys org.cinnamon >/dev/null || die "Schema Cinnamon indisponivel."
 }
@@ -86,36 +87,33 @@ dock_on() {
   gsettings set "$dock_schema" position bottom
   gsettings set "$dock_schema" alignment center
   gsettings set "$dock_schema" icon-size "$size"
-  if [[ "$style" == cinnamon-catppuccin ]]; then
-    hide_range="$(gsettings range "$dock_schema" hide-mode)"
-    # VirtualBox/VM X11 can lose edge events while the dock is hidden.
-    # Keep the dock accessible by default in VMs; preserve auto-hide on hardware.
+  hide_range="$(gsettings range "$dock_schema" hide-mode)"
+  hide_mode="${CINNAMON_PLANK_HIDE_MODE:-}"
+  if [[ "$style" == cinnamon-catppuccin && -z "$hide_mode" ]]; then
     hide_mode="${CINNAMON_CATPPUCCIN_HIDE_MODE:-}"
-    if [[ -z "$hide_mode" ]]; then
-      if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --vm --quiet; then
-        hide_mode=none
-      else
-        hide_mode=auto
-      fi
-    fi
-    case "$hide_mode" in
-      none) grep -Fxq "'none'" <<< "$hide_range" || die "Modo visivel Plank indisponivel." ;;
-      auto)
-        if ! grep -Fxq "'auto'" <<< "$hide_range"; then
-          grep -Fxq "'autohide'" <<< "$hide_range" || die "Modo auto-hide Plank indisponivel."
-          hide_mode=autohide
-        fi ;;
-      *) die "CINNAMON_CATPPUCCIN_HIDE_MODE deve ser auto ou none." ;;
-    esac
-    gsettings set "$dock_schema" hide-mode "$hide_mode"
-    [[ "$hide_mode" != none ]] || dock_overlay=1
-    info "Visibilidade Catppuccin Plank: $hide_mode"
-    if gsettings range "$dock_schema" pressure-reveal >/dev/null 2>&1; then gsettings set "$dock_schema" pressure-reveal false; fi
-    if gsettings range "$dock_schema" hide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" hide-delay 700; fi
-    if gsettings range "$dock_schema" unhide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" unhide-delay 0; fi
-  else
-    gsettings set "$dock_schema" hide-mode intelligent
   fi
+  if [[ -z "$hide_mode" ]]; then
+    if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --vm --quiet; then
+      hide_mode=none
+    elif [[ "$style" == cinnamon-catppuccin ]]; then
+      hide_mode=auto
+    else
+      hide_mode=intelligent
+    fi
+  fi
+  case "$hide_mode" in
+    none|intelligent) ;;
+    auto)
+      if ! grep -Fxq "'auto'" <<< "$hide_range"; then hide_mode=autohide; fi ;;
+    *) die "CINNAMON_PLANK_HIDE_MODE deve ser none, intelligent ou auto." ;;
+  esac
+  grep -Fxq "'$hide_mode'" <<< "$hide_range" || die "Modo Plank indisponivel: $hide_mode."
+  gsettings set "$dock_schema" hide-mode "$hide_mode"
+  if [[ "$style" == cinnamon-catppuccin && "$hide_mode" == none ]]; then dock_overlay=1; fi
+  info "Visibilidade Plank: $hide_mode"
+  if gsettings range "$dock_schema" pressure-reveal >/dev/null 2>&1; then gsettings set "$dock_schema" pressure-reveal false; fi
+  if gsettings range "$dock_schema" hide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" hide-delay 700; fi
+  if gsettings range "$dock_schema" unhide-delay >/dev/null 2>&1; then gsettings set "$dock_schema" unhide-delay 0; fi
   gsettings set "$dock_schema" zoom-percent 150
   gsettings set "$dock_schema" zoom-enabled true
   if [[ "$style" == cinnamon-catppuccin ]]; then
@@ -163,10 +161,10 @@ PY_EXEC
 )"
   fi
   printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=%s\nX-GNOME-Autostart-enabled=true\n' "$startup" > "$auto"
-  if [[ "$style" != cinnamon-catppuccin ]] && ! pgrep -u "$UID" -x plank >/dev/null; then nohup plank >/dev/null 2>&1 </dev/null & fi
+  [[ "$(gsettings get "$dock_schema" zoom-enabled)" == true ]] || die "Plank nao confirmou zoom-enabled; confira o pacote instalado."
 }
 # Restart after Cinnamon panel and GTK theme changes, not while they are in flight.
-dock_restart_catppuccin() {
+dock_restart() {
   local i plank_log="$state/plank.log"
   if pgrep -u "$UID" -x plank >/dev/null; then
     pkill -u "$UID" -x plank || true
@@ -182,6 +180,8 @@ dock_restart_catppuccin() {
   for i in {1..20}; do
     sleep 0.15
     if pgrep -u "$UID" -x plank >/dev/null; then
+      sleep 0.5
+      pgrep -u "$UID" -x plank >/dev/null || continue
       if (( ${dock_overlay:-0} )); then
         bash "$state/plank-overlay-x11.sh" --apply || warn "Nao foi possivel liberar a area reservada do Plank. Verifique wmctrl e xprop."
       fi
@@ -192,13 +192,33 @@ dock_restart_catppuccin() {
   die "Plank nao iniciou; consulte $plank_log"
 }
 dock_off() { rm -f -- "$auto"; pkill -u "$UID" -x plank || true; }
+magic_lamp_enable() { python3 "$ROOT/scripts/cinnamon-magic-lamp.py" enable; }
+visual_status() {
+  local missing=0 key value
+  if command -v plank >/dev/null && pgrep -u "$UID" -x plank >/dev/null; then
+    info "Plank em execucao: $(plank --version 2>/dev/null || printf 'versao desconhecida')"
+  else
+    warn "Plank nao esta em execucao."; missing=1
+  fi
+  for key in position alignment hide-mode zoom-percent zoom-enabled; do
+    if value="$(gsettings get "$dock_schema" "$key")"; then info "$key=$value"; else missing=1; fi
+  done
+  if [[ "$(gsettings get "$dock_schema" zoom-enabled 2>/dev/null || true)" != true ]]; then
+    warn "Zoom Plank desativado ou indisponivel."; missing=1
+  fi
+  [[ -s "$auto" ]] || { warn "Autostart Plank gerenciado ausente."; missing=1; }
+  info "Se o zoom estiver configurado mas nao animar, confira suporte ao zoom na compilacao do Plank. Plank Reloaded e uma alternativa X11."
+  python3 "$ROOT/scripts/cinnamon-magic-lamp.py" status || missing=1
+  info "Log Plank: $state/plank.log"
+  (( missing == 0 ))
+}
 case "$cmd" in
   listar) (( ${#args[@]} <= 1 )) || { usage; die "Argumentos extras em listar."; }; printf '%s\n' "${profiles[@]}"; exit 0;;
   atual) (( ${#args[@]} == 1 )) || { usage; die "Argumentos extras em atual."; }; if [[ -f "$state/current" ]]; then cat "$state/current"; else echo "Sem perfil registrado"; fi; exit 0;;
   aplicar) if (( ${#args[@]} != 2 )) || ! valid "$name"; then usage; die "Perfil invalido ou argumentos extras: ${name:-<ausente>}. Copie somente um comando."; fi;;
   dock) (( ${#args[@]} == 2 )) && [[ "$name" == on || "$name" == off ]] || die "Use dock on|off.";;
-  restaurar) (( ${#args[@]} == 1 )) || die "Argumentos extras em restaurar.";;
-  *) die "Use listar|atual|aplicar NOME|dock on|off|restaurar [--dry-run]";;
+  restaurar|status) (( ${#args[@]} == 1 )) || die "Argumentos extras em $cmd.";;
+  *) die "Use listar|atual|aplicar NOME|dock on|off|status|restaurar [--dry-run]";;
 esac
 if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
@@ -207,17 +227,20 @@ if (( dry )); then
     [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel superior 28px sempre visivel."
   fi
   if [[ "$cmd" == aplicar ]]; then info "Wallpaper: $name (classic restaura snapshot original); sem alteracoes."; fi
+  if [[ "$cmd" == dock && "$name" == on || "$cmd" == aplicar && "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then info "Magic Lamp: Cinnamon Spices, instalacao e ativacao sem sudo; Plank: reinicio e verificacao."; fi
   exit 0
 fi
 session
 case "$cmd" in
+  status) visual_status;;
   restaurar) [[ -f "$state/last-backup" ]] || die "Sem backup."; restore "$(cat "$state/last-backup")";;
   dock) if [[ "$name" == on ]]; then dock_preflight; fi; backup
     if [[ "$name" == on ]]; then
       style="$(cat "$state/current" 2>/dev/null || true)"
       compact=0; [[ "$style" != cinnamon-catppuccin ]] || compact=1
       dock_on "$style"; cinnamon_panel_for_dock on "$compact"
-      if [[ "$style" == cinnamon-catppuccin ]]; then dock_restart_catppuccin; fi
+      dock_restart
+      magic_lamp_enable || die "Dock configurada, mas Magic Lamp falhou; veja o diagnostico acima."
     else cinnamon_panel_for_dock off; dock_off; fi;;
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
@@ -242,7 +265,7 @@ case "$cmd" in
       gsettings set org.cinnamon.desktop.interface icon-theme Mint-Y-Blue
       gsettings set org.cinnamon desktop-effects true
     elif [[ "$name" == cinnamon-minimalist ]]; then
-      cinnamon_panel_for_dock off; dock_off; gsettings set org.cinnamon desktop-effects false
+      cinnamon_panel_for_dock off; dock_off; python3 "$ROOT/scripts/cinnamon-magic-lamp.py" disable; gsettings set org.cinnamon desktop-effects false
     else
       gsettings set org.cinnamon desktop-effects true
       compact=0; [[ "$name" != cinnamon-catppuccin ]] || compact=1
@@ -251,13 +274,15 @@ case "$cmd" in
       [[ -z "$theme" ]] || cinnamon_theme_apply "$theme"
       if [[ "$name" == cinnamon-catppuccin ]]; then
         cinnamon_catppuccin_details
-        dock_restart_catppuccin
       fi
-      info "Magic Lamp: instale/ative em Configuracoes > Extensoes (CinnamonMagicLamp@klangman)."
+      dock_restart
     fi
     cinnamon_wallpaper_apply "$wallpaper" || die "Falha ao aplicar wallpaper de $name. Use restaurar para recuperar o backup."
     gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"
     printf '%s\n' "$name" > "$state/current"
     bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos nas configuracoes do Cinnamon."
+    if [[ "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then
+      magic_lamp_enable || die "Visual aplicado, mas Magic Lamp falhou; execute dock on para reparar."
+    fi
     ;;
 esac
