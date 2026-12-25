@@ -11,6 +11,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   events=() dconf_installed=0 monitor_installed=0
   cinnamon_session_ok() { return 0; }
   setup_flatpak_discover() { :; }
+  info() { :; }
   warn() { printf '%s\n' "$*" >&2; return 1; }
   command() {
     if [[ "$1" == -v ]]; then
