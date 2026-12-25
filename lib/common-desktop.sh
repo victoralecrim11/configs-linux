@@ -24,6 +24,11 @@ setup_common_desktop() {
     bash "$PROJECT_ROOT/scripts/atalhos-windows-kde.sh" --apply ||
       warn "Atalhos nao foram aplicados integralmente; veja Configuracoes > Atalhos."
   elif [[ "${DESKTOP_KIND:-other}" == cinnamon ]] && cinnamon_session_ok; then
+    # The shortcut installer backs up dconf before writing. Do not rely on a
+    # previously installed Premium profile or an optional desktop package.
+    if ! command -v dconf >/dev/null; then
+      package_install_optional "Backup de atalhos Cinnamon" dconf-cli
+    fi
     # Ctrl+Shift+Esc needs a real graphical task manager. Reuse a compatible
     # existing app; otherwise try the preferred native package, without removals.
     if ! command -v gnome-system-monitor >/dev/null &&

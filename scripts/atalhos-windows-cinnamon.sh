@@ -3,9 +3,12 @@
 set -Eeuo pipefail
 mode="${1:---dry-run}"
 case "$mode" in --dry-run|--apply|--verify) ;; *) echo "Uso: $0 --dry-run|--apply|--verify" >&2; exit 2;; esac
+if [[ "$mode" != --dry-run ]] && ! command -v dconf >/dev/null; then
+  echo "[AVISO] dconf ausente: instale dconf-cli (ou dconf na sua distribuicao) para garantir o backup dos atalhos." >&2
+  exit 1
+fi
 if [[ "$mode" == --apply ]]; then
   [[ "$EUID" != 0 && "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || { echo "Execute no terminal da sessao Cinnamon, sem sudo." >&2; exit 1; }
-  command -v dconf >/dev/null
   dir="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/shortcuts"
   mkdir -p -m 700 "$dir"
   backup="$(mktemp "$dir/cinnamon-XXXXXXXX.dconf")"
