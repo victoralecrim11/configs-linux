@@ -24,6 +24,13 @@ setup_common_desktop() {
     bash "$PROJECT_ROOT/scripts/atalhos-windows-kde.sh" --apply ||
       warn "Atalhos nao foram aplicados integralmente; veja Configuracoes > Atalhos."
   elif [[ "${DESKTOP_KIND:-other}" == cinnamon ]] && cinnamon_session_ok; then
+    # Ctrl+Shift+Esc needs a real graphical task manager. Reuse a compatible
+    # existing app; otherwise try the preferred native package, without removals.
+    if ! command -v gnome-system-monitor >/dev/null &&
+       ! command -v mate-system-monitor >/dev/null &&
+       ! command -v xfce4-taskmanager >/dev/null; then
+      package_install_optional "Gerenciador de tarefas Cinnamon" gnome-system-monitor
+    fi
     gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close" || warn "Nao foi possivel configurar botoes Cinnamon."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
   else

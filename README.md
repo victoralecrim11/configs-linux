@@ -470,9 +470,10 @@ bash scripts/atalhos-windows-kde.sh --dry-run
 bash scripts/atalhos-windows-kde.sh --apply
 bash scripts/atalhos-windows-cinnamon.sh --dry-run
 bash scripts/atalhos-windows-cinnamon.sh --apply
+bash scripts/atalhos-windows-cinnamon.sh --verify
 ```
 
-Atalhos são registrados com backup; conflitos e aplicativos ausentes podem exigir ajuste manual. No KDE a ativação dos lançadores pode exigir novo login.
+Atalhos são registrados com backup; conflitos pessoais são preservados. No Cinnamon, Win+Shift+S abre o seletor nativo de captura para a área de transferência, e Ctrl+Shift+Esc abre o gerenciador de tarefas gráfico (GNOME System Monitor por padrão, ou MATE/Xfce já instalado). O instalador tenta instalar o gerenciador quando necessário; --verify faz uma auditoria sem alterar configurações. Em notebooks, Alt+F4 pode exigir Fn se F4 estiver no modo multimídia. No KDE a ativação dos lançadores pode exigir novo login.
 
 ### Controles de janela
 
