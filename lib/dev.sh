@@ -34,6 +34,44 @@ setup_dotnet10() {
   dotnet10_available || warn ".NET SDK/runtime 10 ou ASP.NET Core 10 indisponivel; perfil parcial."
 }
 
+# Installer umask 077 must not make a public APT source invisible to apt-cache.
+vscode_apt_source_text() {
+  printf 'Types: deb\nURIs: https://packages.microsoft.com/repos/code\nSuites: stable\nComponents: main\nArchitectures: %s\nSigned-By: %s\n' "$1" "$2"
+}
+vscode_apt_source_repair() {
+  local source_file="$1" expected="$2"
+  [[ -f "$source_file" && ! -L "$source_file" ]] || die "Fonte VS Code nao e arquivo regular."
+  sudo cmp -s "$expected" "$source_file" || die "Fonte VS Code existente possui conteudo diferente; preservada."
+  sudo chmod 0644 "$source_file" || die "Falha ao corrigir permissoes da fonte VS Code."
+  [[ -r "$source_file" ]] || die "Fonte VS Code continua inacessivel."
+}
+setup_vscode_apt_source() (
+  local source_file=/etc/apt/sources.list.d/vscode-hybrid.sources key_file=/usr/share/keyrings/vscode-microsoft.gpg arch tmp
+  arch="$(dpkg --print-architecture)" || die "Arquitetura desconhecida."
+  tmp="$(mktemp -d)" || die "Falha ao criar diretorio temporario."
+  trap 'rm -rf -- "$tmp"' EXIT
+  vscode_apt_source_text "$arch" "$key_file" > "$tmp/vscode.sources"
+  if [[ -e "$source_file" || -L "$source_file" ]]; then
+    vscode_apt_source_repair "$source_file" "$tmp/vscode.sources"
+    [[ -s "$key_file" && -r "$key_file" ]] || die "Chave do repositorio VS Code ausente ou ilegivel."
+    info "Fonte VS Code existente: permissao 0644 verificada."
+    return 0
+  fi
+  if sudo grep -Rqs 'packages.microsoft.com/repos/code' /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null; then
+    info "Repositorio VS Code ja configurado por outra fonte APT."
+    return 0
+  fi
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --show-error --location --retry 2 \
+    https://packages.microsoft.com/keys/microsoft.asc -o "$tmp/microsoft.asc" || die "Falha ao obter chave de assinatura do VS Code."
+  gpg --batch --dearmor -o "$tmp/microsoft.gpg" "$tmp/microsoft.asc" || die "Chave VS Code invalida."
+  if [[ -e "$key_file" || -L "$key_file" ]]; then
+    [[ -f "$key_file" && ! -L "$key_file" ]] && cmp -s "$key_file" "$tmp/microsoft.gpg" || die "Chave VS Code existente possui conteudo diferente; preservada."
+  else
+    sudo install -m 0644 "$tmp/microsoft.gpg" "$key_file" || die "Nao foi possivel instalar chave VS Code."
+  fi
+  sudo install -m 0644 "$tmp/vscode.sources" "$source_file" || die "Falha ao adicionar repositorio VS Code."
+  [[ -r "$source_file" ]] || die "Fonte VS Code inacessivel."
+)
 setup_vscode() {
   if [[ "$(package_family)" == pacman ]]; then
     if has_package code; then
@@ -61,23 +99,10 @@ setup_vscode() {
   confirm "Adicionar repositorio da Microsoft para VS Code?" ||
     die "Repositorio VS Code nao autorizado."
   package_install_safe "Ferramentas de assinatura" curl gnupg ca-certificates
-  if ! grep -Rqs 'packages.microsoft.com/repos/code' /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null; then
-    local temp arch
-    temp="$(mktemp)"
-    curl --fail --show-error --location --retry 2 \
-      https://packages.microsoft.com/keys/microsoft.asc |
-      gpg --batch --yes --dearmor -o "$temp" ||
-      { rm -f -- "$temp"; die "Falha ao obter chave de assinatura do VS Code."; }
-    sudo install -m 0644 "$temp" /usr/share/keyrings/vscode-microsoft.gpg ||
-      { rm -f -- "$temp"; die "Nao foi possivel instalar chave VS Code."; }
-    rm -f -- "$temp"
-    arch="$(dpkg --print-architecture)"
-    printf 'Types: deb\nURIs: https://packages.microsoft.com/repos/code\nSuites: stable\nComponents: main\nArchitectures: %s\nSigned-By: /usr/share/keyrings/vscode-microsoft.gpg\n' "$arch" |
-      sudo tee /etc/apt/sources.list.d/vscode-hybrid.sources >/dev/null ||
-      die "Falha ao adicionar repositorio VS Code."
-    APT_UPDATED=0
-  fi
+  setup_vscode_apt_source || die "Falha ao preparar fonte oficial VS Code."
+  APT_UPDATED=0
   package_install_safe "Visual Studio Code" code
+  command -v code >/dev/null 2>&1 || die "VS Code nao encontrado apos a instalacao."
 }
 
 setup_docker() {
