@@ -49,6 +49,7 @@ DOCKER_ONLY=0
 VIRTUALBOX_ONLY=0
 TOOLS_ONLY=0
 RAM_MODE=""
+LEAN_STARTUP_ONLY=0
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -81,6 +82,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
+  --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
   --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
@@ -117,6 +119,7 @@ while (($#)); do
     --docker-only) DOCKER_ONLY=1; shift ;;
     --virtualbox-only) VIRTUALBOX_ONLY=1; shift ;;
     --tools-only) TOOLS_ONLY=1; shift ;;
+    --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
     --diagnose-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=diagnosticar; shift ;;
     --optimize-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=otimizar; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
@@ -133,6 +136,29 @@ done
 
 if [[ "$OS_RELEASE_FILE" != "/etc/os-release" && "$DRY_RUN" -ne 1 ]]; then
   die "--os-release e exclusivo de --dry-run (na instalacao real usamos /etc/os-release)."
+fi
+
+apply_lean_startup() {
+  if ! command -v python3 >/dev/null; then
+    warn "Inicializacao manual: Python 3 indisponivel; execute --lean-startup depois."
+    return 1
+  fi
+  python3 "$PROJECT_ROOT/scripts/lean-startup.py" apply
+}
+if (( LEAN_STARTUP_ONLY )); then
+  [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
+    (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
+       !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) ||
+    die "--lean-startup deve ser usado isoladamente (aceita --dry-run)."
+  require_cmd python3
+  if (( DRY_RUN )); then exec python3 "$PROJECT_ROOT/scripts/lean-startup.py" plan; fi
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  python3 "$PROJECT_ROOT/scripts/lean-startup.py" plan
+  confirm "Aplicar inicio manual de aplicativos e servicos opcionais? Containers automaticos podem nao iniciar no boot." ||
+    die "Inicializacao manual cancelada."
+  apply_lean_startup
+  exit $?
 fi
 
 # Deteccao por familia; a versao limita apenas fontes externas especificas.
@@ -187,6 +213,7 @@ if (( VIRTUALBOX_ONLY )); then
   confirm "Instalar somente VirtualBox?" || die "Instalacao cancelada."
   sudo -v || die "Autenticacao administrativa falhou."
   setup_virtualbox
+  apply_lean_startup
   exit $?
 fi
 
@@ -226,6 +253,7 @@ if (( DOCKER_ONLY )); then
   confirm "Instalar somente Docker e os componentes selecionados?" || die "Instalacao cancelada."
   sudo -v || die "Autenticacao administrativa falhou."
   setup_docker
+  apply_lean_startup
   exit $?
 fi
 
@@ -239,6 +267,7 @@ if (( BROWSERS_ONLY )); then
   confirm "Instalar somente os navegadores selecionados?" || die "Instalacao cancelada."
   sudo -v || die "Autenticacao administrativa falhou."
   setup_requested_browsers
+  apply_lean_startup
   exit $?
 fi
 
@@ -276,6 +305,7 @@ fi
 info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$PROFILE")"
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
+  info "Inicializacao manual: aplicativos opcionais (incluindo Plank), Docker/containerd e servicos dev conhecidos; CopyQ, Touchegg e servicos essenciais preservados."
   if [[ "$PROFILE" != dev ]]; then
     case "$DESKTOP_KIND" in
       cinnamon) info "Premium Cinnamon: Plank, Magic Lamp via Cinnamon Spices, Papirus, painel e dock (requer X11)." ;;
@@ -349,7 +379,7 @@ require_cmd tee
 if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then
   warn "Sessao visual incompatível ou inacessivel; os recursos comuns e de desenvolvimento serao instalados sem aplicar dock/tema. Premium ficara parcial."
 fi
-confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME?" ||
+confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME e configurar inicio manual dos opcionais? Containers automaticos podem nao iniciar no boot." ||
   die "Instalacao cancelada pelo usuario."
 sudo -v || die "Nao foi possivel obter permissao administrativa."
 
@@ -448,6 +478,7 @@ if (( WITH_VISUAL_PRESETS && VISUAL_ALLOWED )) && [[ "$DESKTOP_KIND" == kde ]]; 
   bash "$PROJECT_ROOT/scripts/catalogo-visual-kde.sh" instalar-todos ||
     die "Falha ao registrar um ou mais presets visuais; consulte o log."
 fi
+apply_lean_startup || warn "Inicializacao manual parcial; consulte o log e execute --lean-startup para revisar."
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
   record_install_step dev
 fi
@@ -474,3 +505,4 @@ elif [[ "$DESKTOP_KIND" == kde ]]; then
   info "Para alternar a barra: bash scripts/perfis-kde.sh listar"
 fi
 info "Faca logout/login se a sessao ainda nao refletir as novas configuracoes."
+
