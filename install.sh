@@ -314,6 +314,9 @@ if (( DRY_RUN )); then
     gnome:*) info "Comum: fontes, Flatpak, GNOME Software e Flathub." ;;
     *) info "Comum: fontes, Flatpak e Flathub; preservar desktop atual." ;;
   esac
+  if [[ "$DESKTOP_KIND" != other ]]; then
+    info "Comum a todos em desktop: Whatsie (com.ktechpit.whatsie, Flathub); sem autostart/login."
+  fi
   if [[ "$DESKTOP_KIND" == cinnamon ]]; then
     info "Comum Cinnamon X11: gestos nativos de touchpad (Touchégg + xdotool, se formato suportado)."
     info "Comum Cinnamon X11: historico da area de transferencia (CopyQ, Win+V)."

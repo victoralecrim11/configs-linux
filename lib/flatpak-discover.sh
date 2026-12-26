@@ -53,3 +53,29 @@ setup_flatpak_discover() {
     info "A disponibilidade da aba Flatpak nao foi verificada automaticamente."
   fi
 }
+
+# Cliente de WhatsApp Web de terceiros; somente instalar, nunca iniciar ou
+# configurar autostart/sessao. Reutiliza o remoto existente (usuario ou sistema).
+whatsie_installed() {
+  command -v flatpak >/dev/null 2>&1 &&
+    { flatpak info --user com.ktechpit.whatsie >/dev/null 2>&1 ||
+      flatpak info --system com.ktechpit.whatsie >/dev/null 2>&1; }
+}
+setup_whatsie() {
+  [[ "${DESKTOP_KIND:-other}" != other ]] || return 0
+  if whatsie_installed; then info "Whatsie Flatpak ja instalado; preservado."; return 0; fi
+  if ! command -v flatpak >/dev/null; then
+    warn "Whatsie indisponivel: Flatpak nao instalado."
+    return 1
+  fi
+  if flatpak_flathub_exists --user; then
+    flatpak install --user -y flathub com.ktechpit.whatsie || return 1
+  elif flatpak_flathub_exists --system; then
+    sudo flatpak install --system -y flathub com.ktechpit.whatsie || return 1
+  else
+    warn "Whatsie indisponivel: remoto Flathub nao configurado."
+    return 1
+  fi
+  whatsie_installed || { warn "Whatsie nao encontrado apos instalacao."; return 1; }
+  info "Whatsie instalado; abra pelo menu quando desejar vincular seu WhatsApp."
+}

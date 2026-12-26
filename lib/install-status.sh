@@ -116,6 +116,14 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
     fi
   fi
+  if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if whatsie_installed; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}whatsie-flatpak"
+    fi
+  fi
   if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]]; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if obsidian_installed; then

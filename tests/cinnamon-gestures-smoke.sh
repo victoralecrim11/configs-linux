@@ -77,6 +77,7 @@ echo '[OK] Gestos: selecao nativa, abas, backup/restore, idempotencia, chaves pe
   events=() installed=0 active=0
   cinnamon_session_ok() { return 0; }
   setup_flatpak_discover() { :; }
+  setup_whatsie() { :; }
   warn() { return 1; }
   info() { :; }
   command() {

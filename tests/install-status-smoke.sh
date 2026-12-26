@@ -20,7 +20,12 @@ printf 'install ok installed'
 SH
 cat > "$TMP/mock/flatpak" <<'SH'
 #!/usr/bin/env bash
-[[ "$1" == info && "${TEST_MISSING_TOOL:-}" != obsidian ]]
+[[ "$1" == info ]] || exit 1
+case "${@: -1}" in
+  com.ktechpit.whatsie) [[ "${TEST_MISSING_TOOL:-}" != whatsie ]] ;;
+  md.obsidian.Obsidian) [[ "${TEST_MISSING_TOOL:-}" != obsidian ]] ;;
+  *) exit 0 ;;
+esac
 SH
 cat > "$TMP/mock/krema" <<'SH'
 #!/usr/bin/env bash
@@ -234,3 +239,15 @@ for missing in virtualbox virtualbox-driver; do
   install_status_check premium none
 done
 unset TEST_MISSING_TOOL
+
+# Whatsie e app de uso geral: inventario de todos os perfis desktop.
+export TEST_MISSING_TOOL=whatsie
+for profile in premium dev full; do
+  if install_status_check "$profile" none; then exit 1; fi
+  [[ "$INSTALL_STATUS_MISSING" == *whatsie-flatpak* ]]
+done
+unset TEST_MISSING_TOOL
+for profile in premium dev full; do
+  install_status_check "$profile" none
+done
+echo '[OK] Whatsie no inventario dos tres perfis desktop'
