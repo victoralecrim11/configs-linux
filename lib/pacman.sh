@@ -31,6 +31,10 @@ package_candidates() {
     pacman:librsvg2-bin) name=librsvg ;;
     pacman:docker.io) name=docker ;;
     pacman:docker-compose-v2|pacman:docker-compose-plugin) name=docker-compose ;;
+    pacman:docker-buildx-plugin) name=docker-buildx ;;
+    apt:docker-compose-v2) printf "%s\n" docker-compose-v2 docker-compose-plugin docker-compose; return ;;
+    apt:docker-buildx-plugin) printf "%s\n" docker-buildx-plugin docker-buildx; return ;;
+    dnf:docker-buildx-plugin|zypper:docker-buildx-plugin) printf "%s\n" docker-buildx-plugin docker-buildx; return ;;
     pacman:aspnetcore-runtime-10.0) name=aspnet-runtime-10.0 ;;
     pacman:google-chrome-stable) printf '%s\n' google-chrome; return ;;
     pacman:microsoft-edge-stable) printf '%s\n' microsoft-edge-stable-bin; return ;;
@@ -55,7 +59,7 @@ package_candidates() {
     dnf:librsvg2-bin|zypper:librsvg2-bin) name=librsvg2-tools ;;
     dnf:docker.io) printf '%s\n' moby-engine docker-ce; return ;;
     zypper:docker.io) name=docker ;;
-    dnf:docker-compose-v2|zypper:docker-compose-v2) printf '%s\n' docker-compose docker-compose-plugin; return ;;
+    dnf:docker-compose-v2|zypper:docker-compose-v2) printf '%s\n' docker-compose-plugin docker-compose; return ;;
     dnf:libfuse2t64) name=fuse-libs ;;
     zypper:libfuse2t64) name=libfuse2 ;;
     dnf:dconf-cli|zypper:dconf-cli) name=dconf ;;

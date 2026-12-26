@@ -56,3 +56,5 @@ O perfil aparece como **`dev-fullstack`** nos comandos e no status. O nome antig
 As consultas `--status`, `--verify-profile`, `--list-profiles` e as simulações `--dry-run` **não escrevem estado**. As configurações visuais permanecem separadas em `~/.local/share/linux-hybrid/profiles/`.
 
 Para investigar instalações parciais, consulte os logs `~/.local/state/linux-hybrid-v2/install-*.log` e o [guia de problemas](solucao-de-problemas.md).
+
+Docker Engine, Compose e Buildx são verificados em Dev/Full; Docker Desktop somente quando solicitado com `--with-docker-desktop` durante a instalação do perfil. `--docker-only` não registra conclusão de perfil. O inventário não testa o daemon nem executa containers.

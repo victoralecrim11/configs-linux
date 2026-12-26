@@ -108,10 +108,10 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Node.js da distribuição e Docker continuam opcionais (`--with-node`, `--with-docker`). Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Docker Engine, Compose e Buildx são padrão no Dev/Full; `--with-docker` é um alias legado. Node.js da distribuição (`--with-node`) e Docker Desktop (`--with-docker-desktop`) são opcionais. Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
@@ -154,14 +154,25 @@ bash install.sh --profile dev-fullstack
 
 As duas alternativas comentadas são comandos opcionais: **remova o `#` apenas da opção escolhida**. O backend usa Pacman, com atualização completa na primeira transação necessária. Leia e confirme as operações do gerenciador de pacotes.
 
+**Docker Engine e Docker Desktop.**
+
+Docker Engine, CLI, Compose e Buildx fazem parte de Dev Fullstack e Full. Para instalar também o aplicativo gráfico, use `--with-docker-desktop`; para instalar apenas Docker sem reaplicar o perfil:
+
+```bash
+bash install.sh --docker-only --with-docker-desktop --dry-run
+bash install.sh --docker-only --with-docker-desktop
+```
+
+Docker Desktop exige x86_64, systemd, KVM e pelo menos 4 GB de RAM; Mint/LMDE e Arch/CachyOS não têm homologação independente. O Desktop não é iniciado pelo instalador. Consulte [compatibilidade e uso](docs/instalacao.md#docker-engine-e-docker-desktop).
+
 **5. Extras opcionais (somente Dev Fullstack/Full).**
 
 ```bash
-# Simulação com Node, Docker, .NET 10 e VS Code
-bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode --dry-run
+# Simulação com Node da distro e Docker Desktop
+bash install.sh --profile dev-fullstack --with-node --with-docker-desktop --dry-run
 
 # Instalação real, se você quiser os três extras
-bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode
+bash install.sh --profile dev-fullstack --with-node --with-docker-desktop
 ```
 
 O VS Code da Microsoft utiliza `visual-studio-code-bin` no **AUR**. A dock Krema, necessária para Premium/Full, também depende do AUR. Se `paru`/`yay` não estiver disponível, o instalador oferece instalar `paru` pelo repositório configurado; o uso do AUR exige **autorização adicional** e revisão do PKGBUILD. Não aceite instruções ou pacotes de terceiros sem conferir a origem.
