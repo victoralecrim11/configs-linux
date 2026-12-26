@@ -9,6 +9,7 @@ grep -Fq 'Microsoft Edge' <<<"$plan"
 if bash install.sh --browsers-only --dry-run >/dev/null 2>&1; then exit 1; fi
 if bash install.sh --profile premium --with-edge --dry-run >/dev/null 2>&1; then exit 1; fi
 source lib/browsers.sh
+source lib/system-tools.sh
 source lib/install-status.sh
 WITH_CHROME=1 WITH_EDGE=1
 [[ "$(install_status_requested_extras)" == chrome,edge ]]

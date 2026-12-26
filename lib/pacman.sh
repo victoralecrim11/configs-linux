@@ -41,6 +41,8 @@ package_candidates() {
     pacman:code) printf '%s\n' visual-studio-code-bin code; return ;;
     pacman:libfuse2t64) name=fuse2 ;;
     pacman:dconf-cli) name=dconf ;;
+    pacman:lm-sensors) name=lm_sensors ;;
+    zypper:lm-sensors) printf "%s\n" sensors lm_sensors; return ;;
     *:plank) printf '%s\n' plank-reloaded plank; return ;;
     apt:libfuse2t64) printf '%s\n' libfuse2t64 libfuse2; return ;;
     dnf:python3-venv|zypper:python3-venv) name=python3 ;;

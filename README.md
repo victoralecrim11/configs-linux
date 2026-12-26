@@ -567,3 +567,78 @@ php artisan serve
 ```
 
 Não instala servidores de banco, Apache ou Nginx, nem inicia serviços. Use bancos existentes ou containers. `--status` e `--verify-profile` verificam pacotes e extensões PHP ausentes. A versão de PHP depende da distro; confira os requisitos do projeto com `composer check-platform-reqs`.
+
+## Busca, hardware e memória (LMDE 7 e demais distros)
+
+Os três perfis incluem ferramentas nativas de busca e diagnóstico, usando os
+repositórios já configurados. Em desktop, também incluem Wine e utilitários gráficos.
+O instalador informa os pacotes indisponíveis no backend e a verificação do perfil
+os identifica como ausentes. Não habilita AUR, multilib ou i386 automaticamente.
+
+| Ferramenta | Uso |
+|---|---|
+| plocate (`locate`) | Busca rápida por nomes de arquivos; o índice é atualizado periodicamente pelo pacote. |
+| ripgrep (`rg`) | Busca de texto em projetos, respeitando .gitignore. |
+| Wine | Executar aplicações Windows compatíveis; em Debian/LMDE, aplicativos 32-bit podem exigir Wine com WoW64 ou arquitetura i386, conforme a versão. |
+| CPU-X, inxi, lshw | CPU, RAM, placa-mãe, GPU e inventário de hardware. |
+| GSmartControl, smartmontools, nvme-cli | Saúde SMART de SSDs/HDDs e NVMe (alternativas ao CrystalDiskInfo). |
+| Discos GNOME, fio | Informações e benchmarks de discos sob demanda; não execute testes de escrita em discos com dados. |
+| lm-sensors, PowerTOP | Temperatura e consumo energético (sem aplicar ajustes de energia automaticamente). |
+| htop, btop, smem | Processos, RAM e PSS (memória proporcional ao compartilhamento). |
+
+Para acrescentar apenas essas ferramentas, sem reinstalar o ambiente de desenvolvimento
+ou modificar o visual:
+
+```bash
+bash install.sh --tools-only --dry-run
+bash install.sh --tools-only
+```
+
+Alguns pacotes, como smartmontools e plocate, podem habilitar seus próprios serviços
+de monitoramento/timers conforme a distribuição. Nenhum monitor adicional é iniciado
+pelo script; não execute `fio`, SMART de escrita, Wine ou PowerTOP autotune automaticamente.
+
+### Investigar RAM utilizada após o login
+
+Abra o terminal na sessão Cinnamon ou KDE, após reiniciar, espere alguns minutos e
+não abra aplicativos pesados antes de medir:
+
+```bash
+bash install.sh --diagnose-ram | tee ~/diagnostico-ram-antes.txt
+```
+
+O relatório é somente leitura, sem sudo, e contém MemAvailable, cache, swap,
+processos RSS/PSS (PSS limitado aos processos acessíveis), consumo por cgroup,
+serviços systemd de sistema e usuário, timers, arquivos XDG de autostart e tempo
+do boot. Tempo de boot não mede RAM; RSS pode contabilizar memória compartilhada
+várias vezes. O autostart é inventário, não prova de execução. Não há valor universal
+de RAM ociosa para Cinnamon: versão, drivers, aplicativos e serviços alteram o resultado.
+
+O modo de otimização é separado da instalação e exige **escolha consciente**:
+
+```bash
+bash install.sh --optimize-ram --dry-run
+bash install.sh --optimize-ram
+```
+
+Revise o consumo e selecione apenas um grupo cuja função você realmente não usa:
+`docker` (Engine e socket; containerd é preservado), `impressao` (CUPS e ativadores),
+`descoberta` (Avahi/mDNS) ou `bluetooth`. O script mostra o impacto, pede que
+digite DESATIVAR e salva as unidades originalmente habilitadas. Desabilita apenas
+a inicialização persistente, **sem parar unidades em uso**, sem mascarar/uninstall
+e sem desabilitar serviços essenciais. Dependências/DBus podem reativar unidades.
+Não desabilite Bluetooth se usar periféricos, nem Docker se containers precisarem
+iniciar automaticamente. Docker Desktop e outros aplicativos de login são apenas
+diagnosticados; não são encerrados.
+
+Após reiniciar nas mesmas condições, compare `bash install.sh --diagnose-ram`
+com o arquivo anterior. Para retornar ao estado de boot anterior, utilize o caminho
+de backup informado na tela (em `~/.local/state/linux-hybrid-v2/ram/`):
+
+```bash
+bash scripts/diagnostico-ram.sh restaurar CAMINHO_DO_BACKUP
+```
+
+O rollback reabilita as unidades previamente habilitadas, sem iniciá-las na hora.
+Não existe limpeza forçada de cache, desativação de swap, atualizações, rede,
+segurança, áudio, gestos, sessão gráfica ou serviços essenciais.
