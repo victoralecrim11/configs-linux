@@ -15,8 +15,12 @@ if [[ "$mode" == --apply ]]; then
   dconf dump /org/cinnamon/desktop/keybindings/ > "$backup"
   echo "Backup: $backup"
 fi
-python3 - "$mode" <<'PY'
-import ast, shlex, shutil, subprocess, sys
+clipboard_status=0
+if [[ "$mode" != --dry-run && "${XDG_SESSION_TYPE:-}" == x11 ]]; then
+  bash "$(dirname -- "${BASH_SOURCE[0]}")/configurar-copyq-cinnamon.sh" "$mode" || clipboard_status=1
+fi
+python3 - "$mode" "$clipboard_status" <<'PY'
+import ast, os, shlex, shutil, subprocess, sys
 mode = sys.argv[1]
 apply = mode == "--apply"
 base = "org.cinnamon.desktop.keybindings"
@@ -40,6 +44,10 @@ monitor = next((app for app in monitors if shutil.which(app)), monitors[0])
 apps = [("Linux Hybrid Settings","cinnamon-settings","<Super>i"),
         ("Linux Hybrid Screenshot","cinnamon-screenshot --area --clipboard","<Super><Shift>S"),
         ("Linux Hybrid Task Manager",monitor,"<Control><Shift>Escape")]
+# Usar o popup da area de transferencia do CopyQ no X11, sem disputar
+# atalhos com o Klipper do KDE ou forcar XWayland em outras sessoes.
+if mode == "--dry-run" or (os.environ.get("XDG_SESSION_TYPE") == "x11" and sys.argv[2] == "0"):
+    apps.append(("Linux Hybrid Clipboard History","copyq menu","<Super>v"))
 def gs(*args):
     return subprocess.check_output(["gsettings",*args],text=True).strip()
 def put(schema,key,value):
@@ -101,7 +109,7 @@ def assign(s,k,a,allowed=(),fresh=False,exact_key=False):
         print("[AVISO] Atalho nao persistiu:",a); return False
     print("[OK]",a,"->",k)
     return True
-failures=0
+failures=int(sys.argv[2])
 for s,k,a in native:
     if apply:
         ok=assign(s,k,a)
