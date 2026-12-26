@@ -168,4 +168,6 @@ bash "$ROOT/tests/adaptive-smoke.sh"
 bash "$ROOT/tests/docker-smoke.sh"
 bash "$ROOT/tests/virtualbox-smoke.sh"
 bash "$ROOT/tests/system-tools-smoke.sh"
+bash "$ROOT/tests/lean-startup-smoke.sh"
 echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."
+

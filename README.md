@@ -653,3 +653,51 @@ bash scripts/diagnostico-ram.sh restaurar CAMINHO_DO_BACKUP
 O rollback reabilita as unidades previamente habilitadas, sem iniciá-las na hora.
 Não existe limpeza forçada de cache, desativação de swap, atualizações, rede,
 segurança, áudio, gestos, sessão gráfica ou serviços essenciais.
+
+
+### Inicialização enxuta (manual por padrão)
+
+Premium, Dev Fullstack e Full mantêm os aplicativos instalados, mas configuram os
+opcionais conhecidos para início manual após a instalação. CopyQ (Win+V), Touchégg,
+desktop, serviços de rede, segurança, atualizações, hardware e timers são preservados.
+Plank continua configurado e pode ser aberto manualmente; aplicar um tema Cinnamon
+abre a dock na sessão atual, mas não a coloca no próximo login.
+
+Para aplicar a política numa instalação existente sem reinstalar pacotes:
+
+```bash
+cd ~/configs-linux
+bash install.sh --lean-startup --dry-run
+bash install.sh --lean-startup
+```
+
+O modo real pede confirmação e cria um backup de autostarts XDG e unidades habilitadas.
+Não termina processos, não remove aplicativos e não mascara unidades systemd.
+A lista é deliberadamente fechada: Docker Engine/socket, containerd, Docker Desktop
+(user service), Ollama, LM Studio (user service), autostart de VMs VirtualBox e entradas
+XDG reconhecidas de Plank, IDEs, navegadores, aplicativos IA/chat e Desktop Commander.
+Entradas desconhecidas, sessões restauradas pelo desktop, preferências internas dos
+aplicativos e unidades ativadas por dependências podem exigir revisão manual.
+Containers/VMs que dependem do boot automático não iniciarão necessariamente sozinhos.
+CUPS, Bluetooth, Avahi e suporte a periféricos não são desativados por padrão;
+use a revisão explícita de grupos em `--optimize-ram` quando não precisar deles.
+
+Iniciar quando necessário:
+
+```bash
+sudo systemctl start docker
+plank
+# ou, para aplicar o estilo/overlay da dock nesta sessão:
+bash scripts/perfis-cinnamon.sh dock on
+```
+
+Reverter (substitua pelo caminho exato informado pelo script):
+
+```bash
+python3 scripts/lean-startup.py restore CAMINHO_DO_BACKUP/backup.json
+```
+
+O backup é criado em `~/.local/state/linux-hybrid-v2/startup/` (ou XDG_STATE_HOME).
+Reinicie depois de salvar seu trabalho e compare `--diagnose-ram` antes/depois sem
+abrir apps pesados. Não existe garantia de atingir 700 MB em qualquer máquina.
+
