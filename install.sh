@@ -21,6 +21,8 @@ source "$PROJECT_ROOT/lib/premium.sh"
 source "$PROJECT_ROOT/lib/full-visual.sh"
 # shellcheck source=lib/docker.sh
 source "$PROJECT_ROOT/lib/docker.sh"
+# shellcheck source=lib/virtualbox.sh
+source "$PROJECT_ROOT/lib/virtualbox.sh"
 # shellcheck source=lib/dev.sh
 source "$PROJECT_ROOT/lib/dev.sh"
 # shellcheck source=lib/browsers.sh
@@ -44,6 +46,7 @@ WITH_NODE=0
 WITH_DOCKER=0
 WITH_DOCKER_DESKTOP=0
 DOCKER_ONLY=0
+VIRTUALBOX_ONLY=0
 TOOLS_ONLY=0
 RAM_MODE=""
 WITH_DOTNET=0
@@ -76,6 +79,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-docker       Alias legado: Docker Engine + Compose + Buildx ja incluidos em Dev/Full
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
+  --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
@@ -111,6 +115,7 @@ while (($#)); do
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
     --docker-only) DOCKER_ONLY=1; shift ;;
+    --virtualbox-only) VIRTUALBOX_ONLY=1; shift ;;
     --tools-only) TOOLS_ONLY=1; shift ;;
     --diagnose-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=diagnosticar; shift ;;
     --optimize-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=otimizar; shift ;;
@@ -143,7 +148,7 @@ info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
 
 if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" ]] &&
-    (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !BROWSERS_ONLY &&
+    (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY &&
        !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE &&
        !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) || die "Modo de ferramentas/RAM deve ser usado isoladamente."
   if [[ -n "$RAM_MODE" ]]; then
@@ -167,6 +172,22 @@ if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
   done < <(system_tools_packages)
   (( ${#missing_tools[@]} == 0 )) || die "Ferramentas ausentes: ${missing_tools[*]}"
   exit 0
+fi
+
+if (( VIRTUALBOX_ONLY )); then
+  [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" ]] &&
+    (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !BROWSERS_ONLY &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE &&
+       !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) || die "--virtualbox-only deve ser usado isoladamente."
+  (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
+  virtualbox_plan
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  require_cmd sudo
+  confirm "Instalar somente VirtualBox?" || die "Instalacao cancelada."
+  sudo -v || die "Autenticacao administrativa falhou."
+  setup_virtualbox
+  exit $?
 fi
 
 if (( DETECT_ONLY )); then exit 0; fi
@@ -275,6 +296,7 @@ if (( DRY_RUN )); then
     info "Dev: GitHub CLI, VS Code, OpenCode, Gemini CLI, agy, SDKs Google e (desktop) Antigravity IDE e Eclipse Java."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
     docker_plan
+    virtualbox_plan
     browser_plan
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi

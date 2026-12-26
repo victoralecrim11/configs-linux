@@ -75,6 +75,12 @@ install_status_check() {
     if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
   )
   if [[ "$profile" != premium ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if virtualbox_installed && virtualbox_driver_available; then
+      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+    else
+      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}virtualbox"
+    fi
     local docker_check
     for docker_check in engine compose buildx; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

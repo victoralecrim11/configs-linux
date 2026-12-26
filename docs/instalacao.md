@@ -343,3 +343,14 @@ flatpak info org.eclipse.Java
 ```
 
 Fontes: [VS Code](https://code.visualstudio.com/docs/setup/linux), [OpenCode](https://opencode.ai/docs), [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Antigravity](https://antigravity.google/docs/getting-started/), [Eclipse Flatpak](https://flathub.org/apps/org.eclipse.Java). Os SDKs usam `~/.local/opt/configs-linux-google/{adk,antigravity-sdk}`; versões de Python ou pacotes incompatíveis deixam o perfil parcial. Atualizações do tarball Antigravity são manuais.
+
+## Oracle VirtualBox
+
+O VirtualBox e padrao em Dev Fullstack/Full e pode ser instalado separadamente:
+
+```bash
+bash install.sh --virtualbox-only --dry-run
+bash install.sh --virtualbox-only
+```
+
+LMDE 7 usa Debian 13 (trixie), LMDE 6 usa Debian 12 (bookworm); Linux Mint convencional usa o codename Ubuntu. O APT verifica a chave Oracle e a disponibilidade da suite antes de registrar o repositorio; escolhe a serie mais recente com candidato. Arch/CachyOS usam DKMS e headers do kernel ativo. Fedora/openSUSE dependem dos repositorios RPM existentes. O instalador nao remove VMs, nao inicia maquinas, nao desativa KVM/Secure Boot nem instala Extension Pack. Se `vboxdrv` faltar, revise headers e reinicie quando houver atualizacao do kernel; Secure Boot pode exigir assinatura. KVM e VirtualBox podem disputar a virtualizacao de hardware: nao descarregue modulos enquanto Docker Desktop ou outras VMs estiverem em uso.

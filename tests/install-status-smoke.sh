@@ -80,7 +80,17 @@ chmod +x "$TMP/mock/docker" "$TMP/mock/dockerd"
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
+cat > "$TMP/mock/VBoxManage" <<'SH'
+#!/usr/bin/env bash
+[[ "${TEST_MISSING_TOOL:-}" != virtualbox ]] && echo 7.2.24
+SH
+cat > "$TMP/mock/modinfo" <<'SH'
+#!/usr/bin/env bash
+[[ "${TEST_MISSING_TOOL:-}" != virtualbox-driver ]]
+SH
+chmod +x "$TMP/mock/VBoxManage" "$TMP/mock/modinfo"
 source "$PROJECT_ROOT/lib/docker.sh"
+source "$PROJECT_ROOT/lib/virtualbox.sh"
 source "$PROJECT_ROOT/lib/dev.sh"
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
@@ -191,11 +201,13 @@ fi
 echo 'Testes de status de instalacao passaram.'
 
 # New desktop tools are required for dev/full, not for the visual-only Premium.
-mv "$TMP/mock/claude-desktop" "$TMP/mock/claude-desktop.disabled"
-if install_status_check dev none; then exit 1; fi
-[[ "$INSTALL_STATUS_MISSING" == *claude-desktop* ]]
-install_status_check premium none
-mv "$TMP/mock/claude-desktop.disabled" "$TMP/mock/claude-desktop"
+(
+  # Nao depender da ausencia do app real no host de desenvolvimento.
+  claude_desktop_installed() { return 1; }
+  if install_status_check dev none; then exit 1; fi
+  [[ "$INSTALL_STATUS_MISSING" == *claude-desktop* ]]
+  install_status_check premium none
+)
 mv "$HOME/.local/bin/desktop-commander-remote" "$HOME/.local/bin/desktop-commander-remote.disabled"
 if install_status_check full none; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *desktop-commander* ]]
@@ -214,3 +226,11 @@ if install_status_check dev docker-desktop; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *docker-desktop* ]]
 install_status_check dev none
 echo '[OK] Docker Engine/Compose/Buildx e Desktop opcional no status'
+
+for missing in virtualbox virtualbox-driver; do
+  export TEST_MISSING_TOOL="$missing"
+  if install_status_check dev none; then exit 1; fi
+  [[ "$INSTALL_STATUS_MISSING" == *virtualbox* ]]
+  install_status_check premium none
+done
+unset TEST_MISSING_TOOL

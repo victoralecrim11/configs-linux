@@ -175,6 +175,7 @@ setup_developer() {
   else warn "Curl indisponivel: NVM nao instalado."; fi
   (( WITH_NODE )) && package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm
   (setup_docker) || warn "Docker incompleto; consulte --verify-profile."
+  (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."
   if [[ "${DESKTOP_KIND:-other}" != other || "$WITH_VSCODE" == 1 ]]; then
     (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."
   fi

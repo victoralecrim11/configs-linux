@@ -108,7 +108,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx, VirtualBox e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Docker Engine, Compose e Buildx são padrão no Dev/Full; `--with-docker` é um alias legado. Node.js da distribuição (`--with-node`) e Docker Desktop (`--with-docker-desktop`) são opcionais. Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
@@ -153,6 +153,17 @@ bash install.sh --profile dev-fullstack
 ```
 
 As duas alternativas comentadas são comandos opcionais: **remova o `#` apenas da opção escolhida**. O backend usa Pacman, com atualização completa na primeira transação necessária. Leia e confirme as operações do gerenciador de pacotes.
+
+**Oracle VirtualBox.**
+
+Incluido em Dev Fullstack e Full. No LMDE 7 usa o repositorio Oracle assinado para Debian 13 (`trixie`, amd64); Mint convencional usa a base Ubuntu, e Arch/CachyOS usam VirtualBox com DKMS e headers do kernel. Fedora/openSUSE usam os pacotes RPM dos repositorios ja configurados, quando disponiveis.
+
+```bash
+bash install.sh --virtualbox-only --dry-run
+bash install.sh --virtualbox-only
+```
+
+O instalador preserva instalacoes existentes e VMs, verifica o modulo `vboxdrv` do kernel ativo e nao instala Extension Pack nem desativa Secure Boot/KVM. Se houver conflito com Docker Desktop/KVM ou assinatura do modulo, verifique antes de alterar o boot. Consulte `--verify-profile dev-fullstack`.
 
 **Docker Engine e Docker Desktop.**
 
