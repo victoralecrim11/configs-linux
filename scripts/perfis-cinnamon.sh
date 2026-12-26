@@ -160,7 +160,7 @@ print('bash "' + arg.replace('\\', '\\\\').replace('%', '%%') + '" --start')
 PY_EXEC
 )"
   fi
-  printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=%s\nX-GNOME-Autostart-enabled=true\n' "$startup" > "$auto"
+  printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=%s\nHidden=true\nX-GNOME-Autostart-enabled=false\n' "$startup" > "$auto"
   [[ "$(gsettings get "$dock_schema" zoom-enabled)" == true ]] || die "Plank nao confirmou zoom-enabled; confira o pacote instalado."
 }
 # Restart after Cinnamon panel and GTK theme changes, not while they are in flight.
@@ -197,6 +197,8 @@ visual_status() {
   local missing=0 key value
   if command -v plank >/dev/null && pgrep -u "$UID" -x plank >/dev/null; then
     info "Plank em execucao: $(plank --version 2>/dev/null || printf 'versao desconhecida')"
+  elif command -v plank >/dev/null && grep -Fxq "Hidden=true" "$auto" 2>/dev/null; then
+    info "Plank instalado, em modo manual (nao iniciado nesta sessao)."
   else
     warn "Plank nao esta em execucao."; missing=1
   fi
@@ -206,7 +208,7 @@ visual_status() {
   if [[ "$(gsettings get "$dock_schema" zoom-enabled 2>/dev/null || true)" != true ]]; then
     warn "Zoom Plank desativado ou indisponivel."; missing=1
   fi
-  [[ -s "$auto" ]] || { warn "Autostart Plank gerenciado ausente."; missing=1; }
+  [[ -s "$auto" ]] || { warn "Entrada gerenciada do Plank ausente."; missing=1; }
   info "Se o zoom estiver configurado mas nao animar, confira suporte ao zoom na compilacao do Plank. Plank Reloaded e uma alternativa X11."
   python3 "$ROOT/scripts/cinnamon-magic-lamp.py" status || missing=1
   info "Log Plank: $state/plank.log"
@@ -227,7 +229,7 @@ if (( dry )); then
     [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel superior 28px sempre visivel."
   fi
   if [[ "$cmd" == aplicar ]]; then info "Wallpaper: $name (classic restaura snapshot original); sem alteracoes."; fi
-  if [[ "$cmd" == dock && "$name" == on || "$cmd" == aplicar && "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then info "Magic Lamp: Cinnamon Spices, instalacao e ativacao sem sudo; Plank: reinicio e verificacao."; fi
+  if [[ "$cmd" == dock && "$name" == on || "$cmd" == aplicar && "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then info "Magic Lamp: Cinnamon Spices, instalacao e ativacao sem sudo; Plank: inicio nesta sessao e modo manual no proximo login."; fi
   exit 0
 fi
 session
@@ -298,3 +300,4 @@ case "$cmd" in
     fi
     ;;
 esac
+
