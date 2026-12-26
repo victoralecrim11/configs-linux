@@ -486,6 +486,20 @@ bash scripts/atalhos-windows-cinnamon.sh --verify
 
 Atalhos são registrados com backup; conflitos pessoais são preservados. No Cinnamon, Win+Shift+S abre o seletor nativo de captura para a área de transferência (o acelerador personalizado usa `S` maiúsculo, necessário no Mint 27), e Ctrl+Shift+Esc abre o gerenciador de tarefas gráfico (GNOME System Monitor por padrão, ou MATE/Xfce já instalado). Todos os perfis de instalação tentam instalar o gerenciador e a ferramenta de backup `dconf` quando necessário; --verify faz uma auditoria sem alterar configurações. Em notebooks, Alt+F4 pode exigir Fn se F4 estiver no modo multimídia. No KDE a ativação dos lançadores pode exigir novo login.
 
+### Histórico da área de transferência (Win+V)
+
+No Cinnamon X11, os três perfis instalam o CopyQ pelo gerenciador de pacotes da distro, se necessário. O atalho `Win+V` abre o menu do histórico (`copyq menu`). O CopyQ inicia automaticamente na sessão Cinnamon e permite selecionar um item copiado anteriormente. O `Ctrl+V` tradicional continua funcionando. No KDE, mantém-se o Klipper nativo; não se força CopyQ em Wayland.
+
+Para aplicar somente os atalhos em um Mint já instalado:
+
+```bash
+sudo apt install copyq
+bash scripts/atalhos-windows-cinnamon.sh --apply
+bash scripts/atalhos-windows-cinnamon.sh --verify
+```
+
+A aplicação preserva associações pessoais e arquivos de autostart existentes; se houver conflito de Win+V ou um gerenciador de clipboard concorrente em execução, avisa em vez de substituir. A auditoria valida o autostart, o monitoramento e o atalho sem ler conteúdos copiados. **Privacidade:** o CopyQ mantém histórico local de itens copiados; não copie segredos desnecessários, revise o histórico e desative o monitoramento nas preferências quando desejar.
+
 ### Gestos do touchpad (Cinnamon X11)
 
 Nos três perfis de instalação, a etapa comum configura os gestos nativos em sessões Cinnamon X11 com formato de bindings reconhecido. Reutiliza Touchégg e instala `xdotool` pelo gerenciador de pacotes se necessário; não adiciona um segundo cliente de gestos.
