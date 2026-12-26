@@ -86,6 +86,7 @@ source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/google-dev.sh"
+source "$PROJECT_ROOT/lib/system-tools.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_BACKEND=debian
 DISTRO_ID=debian

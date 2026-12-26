@@ -11,6 +11,7 @@ install_status_packages() {
     flatpak dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0
   flatpak_store_packages
   php_dev_packages
+  system_tools_packages
   case "$1" in
     premium)
       case "${DESKTOP_KIND:-other}" in

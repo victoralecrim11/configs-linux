@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/lib/php-dev.sh"
 source "$ROOT/lib/dev.sh"
 source "$ROOT/lib/flatpak-discover.sh"
+source "$ROOT/lib/system-tools.sh"
 source "$ROOT/lib/install-status.sh"
 for DISTRO_BACKEND in debian ubuntu lmde mint cachyos pacman fedora dnf zypper; do
   packages="$(php_dev_packages)"

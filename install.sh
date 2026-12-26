@@ -35,6 +35,7 @@ source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 # shellcheck source=lib/common-desktop.sh
 source "$PROJECT_ROOT/lib/common-desktop.sh"
+source "$PROJECT_ROOT/lib/system-tools.sh"
 
 DRY_RUN=0
 YES=0
@@ -43,6 +44,8 @@ WITH_NODE=0
 WITH_DOCKER=0
 WITH_DOCKER_DESKTOP=0
 DOCKER_ONLY=0
+TOOLS_ONLY=0
+RAM_MODE=""
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -73,6 +76,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-docker       Alias legado: Docker Engine + Compose + Buildx ja incluidos em Dev/Full
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
+  --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
+  --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
+  --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
   --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
   --with-vscode       Alias legado: VS Code ja incluido em Dev/Full
   --with-chrome       Google Chrome (opcional, Dev/Full)
@@ -105,6 +111,9 @@ while (($#)); do
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
     --docker-only) DOCKER_ONLY=1; shift ;;
+    --tools-only) TOOLS_ONLY=1; shift ;;
+    --diagnose-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=diagnosticar; shift ;;
+    --optimize-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=otimizar; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
     --with-vscode) WITH_VSCODE=1; shift ;;
     --with-chrome) WITH_CHROME=1; shift ;;
@@ -131,6 +140,34 @@ info "Backend: ${DISTRO_BACKEND:-indisponivel}"
 DESKTOP_KIND="$(detect_desktop)"
 info "Desktop: $DESKTOP_KIND"
 info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
+
+if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
+  [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" ]] &&
+    (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !BROWSERS_ONLY &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE &&
+       !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) || die "Modo de ferramentas/RAM deve ser usado isoladamente."
+  if [[ -n "$RAM_MODE" ]]; then
+    (( !TOOLS_ONLY && !YES )) || die "Modo RAM nao aceita --tools-only nem --yes."
+    if (( DRY_RUN )) && [[ "$RAM_MODE" == otimizar ]]; then
+      exec bash "$PROJECT_ROOT/scripts/diagnostico-ram.sh" otimizar --dry-run
+    fi
+    exec bash "$PROJECT_ROOT/scripts/diagnostico-ram.sh" "$RAM_MODE"
+  fi
+  (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
+  system_tools_plan
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  require_cmd sudo
+  confirm "Instalar somente ferramentas de sistema?" || die "Instalacao cancelada."
+  sudo -v || die "Autenticacao administrativa falhou."
+  setup_system_tools
+  missing_tools=()
+  while IFS= read -r pkg; do
+    has_package "$pkg" || missing_tools+=("$pkg")
+  done < <(system_tools_packages)
+  (( ${#missing_tools[@]} == 0 )) || die "Ferramentas ausentes: ${missing_tools[*]}"
+  exit 0
+fi
 
 if (( DETECT_ONLY )); then exit 0; fi
 if (( LIST_PROFILES )); then
@@ -241,6 +278,7 @@ if (( DRY_RUN )); then
     browser_plan
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
+  system_tools_plan
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
   info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 (quando disponiveis)."
   if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
@@ -368,6 +406,7 @@ fi
 # Esta etapa instala fontes e Flatpak; os registros sao atualizados ao final.
 ACTIVE_STEP="$REQUESTED_INSTALL"
 setup_common_desktop
+setup_system_tools
 setup_dotnet10
 setup_php_dev
 if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
