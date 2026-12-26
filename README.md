@@ -15,6 +15,17 @@ Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plas
 - Cinnamon + X11: perfis Cinnamon/Plank, independentemente da distro.
 - GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop.
 
+## Navegadores opcionais
+
+Instale somente Chrome e Edge, sem repetir todo o perfil de desenvolvimento:
+
+```bash
+bash install.sh --browsers-only --with-chrome --with-edge --dry-run
+bash install.sh --browsers-only --with-chrome --with-edge
+```
+
+Ou inclua as opções no perfil `dev-fullstack` ou `full`. O APT tenta primeiro os repositórios configurados; no amd64 pode obter o DEB oficial por índice APT assinado com chave de fingerprint fixado. Pacman usa o pacote disponível ou AUR mediante confirmação; DNF/Zypper usam somente repositórios já configurados. Não altera o navegador padrão, o Firefox ou perfis de navegação. `--browsers-only` não registra um perfil Dev/Full como concluído.
+
 ## Linux Mint / LMDE (Cinnamon)
 
 Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado e Magic Lamp via Cinnamon Spices em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
@@ -100,7 +111,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Node.js da distribuição e Docker continuam opcionais (`--with-node`, `--with-docker`). `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Node.js da distribuição e Docker continuam opcionais (`--with-node`, `--with-docker`). Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
