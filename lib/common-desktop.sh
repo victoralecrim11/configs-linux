@@ -2,6 +2,7 @@
 # Dependencias e preferencias comuns a todos os perfis.
 setup_common_desktop() {
   setup_flatpak_discover
+  setup_whatsie || warn "Whatsie incompleto; confira --verify-profile e o log."
   package_install_optional "Fontes comuns" fonts-firacode fonts-jetbrains-mono fonts-inter
   if command -v fc-cache >/dev/null 2>&1; then fc-cache -f >/dev/null 2>&1 || warn "fc-cache falhou"; fi
   # Preferencias KDE sao por usuario e nao exigem root.

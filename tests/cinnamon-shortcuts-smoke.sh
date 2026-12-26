@@ -12,6 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   XDG_SESSION_TYPE=x11
   cinnamon_session_ok() { return 0; }
   setup_flatpak_discover() { :; }
+  setup_whatsie() { :; }
   info() { :; }
   warn() { printf '%s\n' "$*" >&2; return 1; }
   command() {

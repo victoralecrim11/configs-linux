@@ -10,6 +10,7 @@ export HOME="$TMP/home"
 export TEST_USER_REMOTE="$TMP/user-flathub"
 export TEST_SYSTEM_REMOTE="$TMP/system-flathub"
 export TEST_LOG="$TMP/flatpak-calls.log"
+export TEST_USER_APP="$TMP/user-whatsie" TEST_SYSTEM_APP="$TMP/system-whatsie"
 export PATH="$TMP/mock:$PATH"
 mkdir -p "$HOME" "$TMP/mock"
 : > "$TEST_LOG"
@@ -25,6 +26,16 @@ case "$*" in
     ;;
   'remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo')
     touch "$TEST_USER_REMOTE"
+    ;;
+  'info --user com.ktechpit.whatsie') [[ -f "$TEST_USER_APP" ]] ;;
+  'info --system com.ktechpit.whatsie') [[ -f "$TEST_SYSTEM_APP" ]] ;;
+  'install --user -y flathub com.ktechpit.whatsie')
+    [[ "${TEST_FAIL_INSTALL:-}" != 1 ]] || exit 1
+    [[ "${TEST_NO_APP:-}" == 1 ]] || touch "$TEST_USER_APP"
+    ;;
+  'install --system -y flathub com.ktechpit.whatsie')
+    [[ "${TEST_FAIL_INSTALL:-}" != 1 ]] || exit 1
+    [[ "${TEST_NO_APP:-}" == 1 ]] || touch "$TEST_SYSTEM_APP"
     ;;
   *) echo "Chamada Flatpak inesperada: $*" >&2; exit 2 ;;
 esac
@@ -96,3 +107,36 @@ for DISTRO_BACKEND in lmde mint; do
   grep -q 'pacote ausente: mintinstall' <<< "$out"
   echo "[OK] $DISTRO_BACKEND: loja Mint e remoto existente preservado"
 done
+
+# Whatsie: usar remoto existente, nao iniciar app, nao duplicar instalacao.
+sudo() { [[ "$1" == flatpak ]] || return 2; "$@"; }
+touch "$TEST_USER_REMOTE" "$TEST_SYSTEM_REMOTE"
+setup_whatsie
+[[ -f "$TEST_USER_APP" && ! -f "$TEST_SYSTEM_APP" ]]
+grep -Fxq 'install --user -y flathub com.ktechpit.whatsie' "$TEST_LOG"
+setup_whatsie
+[[ "$(grep -c '^install ' "$TEST_LOG")" == 1 ]]
+rm -f "$TEST_USER_REMOTE" "$TEST_USER_APP"
+setup_whatsie
+[[ -f "$TEST_SYSTEM_APP" ]]
+grep -Fxq 'install --system -y flathub com.ktechpit.whatsie' "$TEST_LOG"
+touch "$TEST_USER_REMOTE"
+setup_whatsie
+[[ "$(grep -c '^install ' "$TEST_LOG")" == 2 ]]
+rm -f "$TEST_SYSTEM_APP" "$TEST_USER_REMOTE" "$TEST_SYSTEM_REMOTE"
+! setup_whatsie
+[[ "$(grep -c '^install ' "$TEST_LOG")" == 2 ]]
+touch "$TEST_USER_REMOTE"
+TEST_FAIL_INSTALL=1 setup_whatsie && exit 1
+TEST_NO_APP=1 setup_whatsie && exit 1
+DESKTOP_KIND=other
+count="$(wc -l < "$TEST_LOG")"
+setup_whatsie
+[[ "$(wc -l < "$TEST_LOG")" == "$count" ]]
+for profile in premium dev-fullstack full; do
+  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+  grep -q 'Whatsie (com.ktechpit.whatsie, Flathub)' <<< "$out"
+done
+out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --profile full --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+! grep -q 'Whatsie' <<< "$out"
+echo '[OK] Whatsie: escopos, idempotencia, falhas, desktop e dry-run'
