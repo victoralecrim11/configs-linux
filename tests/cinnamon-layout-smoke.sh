@@ -80,7 +80,7 @@ assert d["panels-height"]==["1:48"]
 assert set(d["enabled-applets"])=={"panel1:center:0:menu@cinnamon.org:1","panel1:center:1:grouped-window-list@cinnamon.org:3","panel1:right:0:calendar@cinnamon.org:2"}
 PY
 out="$(bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --dry-run)"
-for binding in '<Super>e' '<Super>l' '<Super>Tab' '<Super><Shift>S' '<Control><Shift>Escape'; do
+for binding in '<Super>e' '<Super>l' '<Super>Tab' '<Super><Shift>S' '<Control><Shift>Escape' '<Super>v'; do
   grep -Fq "$binding" <<< "$out"
 done
 python3 - "$ROOT/assets/cinnamon-catppuccin-skyline.svg" <<'PY'
