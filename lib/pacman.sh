@@ -32,6 +32,8 @@ package_candidates() {
     pacman:docker.io) name=docker ;;
     pacman:docker-compose-v2|pacman:docker-compose-plugin) name=docker-compose ;;
     pacman:aspnetcore-runtime-10.0) name=aspnet-runtime-10.0 ;;
+    pacman:google-chrome-stable) printf '%s\n' google-chrome; return ;;
+    pacman:microsoft-edge-stable) printf '%s\n' microsoft-edge-stable-bin; return ;;
     pacman:code) printf '%s\n' visual-studio-code-bin code; return ;;
     pacman:libfuse2t64) name=fuse2 ;;
     pacman:dconf-cli) name=dconf ;;

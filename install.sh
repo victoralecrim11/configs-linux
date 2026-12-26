@@ -21,6 +21,8 @@ source "$PROJECT_ROOT/lib/premium.sh"
 source "$PROJECT_ROOT/lib/full-visual.sh"
 # shellcheck source=lib/dev.sh
 source "$PROJECT_ROOT/lib/dev.sh"
+# shellcheck source=lib/browsers.sh
+source "$PROJECT_ROOT/lib/browsers.sh"
 # shellcheck source=lib/dev-ai-tools.sh
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 # shellcheck source=lib/google-dev.sh
@@ -39,6 +41,9 @@ WITH_NODE=0
 WITH_DOCKER=0
 WITH_DOTNET=0
 WITH_VSCODE=0
+WITH_CHROME=0
+WITH_EDGE=0
+BROWSERS_ONLY=0
 WITH_VISUAL_PRESETS=0
 DETECT_ONLY=0
 CHECK_SESSION=0
@@ -64,6 +69,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-docker       Incluir Docker (se nao houver podman-docker)
   --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
   --with-vscode       Alias legado: VS Code ja incluido em Dev/Full
+  --with-chrome       Google Chrome (opcional, Dev/Full)
+  --with-edge         Microsoft Edge (opcional, Dev/Full)
+  --browsers-only    Instalar somente os navegadores escolhidos, sem aplicar perfil
   --with-visual-presets  Registrar presets KDE; Cinnamon possui catalogo integrado
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
@@ -91,6 +99,9 @@ while (($#)); do
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
     --with-vscode) WITH_VSCODE=1; shift ;;
+    --with-chrome) WITH_CHROME=1; shift ;;
+    --with-edge) WITH_EDGE=1; shift ;;
+    --browsers-only) BROWSERS_ONLY=1; shift ;;
     --with-visual-presets) WITH_VISUAL_PRESETS=1; shift ;;
     --os-release) (($#>=2)) || die "Falta caminho."; OS_RELEASE_FILE="$2"; shift 2 ;;
     -h|--help) help_text; exit 0 ;;
@@ -140,6 +151,19 @@ if (( CHECK_SESSION )); then
 fi
 (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido; este instalador requer APT, Pacman, DNF ou Zypper."
 
+if (( BROWSERS_ONLY )); then
+  (( WITH_CHROME || WITH_EDGE )) || die "--browsers-only exige --with-chrome e/ou --with-edge."
+  [[ -z "$PROFILE" ]] && (( !WITH_NODE && !WITH_DOCKER && !WITH_VSCODE && !WITH_DOTNET && !WITH_VISUAL_PRESETS )) || die "--browsers-only nao aceita perfil nem outros extras."
+  browser_plan
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  require_cmd sudo
+  confirm "Instalar somente os navegadores selecionados?" || die "Instalacao cancelada."
+  sudo -v || die "Autenticacao administrativa falhou."
+  setup_requested_browsers
+  exit $?
+fi
+
 if [[ -z "$PROFILE" ]]; then
   if (( DRY_RUN )); then
     PROFILE="$([[ "$DISTRO_BACKEND" == lmde ]] && printf dev || printf full)"
@@ -163,7 +187,7 @@ case "$DESKTOP_KIND" in
     [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]]; then VISUAL_ALLOWED=1; fi ;;
 esac
 
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_VSCODE )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_VSCODE || WITH_CHROME || WITH_EDGE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
 if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
@@ -192,6 +216,7 @@ if (( DRY_RUN )); then
     info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento); em desktop: Obsidian, Claude Desktop beta, ChatGPT Desktop e LM Studio conforme disponibilidade."
     info "Dev: GitHub CLI, VS Code, OpenCode, Gemini CLI, agy, SDKs Google e (desktop) Antigravity IDE e Eclipse Java."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
+    browser_plan
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
@@ -288,6 +313,7 @@ run_install_step() {
   ACTIVE_STEP="$step"
   if [[ "$step" == dev ]]; then
     setup_developer
+    (setup_requested_browsers) || warn "Navegadores opcionais incompletos; consulte --verify-profile."
   else
     if (( ! VISUAL_ALLOWED )); then
       warn "Premium visual ignorado por incompatibilidade da sessao."

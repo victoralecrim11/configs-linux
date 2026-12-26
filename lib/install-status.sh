@@ -36,10 +36,12 @@ install_status_extras() {
   case ",$flags," in *,docker,*) printf '%s\n' docker.io ;; esac
   case ",$flags," in *,dotnet,*) printf '%s\n' dotnet-sdk-10.0 ;; esac
   case ",$flags," in *,vscode,*) printf '%s\n' code ;; esac
+  case ",$flags," in *,chrome,*) printf '%s\n' google-chrome-stable ;; esac
+  case ",$flags," in *,edge,*) printf '%s\n' microsoft-edge-stable ;; esac
 }
 install_status_requested_extras() {
   local extras=() item
-  for item in node docker vscode; do
+  for item in node docker vscode chrome edge; do
     local name="WITH_${item^^}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done

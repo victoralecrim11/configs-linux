@@ -13,3 +13,5 @@ jobs:
         run: bash tests/perfis-kde-smoke.sh
       - name: Validar Sweet e dock sem sobreposicao (ambiente isolado)
         run: bash tests/sweet-barra-smoke.sh
+      - name: Validar navegadores opcionais e dry-run
+        run: bash tests/browsers-smoke.sh
