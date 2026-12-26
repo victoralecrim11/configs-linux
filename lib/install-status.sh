@@ -33,7 +33,6 @@ install_status_extras() {
   local flags="${1:-none}"
   [[ "$flags" == "none" || -z "$flags" ]] && return 0
   case ",$flags," in *,node,*) printf '%s\n' nodejs npm ;; esac
-  case ",$flags," in *,docker,*) printf '%s\n' docker.io ;; esac
   case ",$flags," in *,dotnet,*) printf '%s\n' dotnet-sdk-10.0 ;; esac
   case ",$flags," in *,vscode,*) printf '%s\n' code ;; esac
   case ",$flags," in *,chrome,*) printf '%s\n' google-chrome-stable ;; esac
@@ -45,6 +44,7 @@ install_status_requested_extras() {
     local name="WITH_${item^^}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done
+  if (( ${WITH_DOCKER_DESKTOP:-0} )); then extras+=(docker-desktop); fi
   if (( ${#extras[@]} )); then
     local IFS=,
     printf '%s\n' "${extras[*]}"
@@ -73,6 +73,25 @@ install_status_check() {
     install_status_packages "$profile"
     if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
   )
+  if [[ "$profile" != premium ]]; then
+    local docker_check
+    for docker_check in engine compose buildx; do
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if "docker_${docker_check}_installed"; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}docker-$docker_check"
+      fi
+    done
+    if [[ ",$extras," == *,docker-desktop,* ]]; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if docker_desktop_installed; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}docker-desktop"
+      fi
+    fi
+  fi
   if [[ "$profile" != premium ]]; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if (

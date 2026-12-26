@@ -19,6 +19,8 @@ source "$PROJECT_ROOT/lib/krema.sh"
 source "$PROJECT_ROOT/lib/premium.sh"
 # shellcheck source=lib/full-visual.sh
 source "$PROJECT_ROOT/lib/full-visual.sh"
+# shellcheck source=lib/docker.sh
+source "$PROJECT_ROOT/lib/docker.sh"
 # shellcheck source=lib/dev.sh
 source "$PROJECT_ROOT/lib/dev.sh"
 # shellcheck source=lib/browsers.sh
@@ -39,6 +41,8 @@ YES=0
 PROFILE=""
 WITH_NODE=0
 WITH_DOCKER=0
+WITH_DOCKER_DESKTOP=0
+DOCKER_ONLY=0
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -66,7 +70,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --verify-profile N  Conferir pacotes de premium, dev-fullstack ou full
   --yes               Confirmar etapas de instalacao explicitamente
   --with-node         Opcional: incluir tambem Node.js e npm da distro
-  --with-docker       Incluir Docker (se nao houver podman-docker)
+  --with-docker       Alias legado: Docker Engine + Compose + Buildx ja incluidos em Dev/Full
+  --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
+  --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
   --with-vscode       Alias legado: VS Code ja incluido em Dev/Full
   --with-chrome       Google Chrome (opcional, Dev/Full)
@@ -97,6 +103,8 @@ while (($#)); do
     --yes) YES=1; shift ;;
     --with-node) WITH_NODE=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
+    --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
+    --docker-only) DOCKER_ONLY=1; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
     --with-vscode) WITH_VSCODE=1; shift ;;
     --with-chrome) WITH_CHROME=1; shift ;;
@@ -151,9 +159,21 @@ if (( CHECK_SESSION )); then
 fi
 (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido; este instalador requer APT, Pacman, DNF ou Zypper."
 
+if (( DOCKER_ONLY )); then
+  [[ -z "$PROFILE" ]] && (( !BROWSERS_ONLY && !WITH_NODE && !WITH_VSCODE && !WITH_DOTNET && !WITH_VISUAL_PRESETS && !WITH_CHROME && !WITH_EDGE )) || die "--docker-only nao aceita perfil nem outros extras."
+  docker_plan
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  require_cmd sudo
+  confirm "Instalar somente Docker e os componentes selecionados?" || die "Instalacao cancelada."
+  sudo -v || die "Autenticacao administrativa falhou."
+  setup_docker
+  exit $?
+fi
+
 if (( BROWSERS_ONLY )); then
   (( WITH_CHROME || WITH_EDGE )) || die "--browsers-only exige --with-chrome e/ou --with-edge."
-  [[ -z "$PROFILE" ]] && (( !WITH_NODE && !WITH_DOCKER && !WITH_VSCODE && !WITH_DOTNET && !WITH_VISUAL_PRESETS )) || die "--browsers-only nao aceita perfil nem outros extras."
+  [[ -z "$PROFILE" ]] && (( !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_VSCODE && !WITH_DOTNET && !WITH_VISUAL_PRESETS )) || die "--browsers-only nao aceita perfil nem outros extras."
   browser_plan
   (( !DRY_RUN )) || exit 0
   [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
@@ -187,9 +207,10 @@ case "$DESKTOP_KIND" in
     [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]]; then VISUAL_ALLOWED=1; fi ;;
 esac
 
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_VSCODE || WITH_CHROME || WITH_EDGE )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_CHROME || WITH_EDGE )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
+if [[ "$PROFILE" != premium ]]; then WITH_DOCKER=1; fi
 if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
   die "--with-visual-presets exige --profile premium ou --profile full."
 fi
@@ -216,6 +237,7 @@ if (( DRY_RUN )); then
     info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento); em desktop: Obsidian, Claude Desktop beta, ChatGPT Desktop e LM Studio conforme disponibilidade."
     info "Dev: GitHub CLI, VS Code, OpenCode, Gemini CLI, agy, SDKs Google e (desktop) Antigravity IDE e Eclipse Java."
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
+    docker_plan
     browser_plan
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi

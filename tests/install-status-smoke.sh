@@ -67,9 +67,20 @@ esac
 SH
 chmod +x "$TMP/mock/dotnet"
 chmod +x "$TMP/mock/php" "$TMP/mock/composer"
+cat > "$TMP/mock/docker" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  --version) echo 'Docker version 29.0.0' ;;
+  compose|buildx) [[ "${TEST_MISSING_TOOL:-}" != "docker-$1" ]] ;;
+  *) exit 1 ;;
+esac
+SH
+cp "$TMP/mock/docker" "$TMP/mock/dockerd"
+chmod +x "$TMP/mock/docker" "$TMP/mock/dockerd"
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
+source "$PROJECT_ROOT/lib/docker.sh"
 source "$PROJECT_ROOT/lib/dev.sh"
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
@@ -188,4 +199,17 @@ mv "$HOME/.local/bin/desktop-commander-remote" "$HOME/.local/bin/desktop-command
 if install_status_check full none; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *desktop-commander* ]]
 install_status_check premium none
+mv "$HOME/.local/bin/desktop-commander-remote.disabled" "$HOME/.local/bin/desktop-commander-remote"
 echo '[OK] Claude Desktop e Desktop Commander verificados no Dev/Full'
+
+# Docker Engine, Compose e Buildx sao padrao Dev/Full; Desktop somente solicitado.
+export TEST_MISSING_TOOL=docker-compose
+if install_status_check dev none; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *docker-compose* ]]
+install_status_check premium none
+unset TEST_MISSING_TOOL
+docker_desktop_installed() { return 1; }
+if install_status_check dev docker-desktop; then exit 1; fi
+[[ "$INSTALL_STATUS_MISSING" == *docker-desktop* ]]
+install_status_check dev none
+echo '[OK] Docker Engine/Compose/Buildx e Desktop opcional no status'

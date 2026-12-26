@@ -3,3 +3,4 @@ PRETTY_NAME="Linux Mint 27"
 ID=linuxmint
 ID_LIKE="ubuntu debian"
 VERSION_ID="27"
+UBUNTU_CODENAME=resolute

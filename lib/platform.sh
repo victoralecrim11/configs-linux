@@ -2,7 +2,7 @@
 # /etc/os-release e dados, nunca execute seu conteudo. Fixtures nao consultam o host.
 detect_platform() {
   local release_file="${1:-/etc/os-release}"
-  DISTRO_ID="" DISTRO_VERSION="" DISTRO_NAME="" DISTRO_FAMILY=desconhecida DISTRO_BACKEND=""
+  DISTRO_ID="" DISTRO_VERSION="" DISTRO_NAME="" DISTRO_CODENAME="" DISTRO_UBUNTU_CODENAME="" DISTRO_FAMILY=desconhecida DISTRO_BACKEND=""
   local ID="" ID_LIKE="" VERSION_ID="" PRETTY_NAME="" chave valor
   [[ -r "$release_file" ]] || return 1
   while IFS='=' read -r chave valor || [[ -n "$chave" ]]; do
@@ -12,6 +12,8 @@ detect_platform() {
       ID) ID="$valor" ;;
       ID_LIKE) ID_LIKE="$valor" ;;
       VERSION_ID) VERSION_ID="$valor" ;;
+      VERSION_CODENAME) DISTRO_CODENAME="$valor" ;;
+      UBUNTU_CODENAME) DISTRO_UBUNTU_CODENAME="$valor" ;;
       PRETTY_NAME) PRETTY_NAME="$valor" ;;
     esac
   done < "$release_file"

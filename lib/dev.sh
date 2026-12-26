@@ -124,33 +124,6 @@ setup_vscode() {
   vscode_installed || die "VS Code nao instalado ou configuracao de pacote incompleta."
 }
 
-setup_docker() {
-  if has_package podman-docker; then
-    warn "podman-docker presente; nao instalarei Docker Engine para evitar conflitos."
-    return
-  fi
-  package_install_optional "Docker Engine distro" docker.io
-  if [[ "$(package_family)" != apt ]]; then
-    package_install_optional "Docker Compose" docker-compose-v2
-    info "Docker: serviço nao ativado automaticamente; execute sudo systemctl enable --now docker se desejar."
-    return 0
-  fi
-  local compose="" candidate p
-  for p in docker-compose-v2 docker-compose-plugin docker-compose; do
-    candidate="$(LC_ALL=C apt-cache policy "$p" 2>/dev/null | awk '/Candidate:/{print $2;exit}')"
-    if [[ -n "$candidate" && "$candidate" != "(none)" ]]; then
-      compose="$p"; break
-    fi
-  done
-  # Alternativa portavel: Debian usa docker-compose-plugin ou docker-compose-v2
-  if [[ -n "$compose" ]]; then
-    package_install_safe "Docker Compose" "$compose"
-  else
-    warn "Docker Compose nao identificado; instale separadamente de fonte confiavel."
-  fi
-  info "Docker sera mantido na configuracao padrao do sistema; confira permissao do usuario."
-}
-
 # NVM oficial, instalado no HOME do usuario (sem sudo).
 setup_nvm() (
   set +u
@@ -201,7 +174,7 @@ setup_developer() {
   if command -v curl >/dev/null; then setup_nvm || die "Falha na configuracao NVM."
   else warn "Curl indisponivel: NVM nao instalado."; fi
   (( WITH_NODE )) && package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm
-  (( WITH_DOCKER )) && setup_docker
+  (setup_docker) || warn "Docker incompleto; consulte --verify-profile."
   if [[ "${DESKTOP_KIND:-other}" != other || "$WITH_VSCODE" == 1 ]]; then
     (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."
   fi
