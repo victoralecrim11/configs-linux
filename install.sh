@@ -234,6 +234,7 @@ if (( DRY_RUN )); then
   esac
   if [[ "$DESKTOP_KIND" == cinnamon ]]; then
     info "Comum Cinnamon X11: gestos nativos de touchpad (Touchégg + xdotool, se formato suportado)."
+    info "Comum Cinnamon X11: historico da area de transferencia (CopyQ, Win+V)."
   fi
   if (( WITH_VISUAL_PRESETS )); then
     case "$DESKTOP_KIND" in

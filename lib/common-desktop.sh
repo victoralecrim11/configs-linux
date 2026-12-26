@@ -36,6 +36,10 @@ setup_common_desktop() {
        ! command -v xfce4-taskmanager >/dev/null; then
       package_install_optional "Gerenciador de tarefas Cinnamon" gnome-system-monitor
     fi
+    # Win+V precisa de historico: CopyQ e seu popup, somente Cinnamon X11.
+    if [[ "${XDG_SESSION_TYPE:-}" == x11 ]] && ! command -v copyq >/dev/null; then
+      package_install_optional "Historico da area de transferencia Cinnamon" copyq
+    fi
     gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close" || warn "Nao foi possivel configurar botoes Cinnamon."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
     # Gestos nativos: somente em sessao/formato suportado, sem segundo cliente Touchégg.
