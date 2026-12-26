@@ -8,7 +8,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 (
   PROJECT_ROOT="$ROOT" DESKTOP_KIND=cinnamon
   source "$ROOT/lib/common-desktop.sh"
-  events=() dconf_installed=0 monitor_installed=0
+  events=() dconf_installed=0 monitor_installed=0 clipboard_installed=0
+  XDG_SESSION_TYPE=x11
   cinnamon_session_ok() { return 0; }
   setup_flatpak_discover() { :; }
   info() { :; }
@@ -18,6 +19,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
       case "$2" in
         dconf) (( dconf_installed )); return ;;
         gnome-system-monitor) (( monitor_installed )); return ;;
+        copyq) (( clipboard_installed )); return ;;
         mate-system-monitor|xfce4-taskmanager|fc-cache) return 1 ;;
       esac
     fi
@@ -27,12 +29,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     case "$2" in
       dconf-cli) events+=(backup); dconf_installed=1 ;;
       gnome-system-monitor) events+=(monitor); monitor_installed=1 ;;
+      copyq) events+=(clipboard); clipboard_installed=1 ;;
     esac
   }
   gsettings() { :; }
-  bash() { [[ "$1" == "$ROOT/scripts/atalhos-windows-cinnamon.sh" && "$2" == --apply && "$dconf_installed" == 1 && "$monitor_installed" == 1 ]] || return 1; events+=(apply); }
+  bash() { [[ "$1" == "$ROOT/scripts/atalhos-windows-cinnamon.sh" && "$2" == --apply && "$dconf_installed" == 1 && "$monitor_installed" == 1 && "$clipboard_installed" == 1 ]] || return 1; events+=(apply); }
   setup_common_desktop
-  [[ "${events[*]}" == 'backup monitor apply' ]]
+  [[ "${events[*]}" == 'backup monitor clipboard apply' ]]
   events=()
   setup_common_desktop
   [[ "${events[*]}" == apply ]]
@@ -40,7 +43,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo '[OK] Cinnamon: dependencias de backup e monitor antes da aplicacao; instalados preservados'
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
-export HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CURRENT_DESKTOP=X-Cinnamon DBUS_SESSION_BUS_ADDRESS=mock SHORTCUT_STATE="$tmp/state.json"
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" XDG_CURRENT_DESKTOP=X-Cinnamon XDG_SESSION_TYPE=x11 DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS=mock SHORTCUT_STATE="$tmp/state.json"
 mkdir -p "$HOME" "$tmp/bin"
 export PATH="$tmp/bin:$PATH"
 cat > "$tmp/bin/gsettings" <<'PY'
@@ -59,7 +62,7 @@ cat > "$tmp/bin/dconf" <<'MOCK'
 #!/usr/bin/env bash
 printf '[/]\n'
 MOCK
-for app in cinnamon-settings cinnamon-screenshot gnome-system-monitor; do
+for app in cinnamon-settings cinnamon-screenshot gnome-system-monitor copyq; do
   printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/bin/$app"
 done
 chmod +x "$tmp/bin/"*
@@ -98,6 +101,7 @@ a={d[custom(i)]["command"]:d[custom(i)] for i in d[b]["custom-list"]}
 assert a["cinnamon-screenshot --area --clipboard"]["binding"]==["<Super><Shift>S"]
 assert a["gnome-system-monitor"]["binding"]==["<Control><Shift>Escape"]
 assert a["cinnamon-settings"]["binding"]==["<Super>i"]
+assert a["copyq menu"]["binding"]==["<Super>v"]
 # Simulate upgrading the earlier custom accelerator; preserve an extra chord.
 a["cinnamon-screenshot --area --clipboard"]["binding"]=["<Super><Shift>s","<Alt>Print"]
 json.dump(d,open(p,"w"),sort_keys=True)
@@ -113,7 +117,8 @@ a={d[custom(i)]["command"]:d[custom(i)] for i in d[b]["custom-list"]}
 assert a["cinnamon-screenshot --area --clipboard"]["binding"]==["<Alt>Print","<Super><Shift>S"]
 # An unrelated custom binding wins, not the installer.
 a["gnome-system-monitor"]["binding"]=[]
-d[custom("custom9")]["binding"]=["<Super>x","<Shift><Control>Escape"]
+a["copyq menu"]["binding"]=[]
+d[custom("custom9")]["binding"]=["<Super>x","<Shift><Control>Escape","<Super>v"]
 json.dump(d,open(p,"w"),sort_keys=True)
 PY
 if bash "$s" --apply; then echo "Conflito foi aceito"; exit 1; fi
@@ -121,6 +126,6 @@ if bash "$s" --verify; then echo "Conflito nao foi detectado"; exit 1; fi
 python3 - <<'PY'
 import os,json
 d=json.load(open(os.environ["SHORTCUT_STATE"])); b="org.cinnamon.desktop.keybindings"
-assert d[b+".custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/custom9/"]["binding"]==["<Super>x","<Shift><Control>Escape"]
+assert d[b+".custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/custom9/"]["binding"]==["<Super>x","<Shift><Control>Escape","<Super>v"]
 PY
 echo '[OK] Cinnamon: migracao captura, gerenciador, idempotencia, conflitos preservados, verify somente leitura'
