@@ -39,6 +39,7 @@ source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 source "$PROJECT_ROOT/lib/common-desktop.sh"
 source "$PROJECT_ROOT/lib/kde-dark.sh"
 source "$PROJECT_ROOT/lib/system-tools.sh"
+source "$PROJECT_ROOT/lib/xfce-magic-lamp.sh"
 
 DRY_RUN=0
 YES=0
@@ -54,6 +55,7 @@ TOOLS_ONLY=0
 RAM_MODE=""
 LEAN_STARTUP_ONLY=0
 FIX_WINDOW_BUTTONS=0
+XFCE_MAGIC_LAMP=""
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -87,6 +89,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
+  --xfce-magic-lamp on|off|status  Magic Lamp opcional no Mint XFCE X11 (Compiz)
   --fix-window-buttons  Corrigir botoes de janela Cinnamon/GTK sem reinstalar
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
@@ -130,6 +133,11 @@ while (($#)); do
     --tools-only) TOOLS_ONLY=1; shift ;;
     --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
     --fix-window-buttons) FIX_WINDOW_BUTTONS=1; shift ;;
+    --xfce-magic-lamp)
+      (($#>=2)) || die "Falta on|off|status."
+      [[ -z "$XFCE_MAGIC_LAMP" ]] || die "Modo Magic Lamp duplicado."
+      case "$2" in on|off|status) XFCE_MAGIC_LAMP="$2" ;; *) die "Use on|off|status." ;; esac
+      shift 2 ;;
     --diagnose-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=diagnosticar; shift ;;
     --optimize-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=otimizar; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
@@ -160,6 +168,18 @@ apply_lean_startup() {
   fi
   python3 "$PROJECT_ROOT/scripts/lean-startup.py" apply
 }
+if [[ -n "$XFCE_MAGIC_LAMP" ]]; then
+  [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
+    (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
+       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
+       !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) ||
+    die "--xfce-magic-lamp deve ser usado isoladamente (aceita --dry-run)."
+  detect_platform "$OS_RELEASE_FILE" || die "Plataforma nao reconhecida."
+  DESKTOP_KIND="$(detect_desktop)"
+  xfce_magic_lamp_run "$XFCE_MAGIC_LAMP"
+  exit $?
+fi
 if (( FIX_WINDOW_BUTTONS )); then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
@@ -357,6 +377,7 @@ if (( DRY_RUN )); then
           cachyos|pacman) info "Krema: AUR (se helper autorizado e PKGBUILD revisado)" ;;
           *) info "Krema: apenas repositorios configurados" ;;
         esac ;;
+      xfce) info "Premium visual indisponivel em XFCE; somente recursos comuns. Magic Lamp opcional em Mint XFCE X11: --xfce-magic-lamp on." ;;
       *) info "Premium visual indisponivel em $DESKTOP_KIND; instalar apenas os recursos comuns e registrar parcial." ;;
     esac
   fi
