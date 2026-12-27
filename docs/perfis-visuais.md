@@ -11,7 +11,7 @@ O projeto tem **dois tipos diferentes de perfil**:
 | **Instalação** | `premium`, `dev-fullstack`, `full` | Instalar programas e preparar a distribuição com `install.sh`. |
 | **Aparência** | `hybrid-premium`, `sweet`, `kde-padrao-centralizado` | Salvar/trocar tema, ícones, barra, widgets e Krema com `scripts/perfis-kde.sh`. |
 
-**Uma instalação Premium não é um perfil visual salvo.** Alterar a aparência não reinstala programas; instalar ferramentas Dev Fullstack não muda necessariamente o visual.
+**Uma instalação Premium não é um perfil visual salvo.** Alterar a aparência não reinstala programas; instalar ferramentas Dev Fullstack preserva o layout e aplica o esquema escuro. A ativação de qualquer preset usa esquema escuro; restauração explícita conserva o snapshot original.
 
 ### Instalar ou atualizar o repositório
 
@@ -49,7 +49,7 @@ A listagem reúne automaticamente os perfis locais **[SALVO]** (prontos para apl
 | `catppuccin-mocha-videoyt` | Catppuccin Mocha Mauve | on |
 | `garuda-dr460nized` | Inspirado no Garuda | on |
 | `breeze-escuro-dock` | Breeze Dark | on |
-| `breeze-classico` | Breeze clássico | off |
+| `breeze-classico` | Breeze Dark clássico | off |
 | `windows11-modern` | Windows 11 inspirado, Breeze Dark | off |
 
 ```bash

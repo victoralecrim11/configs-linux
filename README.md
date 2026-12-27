@@ -28,7 +28,7 @@ Ou inclua as opções no perfil `dev-fullstack` ou `full`. O APT tenta primeiro 
 
 ## Linux Mint / LMDE (Cinnamon)
 
-Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado e Magic Lamp via Cinnamon Spices em Cinnamon X11, não Krema. Dev preserva o visual. A loja é mintinstall.
+Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado e Magic Lamp via Cinnamon Spices em Cinnamon X11, não Krema. Dev preserva o layout e aplica o modo escuro por padrao. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
@@ -701,3 +701,39 @@ O backup é criado em `~/.local/state/linux-hybrid-v2/startup/` (ou XDG_STATE_HO
 Reinicie depois de salvar seu trabalho e compare `--diagnose-ram` antes/depois sem
 abrir apps pesados. Não existe garantia de atingir 700 MB em qualquer máquina.
 
+
+
+### Botões de janela e tema escuro por padrão
+
+Nos desktops suportados (Cinnamon X11 e KDE Plasma 6), Premium, Dev Fullstack,
+Full e a ativação normal dos presets visuais adotam cores escuras. No Cinnamon,
+mantemos Sweet/Mocha ou uma variante escura instalada (Mint-Y-Dark, preservando a
+cor de destaque quando possível) e sincronizamos a preferência de cor com GTK e
+o portal XApp/GNOME quando as chaves existem. No KDE, um esquema escuro instalado
+é preservado; esquemas claros migram para Breeze Dark, inclusive o preset clássico.
+Restaurar um backup continua sendo restauração exata, não nova aplicação de perfil.
+Aplicativos que impõem tema próprio podem precisar de ajuste interno.
+
+Para corrigir uma instalação Cinnamon já existente, sem reinstalar:
+
+```bash
+cd ~/configs-linux
+git pull --ff-only origin main
+bash install.sh --fix-window-buttons --dry-run
+bash install.sh --fix-window-buttons
+bash scripts/botoes-cinnamon.sh --verify
+```
+
+A correção alinha minimizar/maximizar/fechar à direita no Cinnamon e GTK,
+remove apenas o override conflitante de `Gtk/DecorationLayout` do XSettings e
+ajusta chaves GTK existentes sem apagar outras preferências. No LMDE 7, inclui
+uma regra CSS de contraste restrita ao botão fechar GTK4/libadwaita. Não altera
+a CSS de temas do sistema, nem inicia processos em segundo plano. Arquivos
+simbolicamente ligados são preservados e sinalizados. Feche e reabra o Monitor
+do Sistema para testar; configurações corretas não comprovam a renderização real.
+Os backups ficam em `~/.local/state/linux-hybrid-v2/window-buttons/`.
+Para desfazer a correção (use o caminho exibido):
+
+```bash
+bash scripts/botoes-cinnamon.sh --restore CAMINHO_DO_BACKUP/backup.json
+```

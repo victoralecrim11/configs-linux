@@ -98,6 +98,7 @@ echo '[OK] Gestos: selecao nativa, abas, backup/restore, idempotencia, chaves pe
   sudo() { [[ "$*" == "systemctl enable --now touchegg.service" ]]; active=1; events+=(service); }
   bash() {
     case "$1:$2" in
+      */botoes-cinnamon.sh:--apply) : ;;
       */atalhos-windows-cinnamon.sh:--apply) : ;;
       */gestos-touchpad-cinnamon.sh:--supported) : ;;
       */gestos-touchpad-cinnamon.sh:--apply) (( installed && active )); events+=(gestures);;

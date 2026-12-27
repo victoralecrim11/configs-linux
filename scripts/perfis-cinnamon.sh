@@ -64,6 +64,9 @@ restore() {
   if [[ -f "$b/current" ]]; then cp -- "$b/current" "$state/current"; else rm -f -- "$state/current"; fi
   info "Backup restaurado. Saia e entre na sessao para atualizar a dock."
 }
+repair_window_buttons() {
+  bash "$ROOT/scripts/botoes-cinnamon.sh" --apply || warn "Botoes Cinnamon/GTK: execute scripts/botoes-cinnamon.sh --verify."
+}
 dock_preflight() {
   require_cmd plank
   local key
@@ -246,7 +249,7 @@ case "$cmd" in
     else cinnamon_panel_for_dock off; dock_off; fi;;
   aplicar)
     if [[ "$name" == cinnamon-classic ]]; then
-      if [[ ! -f "$state/original" ]]; then backup; gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
+      if [[ ! -f "$state/original" ]]; then backup; repair_window_buttons; printf '%s\n' "$name" > "$state/current"; info "Visual atual salvo como original."; exit 0; fi
       # O visual classic restaura todo /org/cinnamon/, inclusive gestos.
       # Preservar a configuracao de gestos da sessao; restaurar explicitamente
       # um backup (comando restaurar) continua recuperando o snapshot inteiro.
@@ -256,7 +259,7 @@ case "$cmd" in
       if [[ -n "$gestures_before" ]]; then
         printf '%s\n' "$gestures_before" | dconf load /org/cinnamon/gestures/
       fi
-      gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"
+      repair_window_buttons
       printf '%s\n' "$name" > "$state/current"
       bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos."
       exit 0
@@ -292,7 +295,7 @@ case "$cmd" in
       dock_restart
     fi
     cinnamon_wallpaper_apply "$wallpaper" || die "Falha ao aplicar wallpaper de $name. Use restaurar para recuperar o backup."
-    gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close"
+    repair_window_buttons
     printf '%s\n' "$name" > "$state/current"
     bash "$ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Confira os atalhos nas configuracoes do Cinnamon."
     if [[ "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then

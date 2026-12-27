@@ -1,6 +1,6 @@
 # Linux Mint Debian Edition 7 (LMDE 7 Gigi) — VirtualBox e script
 
-O **LMDE 7 Gigi** usa **Debian 13 Trixie** e Cinnamon. Dev Fullstack preserva o visual; Premium/Full possuem suporte experimental Plank em X11. Mint 22.3 (Ubuntu 24.04) também possui backend próprio. Veja [perfis Cinnamon](perfis-cinnamon.md).
+O **LMDE 7 Gigi** usa **Debian 13 Trixie** e Cinnamon. Dev Fullstack preserva o layout e ativa o tema escuro; Premium/Full possuem suporte experimental Plank em X11. Mint 22.3 (Ubuntu 24.04) também possui backend próprio. Veja [perfis Cinnamon](perfis-cinnamon.md).
 
 ## 1. Instalar LMDE 7 numa máquina virtual VirtualBox
 

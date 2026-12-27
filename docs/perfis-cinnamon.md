@@ -14,7 +14,7 @@ bash install.sh --profile full --dry-run
 bash install.sh --profile full
 ```
 
-Premium instala Plank (ou Plank Reloaded dos repositórios já configurados), Papirus, dconf-cli, curl, certificados, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a borda superior, sempre visível. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev não altera o visual. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
+Premium instala Plank (ou Plank Reloaded dos repositórios já configurados), Papirus, dconf-cli, curl, certificados, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a borda superior, sempre visível. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev preserva o layout e ativa o tema escuro. Todos os presets ativam a preferência escura. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
 
 ## Gerenciamento
 
@@ -55,7 +55,7 @@ O ZIP do Catppuccin pode conter pastas com sufixos `-dark` e `-light`. O instala
 
 Os arquivos ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/themes`. O script valida CSS Cinnamon e GTK3 antes de mover os arquivos baixados e aplica o tema do desktop, dos aplicativos GTK3 e das bordas quando disponíveis. Não executa instaladores externos, não usa sudo e não sobrescreve temas existentes. Se a pasta existente estiver incompleta, informa o problema. Variáveis CINNAMON_SWEET_THEME e CINNAMON_CATPPUCCIN_THEME continuam aceitas para temas personalizados já instalados, inclusive o nome legado Catppuccin-Mocha.
 
-Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à esquerda e aplica um SVG urbano original. GTK4/libadwaita e Flatpak não são alterados. A validação automatizada usa arquivos simulados; teste a aparência em VM.
+Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à esquerda e aplica um SVG urbano original. GTK4/libadwaita recebe preferência escura e, em LMDE 7, ajuste restrito de contraste do botão fechar; não se substituem temas completos. A validação automatizada usa arquivos simulados; teste a aparência em VM.
 
 Magic Lamp: Premium/Full e os perfis macOS, Sweet e Catppuccin instalam e habilitam automaticamente [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) (Cinnamon >= 5.6.8), via ZIP HTTPS oficial do Cinnamon Spices, no diretório de extensões do usuário. A instalação valida o UUID e o conteúdo do arquivo ZIP, preserva outras extensões e cópias existentes, habilita os efeitos Cinnamon e verifica o carregamento pelo D-Bus. Se houver falha, o script informa o erro em vez de declarar sucesso; saia e entre na sessão caso o Cinnamon ainda não tenha carregado a extensão. Burn My Windows e Flipper são opcionais; não configure efeitos concorrentes de minimizar. O Magic Lamp usa a geometria da lista de janelas do Cinnamon; o destino da animação pode ser o painel superior, não o ícone do Plank.
 
@@ -144,3 +144,7 @@ bash scripts/perfis-cinnamon.sh aplicar cinnamon-windows11
 ```
 
 Inspirado em [mint-win11](https://github.com/YasasPasinduFernando/mint-win11) e [mint-win11-desktop](https://github.com/NurMohammadDuari/mint-win11-desktop), sem executar instaladores externos. Usa tema e ícones nativos Mint-Y, barra inferior de 48 px, menu e lista de tarefas existentes centralizados, relógio e bandeja à direita. Preserva IDs dos applets e favoritos, exige painel único com menu e lista de janelas nativos. Plank fica desligado e os atalhos Windows são reaplicados. O wallpaper azul original pode ser substituído via CINNAMON_WINDOWS11_WALLPAPER. O menu é o Cinnamon nativo, não uma cópia do menu Microsoft. Retorne ao visual anterior com `bash scripts/perfis-cinnamon.sh restaurar`.
+
+### Botões e modo escuro
+
+Para reparar a janela do Monitor do Sistema e ativar o modo escuro sem reinstalar, execute `bash install.sh --fix-window-buttons` na sessão Cinnamon X11. Verifique com `bash scripts/botoes-cinnamon.sh --verify` e reabra o aplicativo. O script preserva outras configurações e cria backup quando necessário.

@@ -7,6 +7,7 @@ setup_common_desktop() {
   if command -v fc-cache >/dev/null 2>&1; then fc-cache -f >/dev/null 2>&1 || warn "fc-cache falhou"; fi
   # Preferencias KDE sao por usuario e nao exigem root.
   if [[ "${DESKTOP_KIND:-other}" == kde ]] && kde_wayland_session_ok; then
+    kde_dark_mode || warn "Nao foi possivel aplicar o modo escuro KDE."
     if command -v kwriteconfig6 >/dev/null 2>&1; then
       kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
       kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -41,7 +42,7 @@ setup_common_desktop() {
     if [[ "${XDG_SESSION_TYPE:-}" == x11 ]] && ! command -v copyq >/dev/null; then
       package_install_optional "Historico da area de transferencia Cinnamon" copyq
     fi
-    gsettings set org.cinnamon.desktop.wm.preferences button-layout ":minimize,maximize,close" || warn "Nao foi possivel configurar botoes Cinnamon."
+    bash "$PROJECT_ROOT/scripts/botoes-cinnamon.sh" --apply || warn "Botoes Cinnamon/GTK: execute scripts/botoes-cinnamon.sh --verify."
     bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --apply || warn "Atalhos Cinnamon: confira Configuracoes > Teclado."
     # Gestos nativos: somente em sessao/formato suportado, sem segundo cliente Touchégg.
     local gestures="$PROJECT_ROOT/scripts/gestos-touchpad-cinnamon.sh"
