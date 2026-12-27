@@ -2,6 +2,10 @@
 
 O recurso é um extra isolado para Linux Mint de base Ubuntu, XFCE X11, com a integração mintdesktop e perfil Compiz GSettings `mint` fornecidos pela distribuição. Não se aplica ao XFCE Wayland, Cinnamon, KDE, LMDE ou outras distros. A disponibilidade de pacotes depende dos repositórios APT já configurados; nenhum PPA é acrescentado. O gerenciador Xfwm4 continua a opção padrão nos perfis de instalação, sem novos processos de inicialização automática.
 
+## Barra de tarefas com apenas ícones (independente do Compiz)
+
+Todos os perfis de instalação aplicam `show-labels=false` ao plugin nativo XFCE *Botões de janelas* (`tasklist`). Para usar sem reinstalar, execute `bash install.sh --xfce-taskbar icons` no terminal gráfico; consulte com `status` ou volte a exibir títulos com `labels` (mesmo prefixo). A opção aceita `--dry-run`, não altera agrupamento, atalhos, altura, posição ou WM, e não instala componentes. O efeito deve ser imediato, sem reiniciar o painel.
+
 ## Ativar e consultar
 
 Abra o terminal dentro da sessão gráfica, como usuário normal:
