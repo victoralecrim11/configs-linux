@@ -56,6 +56,7 @@ RAM_MODE=""
 LEAN_STARTUP_ONLY=0
 FIX_WINDOW_BUTTONS=0
 XFCE_MAGIC_LAMP=""
+XFCE_TASKBAR=""
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -89,6 +90,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
+  --xfce-taskbar icons|labels|status  Configurar rotulos da barra de tarefas XFCE
   --xfce-magic-lamp on|off|status  Magic Lamp opcional no Mint XFCE X11 (Compiz)
   --fix-window-buttons  Corrigir botoes de janela Cinnamon/GTK sem reinstalar
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
@@ -133,6 +135,11 @@ while (($#)); do
     --tools-only) TOOLS_ONLY=1; shift ;;
     --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
     --fix-window-buttons) FIX_WINDOW_BUTTONS=1; shift ;;
+    --xfce-taskbar)
+      (($#>=2)) || die "Falta icons|labels|status."
+      [[ -z "$XFCE_TASKBAR" ]] || die "Modo barra XFCE duplicado."
+      case "$2" in icons|labels|status) XFCE_TASKBAR="$2" ;; *) die "Use icons|labels|status." ;; esac
+      shift 2 ;;
     --xfce-magic-lamp)
       (($#>=2)) || die "Falta on|off|status."
       [[ -z "$XFCE_MAGIC_LAMP" ]] || die "Modo Magic Lamp duplicado."
@@ -168,6 +175,17 @@ apply_lean_startup() {
   fi
   python3 "$PROJECT_ROOT/scripts/lean-startup.py" apply
 }
+if [[ -n "$XFCE_TASKBAR" ]]; then
+  [[ -z "$XFCE_MAGIC_LAMP" && -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
+    (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
+       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
+       !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) ||
+    die "--xfce-taskbar deve ser usado isoladamente (aceita --dry-run)."
+  taskbar_args=("$XFCE_TASKBAR")
+  if (( DRY_RUN )); then taskbar_args+=(--dry-run); fi
+  exec bash "$PROJECT_ROOT/scripts/xfce-taskbar.sh" "${taskbar_args[@]}"
+fi
 if [[ -n "$XFCE_MAGIC_LAMP" ]]; then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
@@ -377,7 +395,7 @@ if (( DRY_RUN )); then
           cachyos|pacman) info "Krema: AUR (se helper autorizado e PKGBUILD revisado)" ;;
           *) info "Krema: apenas repositorios configurados" ;;
         esac ;;
-      xfce) info "Premium visual indisponivel em XFCE; somente recursos comuns. Magic Lamp opcional em Mint XFCE X11: --xfce-magic-lamp on." ;;
+      xfce) info "Premium visual completo indisponivel em XFCE; aplicar preferencias comuns da barra nativa. Magic Lamp opcional em Mint XFCE X11: --xfce-magic-lamp on." ;;
       *) info "Premium visual indisponivel em $DESKTOP_KIND; instalar apenas os recursos comuns e registrar parcial." ;;
     esac
   fi
@@ -407,6 +425,9 @@ if (( DRY_RUN )); then
   esac
   if [[ "$DESKTOP_KIND" != other ]]; then
     info "Comum a todos em desktop: Whatsie (com.ktechpit.whatsie, Flathub); sem autostart/login."
+  fi
+  if [[ "$DESKTOP_KIND" == xfce ]]; then
+    info "Comum XFCE: barra nativa com somente icones (sem rotulos); preservar layout e agrupamento."
   fi
   if [[ "$DESKTOP_KIND" == cinnamon ]]; then
     info "Comum Cinnamon X11: botoes minimizar, maximizar e fechar no lado direito; sincronizar GTK, tema escuro padrao e contraste GTK4 no LMDE 7."

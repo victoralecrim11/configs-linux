@@ -60,6 +60,9 @@ setup_common_desktop() {
     else
       info "Gestos personalizados: sessao/formato Cinnamon nao suportado; configuracao existente preservada."
     fi
+  elif [[ "${DESKTOP_KIND:-other}" == xfce ]]; then
+    bash "$PROJECT_ROOT/scripts/xfce-taskbar.sh" icons ||
+      warn "Barra XFCE nao configurada; execute bash install.sh --xfce-taskbar icons na sessao grafica."
   else
     info "Desktop nao-KDE: fontes instaladas; configuracoes visuais e atalhos KDE preservados."
   fi

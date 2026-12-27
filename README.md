@@ -1,6 +1,6 @@
 # Configs Linux — instalador adaptativo
 
-Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon, com Magic Lamp opcional para Mint XFCE X11. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
+Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon, com barra de tarefas só com ícones e Magic Lamp opcional para XFCE. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
 
 | Família | Exemplos | Backend |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plas
 
 - KDE Plasma 6 + Wayland: perfis KDE; dock Krema somente quando disponível.
 - Cinnamon + X11: perfis Cinnamon/Plank, independentemente da distro.
-- GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop. No Mint XFCE X11, o Magic Lamp é um extra isolado e opcional.
+- GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop. No XFCE, todos os perfis ocultam os rótulos dos botões de janelas na barra nativa; no Mint XFCE X11, o Magic Lamp é um extra isolado e opcional.
 
 ## Navegadores opcionais
 
@@ -48,6 +48,18 @@ bash scripts/perfis-cinnamon.sh status
 ```
 
 Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e restauração](docs/perfis-cinnamon.md). Os comandos KDE abaixo são exclusivos do Plasma.
+
+## XFCE — barra de tarefas só com ícones
+
+Premium, Dev Fullstack e Full ocultam os nomes das janelas abertas no painel nativo XFCE, preservando os ícones, agrupamento configurado, atalhos fixados e posição do painel. A mudança não depende de Compiz e não instala outra dock. Para aplicar sem reinstalar o perfil, abra um terminal na sessão gráfica XFCE:
+
+```bash
+bash install.sh --xfce-taskbar icons --dry-run
+bash install.sh --xfce-taskbar icons
+bash install.sh --xfce-taskbar status
+```
+
+Para voltar a mostrar os textos: `bash install.sh --xfce-taskbar labels`. O modo identifica todos os plugins nativos `tasklist` pelo ID real, não altera outros plugins nem reinicia a sessão. Se o painel usar uma extensão de terceiros em vez de *Botões de janelas*, nenhuma alteração será feita. Aplique novamente depois de restaurar ou recriar o painel, se necessário.
 
 ## Linux Mint XFCE — Magic Lamp (opcional)
 
