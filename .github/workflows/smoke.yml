@@ -7,6 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Dependencias dos testes Gio isolados
+        run: |
+          if ! /usr/bin/python3 -c "from gi.repository import Gio, GLib" || ! command -v glib-compile-schemas; then
+            sudo apt-get update
+            sudo apt-get install -y python3-gi libglib2.0-bin
+          fi
       - name: Validar instalador multidistro (sem alterar sistema)
         run: bash tests/smoke.sh
       - name: Validar perfis KDE (ambiente isolado)

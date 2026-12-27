@@ -26,7 +26,7 @@ description() {
     garuda-dr460nized) echo "Sweet Dark, BeautyLine, wallpaper Maldrakor, blur, Magic Lamp e Krema inferior (inspirado no Garuda)" ;;
     breeze-escuro-dock) echo "Breeze Dark, icones Breeze, painel superior e Krema inferior" ;;
     windows11-modern) echo "Windows 11 inspirado: Breeze Dark, painel inferior, menu e tarefas centrais, bandeja direita, wallpaper azul; sem Krema" ;;
-    breeze-classico) echo "Breeze padrao, painel inferior e dock desligada" ;;
+    breeze-classico) echo "Breeze Dark classico, painel inferior e dock desligada" ;;
     *) echo "Perfil desconhecido: $1" >&2; exit 2 ;;
   esac
 }
@@ -176,7 +176,7 @@ register_one() {
     garuda-dr460nized) dock=on; colors=Sweet; icons=BeautyLine; look=Sweet; decoration=__aurorae__svg__Sweet-Dark ;;
     breeze-escuro-dock) dock=on; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
     windows11-modern) dock=off; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
-    breeze-classico) dock=off; colors=BreezeLight; icons=breeze; look=org.kde.breeze.desktop; decoration= ;;
+    breeze-classico) dock=off; colors=BreezeDark; icons=breeze; look=org.kde.breezedark.desktop; decoration= ;;
   esac
   printf '[PLANO] %s (dock=%s): %s\n' "$name" "$dock" "$(description "$name")"
   [[ "$dry" == 0 ]] || return 0

@@ -37,6 +37,7 @@ source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/flatpak-discover.sh"
 # shellcheck source=lib/common-desktop.sh
 source "$PROJECT_ROOT/lib/common-desktop.sh"
+source "$PROJECT_ROOT/lib/kde-dark.sh"
 source "$PROJECT_ROOT/lib/system-tools.sh"
 
 DRY_RUN=0
@@ -50,6 +51,7 @@ VIRTUALBOX_ONLY=0
 TOOLS_ONLY=0
 RAM_MODE=""
 LEAN_STARTUP_ONLY=0
+FIX_WINDOW_BUTTONS=0
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -82,6 +84,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
+  --fix-window-buttons  Corrigir botoes de janela Cinnamon/GTK sem reinstalar
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
@@ -120,6 +123,7 @@ while (($#)); do
     --virtualbox-only) VIRTUALBOX_ONLY=1; shift ;;
     --tools-only) TOOLS_ONLY=1; shift ;;
     --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
+    --fix-window-buttons) FIX_WINDOW_BUTTONS=1; shift ;;
     --diagnose-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=diagnosticar; shift ;;
     --optimize-ram) [[ -z "$RAM_MODE" ]] || die "Modo RAM duplicado."; RAM_MODE=otimizar; shift ;;
     --with-dotnet) WITH_DOTNET=1; shift ;;
@@ -145,6 +149,18 @@ apply_lean_startup() {
   fi
   python3 "$PROJECT_ROOT/scripts/lean-startup.py" apply
 }
+if (( FIX_WINDOW_BUTTONS )); then
+  [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
+    (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
+       !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !WITH_NODE && !WITH_DOCKER &&
+       !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) ||
+    die "--fix-window-buttons deve ser usado isoladamente (aceita --dry-run)."
+  if (( DRY_RUN )); then
+    info "SIMULACAO: sincronizar botoes do Cinnamon, GNOME/GTK, tema escuro e corrigir contraste GTK4 no LMDE 7; sem alteracoes."
+    exit 0
+  fi
+  exec bash "$PROJECT_ROOT/scripts/botoes-cinnamon.sh" --apply
+fi
 if (( LEAN_STARTUP_ONLY )); then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
@@ -305,6 +321,7 @@ fi
 info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$PROFILE")"
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
+  if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
   info "Inicializacao manual: aplicativos opcionais (incluindo Plank), Docker/containerd e servicos dev conhecidos; CopyQ, Touchegg e servicos essenciais preservados."
   if [[ "$PROFILE" != dev ]]; then
     case "$DESKTOP_KIND" in
@@ -348,6 +365,7 @@ if (( DRY_RUN )); then
     info "Comum a todos em desktop: Whatsie (com.ktechpit.whatsie, Flathub); sem autostart/login."
   fi
   if [[ "$DESKTOP_KIND" == cinnamon ]]; then
+    info "Comum Cinnamon X11: botoes minimizar, maximizar e fechar no lado direito; sincronizar GTK, tema escuro padrao e contraste GTK4 no LMDE 7."
     info "Comum Cinnamon X11: gestos nativos de touchpad (Touchégg + xdotool, se formato suportado)."
     info "Comum Cinnamon X11: historico da area de transferencia (CopyQ, Win+V)."
   fi

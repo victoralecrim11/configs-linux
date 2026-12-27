@@ -31,6 +31,7 @@ printf '#!/bin/sh\nexit 1\n' > "$TMP/mock/pgrep"
 printf '#!/bin/sh\nexit 0\n' > "$TMP/mock/pkill"
 # Jamais execute a Krema real em um teste isolado: mocka o binario tambem.
 printf '#!/bin/sh\nexit 0\n' > "$TMP/mock/krema"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/mock/plasma-apply-colorscheme"
 # APIs KDE e KConfig falsas: testes nao acessam o painel real nem alteram ~/.config real.
 cat > "$TMP/mock/busctl" <<'MOCKBUS'
 #!/usr/bin/env bash

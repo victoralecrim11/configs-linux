@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 umask 077
 source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/kde-wallpaper.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/kde-dark.sh"
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -690,6 +691,10 @@ apply_profile() {
   fi
   if command -v qdbus6 >/dev/null 2>&1; then
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+  fi
+  # Activations default to dark; exact rollback is not a new activation.
+  if [[ -z "$custom_dir" ]]; then
+    kde_dark_mode "$CONFIG_DIR" || msg "AVISO: confira o esquema escuro em Configuracoes > Cores."
   fi
   # Only catalog recipes receive a fixed wallpaper. Personal snapshots and
   # rollback retain their own per-monitor and lock-screen settings.

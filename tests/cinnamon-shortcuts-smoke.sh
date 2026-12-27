@@ -34,12 +34,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     esac
   }
   gsettings() { :; }
-  bash() { [[ "$1" == "$ROOT/scripts/atalhos-windows-cinnamon.sh" && "$2" == --apply && "$dconf_installed" == 1 && "$monitor_installed" == 1 && "$clipboard_installed" == 1 ]] || return 1; events+=(apply); }
+  bash() { if [[ "$1" == "$ROOT/scripts/botoes-cinnamon.sh" && "$2" == --apply ]]; then events+=(buttons); return 0; fi; [[ "$1" == "$ROOT/scripts/atalhos-windows-cinnamon.sh" && "$2" == --apply && "$dconf_installed" == 1 && "$monitor_installed" == 1 && "$clipboard_installed" == 1 ]] || return 1; events+=(apply); }
   setup_common_desktop
-  [[ "${events[*]}" == 'backup monitor clipboard apply' ]]
+  [[ "${events[*]}" == 'backup monitor clipboard buttons apply' ]]
   events=()
   setup_common_desktop
-  [[ "${events[*]}" == apply ]]
+  [[ "${events[*]}" == "buttons apply" ]]
 )
 echo '[OK] Cinnamon: dependencias de backup e monitor antes da aplicacao; instalados preservados'
 tmp="$(mktemp -d)"
