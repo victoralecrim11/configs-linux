@@ -25,7 +25,7 @@ setup_dotnet10() {
       pkg="$(dpkg-deb --field "$tmp" Package 2>/dev/null || true)"
       [[ "$pkg" == packages-microsoft-prod ]] ||
         { rm -f -- "$tmp"; die "Pacote Microsoft inesperado."; }
-      sudo dpkg -i "$tmp" || { rm -f -- "$tmp"; die "Falha ao configurar feed Microsoft."; }
+      profile_dpkg_install -i "$tmp" || { rm -f -- "$tmp"; die "Falha ao configurar feed Microsoft."; }
       rm -f -- "$tmp"
       APT_UPDATED=0
     fi

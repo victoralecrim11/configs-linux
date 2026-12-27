@@ -53,7 +53,7 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 | **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, compiladores, Python, Java 21, Maven, PHP, Composer, Docker Engine/Compose/Buildx e utilitários |
 | **Full** | `bash install.sh --profile full` | Premium + Dev Fullstack |
 
-Sem `--profile`, o instalador exibe uma seleção interativa no Konsole. Para automações não interativas, informe o perfil e `--yes` explicitamente (inclusive quando autorizar repositórios de terceiros). **Nunca execute `sudo bash install.sh`.** O script solicita `sudo` somente quando necessário.
+Sem `--profile`, o instalador exibe uma seleção no terminal. A seleção de um perfil, por comando ou menu, autoriza automaticamente todas as suas etapas e os extras explicitamente solicitados, inclusive repositórios de terceiros documentados. `--yes` permanece compatível, mas não é necessário para perfis. Use `--interactive` para restaurar as perguntas de cada etapa ou `--dry-run` para conferir o plano. Não combine `--interactive` com `--yes`. APT usa debconf não interativo, preserva conffiles existentes e lista reinícios pendentes do needrestart; DNF/Zypper confirmam instalações após a simulação e o bloqueio de remoções. Pacman e AUR mantêm a revisão nativa de transações/PKGBUILD, sem `--noconfirm`. Senhas sudo e eventuais diálogos externos de segurança não são automatizados. Os modos isolados permanecem com as confirmações originais. **Nunca execute `sudo bash install.sh`.**
 
 
 ### Alias de compatibilidade do Dev Fullstack
@@ -132,7 +132,7 @@ No CachyOS, inicie com `sudo pacman -Syu --needed git`, clone o repositório e r
 
 Os nomes dos pacotes são traduzidos internamente (ex.: `build-essential` → `base-devel`, `openjdk-21-jdk` → `jdk21-openjdk`, `fonts-inter` → `inter-font`, `plasma-discover` → `discover`). Verificação de status usa `pacman -Q`, não `dpkg-query`.
 
-Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. O acesso ao AUR requer uma segunda confirmação. O VS Code pode depender do AUR; o .NET padrão, Docker Engine e o extra `--with-node` usam pacotes dos repositórios nativos; Docker Desktop usa pacote experimental oficial com confirmação. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
+Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. No modo automático, a autorização do instalador é dada pela seleção do perfil; a revisão interativa no próprio helper AUR permanece obrigatória. O VS Code pode depender do AUR; o .NET padrão, Docker Engine e o extra `--with-node` usam pacotes dos repositórios nativos; Docker Desktop usa pacote experimental oficial com confirmação. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
 
 O status confirma presença de **pacotes** e execução registrada, não garante que a dock, o painel ou um tema funcionem perfeitamente na versão atual do Plasma. Faça snapshot da VM antes de testar `premium` e `full`.
 
@@ -149,7 +149,7 @@ bash scripts/catalogo-visual-kde.sh listar
 bash scripts/perfis-kde.sh listar
 ```
 
-O `--with-visual-presets` pede confirmação específica, baixa temas externos (Sweet e Layan), executa o instalador upstream do Layan como usuário normal e **registra sem ativar** os sete perfis. Perfis já salvos permanecem intactos. `--with-visual-presets` não é permitido com `--profile dev-fullstack` e não afeta a instalação padrão sem a flag. Para ativar, use `bash scripts/perfis-kde.sh aplicar NOME`.
+O `--with-visual-presets` é autorizado pela seleção explícita dessa opção (ou por confirmação com `--interactive`), baixa temas externos (Sweet e Layan), executa o instalador upstream do Layan como usuário normal e **registra sem ativar** os sete perfis. Perfis já salvos permanecem intactos. `--with-visual-presets` não é permitido com `--profile dev-fullstack` e não afeta a instalação padrão sem a flag. Para ativar, use `bash scripts/perfis-kde.sh aplicar NOME`.
 
 
 ### Alternar KDE original ↔ Premium

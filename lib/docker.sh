@@ -165,7 +165,7 @@ docker_install_local_rpm() {
   if grep -Eiq '^[[:space:]]*(Removing|Remove|Erasing|Removed|Obsoleting|Replacing)([[:space:]:]|$)|packages? to remove|[1-9][0-9]*[[:space:]]+packages? (to be )?removed' <<< "$simulation"; then
     warn "Transacao Docker Desktop removeria/substituiria pacotes; cancelada."; return 1
   fi
-  sudo dnf install "$1"
+  profile_rpm_install dnf install "$1"
 }
 setup_docker_desktop() (
   local asset sha work file
@@ -195,7 +195,7 @@ setup_docker_desktop() (
     apt)
       [[ "$(dpkg-deb -f "$file" Package)" == docker-desktop && "$(dpkg-deb -f "$file" Architecture)" == amd64 ]] || return 1
       LC_ALL=C apt-get --simulate --no-remove install "$file" || return 1
-      sudo apt-get --no-remove install -y "$file" || return 1 ;;
+      profile_apt_install --no-remove install -y "$file" || return 1 ;;
     dnf)
       [[ "$(rpm -qp --qf '%{NAME} %{ARCH}' "$file")" == 'docker-desktop x86_64' ]] || return 1
       docker_install_local_rpm "$file" || return 1 ;;

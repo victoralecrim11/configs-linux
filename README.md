@@ -111,6 +111,8 @@ Escolha **apenas o perfil que deseja instalar**:
 | **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx, VirtualBox e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
+**Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
+
 O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Docker Engine, Compose e Buildx são padrão no Dev/Full; `--with-docker` é um alias legado. Node.js da distribuição (`--with-node`) e Docker Desktop (`--with-docker-desktop`) são opcionais. Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
@@ -227,7 +229,7 @@ Feche e reabra a loja gráfica; faça logout/login (ou reinicie) se os apps Flat
 
 O backend CachyOS instala pacotes oficiais via **Pacman** e evita o uso isolado de `pacman -Sy` (atualizações parciais). `--yes` não ignora as confirmações do Pacman nem as autorizações exigidas para o AUR. Arch genérico e derivadas usam o mesmo adaptador Pacman, sem instalar automaticamente o helper exclusivo do CachyOS.
 
-No CachyOS, o script mapeia nomes de pacotes APT para equivalentes Pacman, integra Flatpak/Package Installer, utiliza `dotnet-sdk-10.0` para .NET 10 e solicita confirmação para o uso do AUR com Krema ou VS Code. Os perfis visuais KDE são separados dos perfis de instalação, e os snapshots pessoais permanecem locais.
+No CachyOS, o script mapeia nomes de pacotes APT para equivalentes Pacman, integra Flatpak/Package Installer, utiliza `dotnet-sdk-10.0` para .NET 10 e mantém a revisão do helper AUR com Krema ou VS Code. Os perfis visuais KDE são separados dos perfis de instalação, e os snapshots pessoais permanecem locais.
 
 ## Perfis de instalação e status
 
@@ -308,7 +310,7 @@ bash install.sh --profile full --with-visual-presets --dry-run
 bash install.sh --profile full --with-visual-presets
 ```
 
-O instalador pede confirmação adicional: registra os sete perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
+O instalador confirma automaticamente (ou pede confirmação com `--interactive`): registra os sete perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
 
 O perfil `catppuccin-mocha-videoyt` segue o vídeo [COMO DEIXAR SEU LINUX LINDO!](https://youtu.be/usXZBNjo8gI): Catppuccin Mocha Mauve, painel KDE superior sempre visível e dock Krema inferior em ocultação automática. O wallpaper japonês do trem e os widgets/calendário do vídeo não são distribuídos pelo preset, pois sua origem e licença ainda não foram confirmadas. O perfil novo é registrado sem aplicar a sessão.\n\nA instalação dos temas de terceiros exige Git e internet; a dock Krema precisa estar instalada separadamente. O catálogo não publica snapshots pessoais e não garante reprodução pixel a pixel. Consulte [perfis KDE](docs/perfis-visuais.md) e [recursos visuais](docs/recursos-visuais.md) para detalhes e limitações.
 

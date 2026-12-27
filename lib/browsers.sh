@@ -51,7 +51,7 @@ browser_apt_bootstrap() (
   [[ "$(dpkg-deb -f "$file" Package)" == "$pkg" && "$(dpkg-deb -f "$file" Architecture)" == "$arch" ]] || return 1
   # Use the configured distro repositories for dependencies, and never remove packages.
   LC_ALL=C apt-get --simulate --no-remove install "$file" || return 1
-  sudo apt-get --no-remove install -y "$file" || return 1
+  profile_apt_install --no-remove install -y "$file" || return 1
 )
 setup_browser() {
   local pkg="$1"
