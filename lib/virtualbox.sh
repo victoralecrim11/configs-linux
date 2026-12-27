@@ -91,7 +91,7 @@ virtualbox_install_apt() {
   done
   # A versao exata garante que uma fonte existente de outra suite nao seja usada.
   LC_ALL=C apt-get --simulate --no-remove install "${deps[@]}" "$pkg" || return 1
-  sudo apt-get --no-remove install -y "${deps[@]}" "$pkg"
+  profile_apt_install --no-remove install -y "${deps[@]}" "$pkg"
 }
 virtualbox_install_pacman() {
   local base headers

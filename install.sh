@@ -42,6 +42,8 @@ source "$PROJECT_ROOT/lib/system-tools.sh"
 
 DRY_RUN=0
 YES=0
+INTERACTIVE=0
+PROFILE_AUTOMATIC=0
 PROFILE=""
 WITH_NODE=0
 WITH_DOCKER=0
@@ -77,7 +79,8 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --status            Listar perfis de instalacao registrados e pacotes atuais
   --list-profiles     Alias de --status (nao lista perfis visuais KDE)
   --verify-profile N  Conferir pacotes de premium, dev-fullstack ou full
-  --yes               Confirmar etapas de instalacao explicitamente
+  --yes               Confirmar etapas (ja e o padrao na instalacao por perfil)
+  --interactive       Voltar a perguntar antes de cada etapa do perfil
   --with-node         Opcional: incluir tambem Node.js e npm da distro
   --with-docker       Alias legado: Docker Engine + Compose + Buildx ja incluidos em Dev/Full
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
@@ -102,6 +105,8 @@ Perfis visuais completos: Cinnamon X11 e KDE Plasma 6/Wayland; outras sessoes re
 Compatibilidade de pacotes e feeds externos e verificada separadamente.
 Os extras dev sao opcionais para evitar adicionar repositorios sem necessidade.
 Sem --profile, escolha interativa quando executado no terminal.
+Selecionar um perfil autoriza suas etapas, inclusive repositorios documentados.
+Senha sudo, conflitos Pacman, revisao AUR e dialogos externos de seguranca podem exigir intervencao.
 HELP
 }
 
@@ -116,6 +121,7 @@ while (($#)); do
       (($#>=2)) || die "Falta perfil para --verify-profile."
       VERIFY_PROFILE="$2"; shift 2 ;;
     --yes) YES=1; shift ;;
+    --interactive) INTERACTIVE=1; shift ;;
     --with-node) WITH_NODE=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
@@ -137,6 +143,11 @@ while (($#)); do
     *) die "Argumento desconhecido: $1. Execute --help." ;;
   esac
 done
+
+if (( INTERACTIVE && YES )); then die "--interactive e --yes sao mutuamente exclusivos."; fi
+if (( INTERACTIVE )) && { (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS )) || [[ -n "$VERIFY_PROFILE" || -n "$RAM_MODE" ]]; }; then
+  die "--interactive e exclusivo da instalacao por perfil."
+fi
 
 if [[ "$OS_RELEASE_FILE" != "/etc/os-release" && "$DRY_RUN" -ne 1 ]]; then
   die "--os-release e exclusivo de --dry-run (na instalacao real usamos /etc/os-release)."
@@ -318,7 +329,19 @@ if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
   die "--with-visual-presets exige --profile premium ou --profile full."
 fi
 
+# Escolher um perfil (via flag ou menu) autoriza apenas as etapas desse perfil
+# e os extras selecionados. Modos isolados ja retornaram acima e ficam inalterados.
+if (( ! INTERACTIVE )); then
+  YES=1
+  PROFILE_AUTOMATIC=1
+fi
 info "Perfil: $([[ "$PROFILE" == dev ]] && printf dev-fullstack || printf %s "$PROFILE")"
+if (( PROFILE_AUTOMATIC )); then
+  info "Confirmacoes do perfil: automaticas (use --interactive para revisar cada etapa)."
+  info "Inclui repositorios de terceiros documentados e extras selecionados; revise com --dry-run."
+else
+  info "Confirmacoes do perfil: interativas."
+fi
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
@@ -351,7 +374,7 @@ if (( DRY_RUN )); then
   info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
   info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 (quando disponiveis)."
   if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
-    info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, mediante confirmacao."
+    info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, conforme modo de confirmacao."
   fi
   case "$DESKTOP_KIND:$DISTRO_BACKEND" in
     other:*) info "Comum: fontes, Flatpak e Flathub; sem ajustes graficos." ;;
@@ -378,8 +401,8 @@ if (( DRY_RUN )); then
   fi
   case "$DISTRO_FAMILY" in
     pacman) info "Instalacao real: confirmacao, backup, Pacman -Syu completo e revisao interativa de conflitos." ;;
-    apt) info "Instalacao real: confirmacao, backup, simulacao APT e bloqueio de remocoes." ;;
-    *) info "Instalacao real: confirmacao, preflight RPM e revisao de transacao sem allowerasing." ;;
+    apt) info "Instalacao real: backup, simulacao APT e bloqueio de remocoes; configuracoes de pacotes preservadas no modo automatico." ;;
+    *) info "Instalacao real: preflight RPM e bloqueio de remocoes sem allowerasing." ;;
   esac
   info "Pacotes candidatos serao verificados durante instalacao real; nenhuma fonte externa de outra versao sera aplicada."
   exit 0

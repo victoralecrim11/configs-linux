@@ -150,7 +150,7 @@ setup_chatgpt_desktop() {
       rm -rf -- "$temp"
       die "APT removeria pacotes ao instalar ChatGPT."
     fi
-    sudo apt-get install --no-remove -y "$pkg" || { rm -rf -- "$temp"; die "Falha ao instalar ChatGPT Desktop."; }
+    profile_apt_install install --no-remove -y "$pkg" || { rm -rf -- "$temp"; die "Falha ao instalar ChatGPT Desktop."; }
     rm -rf -- "$temp"
   fi
   dev_ai_command_exists chatgpt || die "ChatGPT Desktop nao encontrado apos instalacao."

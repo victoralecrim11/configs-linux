@@ -155,7 +155,19 @@ pacman_install_safe() {
 }
 
 # DNF/Zypper: consulte os repositorios existentes e nao habilite repos externos.
-# A transacao interativa permite revisar conflitos; nenhuma opcao allowerasing.
+# A simulacao bloqueia remocoes antes da transacao; nenhuma opcao allowerasing.
+profile_rpm_install() {
+  local backend="$1"; shift
+  if (( ${PROFILE_AUTOMATIC:-0} )); then
+    case "$backend" in
+      dnf) sudo dnf -y "$@" ;;
+      zypper) sudo zypper --non-interactive "$@" ;;
+      *) return 1 ;;
+    esac
+  else
+    sudo "$backend" "$@"
+  fi
+}
 rpm_install_safe() {
   local label="$1" raw pkg family simulation rc=0
   shift
@@ -184,8 +196,8 @@ rpm_install_safe() {
   fi
   info "$label: instalando ${wanted[*]}"
   case "$family" in
-    dnf) sudo dnf install "${wanted[@]}" || die "Falha DNF ($label)" ;;
-    zypper) sudo zypper install --no-recommends "${wanted[@]}" || die "Falha Zypper ($label)" ;;
+    dnf) profile_rpm_install dnf install "${wanted[@]}" || die "Falha DNF ($label)" ;;
+    zypper) profile_rpm_install zypper install --no-recommends "${wanted[@]}" || die "Falha Zypper ($label)" ;;
   esac
 }
 package_install_safe() {

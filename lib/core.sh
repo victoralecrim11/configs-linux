@@ -57,7 +57,8 @@ require_kde_wayland_session() {
 }
 confirm() {
   local resposta=""
-  if (( YES )); then info "Confirmado por --yes: $1"; return 0; fi
+  if (( ${PROFILE_AUTOMATIC:-0} )); then info "Confirmado pelo perfil selecionado: $1"; return 0; fi
+  if (( ${YES:-0} )); then info "Confirmado por --yes: $1"; return 0; fi
   [[ -t 0 ]] || die "Execucao sem terminal: use --dry-run ou confirme explicitamente com --yes."
   read -r -p "$1 [s/N] " resposta || return 1
   [[ "$resposta" =~ ^[sSyY]$ ]]
@@ -76,6 +77,24 @@ backup_kde() {
     [[ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/$f" ]] || cp -p -- "${XDG_CONFIG_HOME:-$HOME/.config}/$f" "$backup/$f"
   done
   info "Backup local KDE: $backup"
+}
+# APT -y nao evita dialogos debconf/dpkg. Limitar o frontend nao interativo
+# a transacoes do perfil automatico, preservando conffiles locais e sem
+# reiniciar servicos por escolha automatica do needrestart. Nunca alterar
+# configuracoes globais do APT nem passar respostas genericas a terceiros.
+profile_apt_install() {
+  if (( ${PROFILE_AUTOMATIC:-0} )); then
+    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -o Dpkg::Options::=--force-confold "$@"
+  else
+    sudo apt-get "$@"
+  fi
+}
+profile_dpkg_install() {
+  if (( ${PROFILE_AUTOMATIC:-0} )); then
+    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l dpkg --force-confold "$@"
+  else
+    sudo dpkg "$@"
+  fi
 }
 APT_UPDATED=0
 apt_update() {
@@ -107,7 +126,7 @@ apt_install_safe() {
     die "APT removeria pacotes existentes. Cancelando $label."
   fi
   info "$label: instalando ${to_install[*]}"
-  sudo apt-get install --no-remove -y "${to_install[@]}" || die "Falha na instalacao de $label"
+  profile_apt_install install --no-remove -y "${to_install[@]}" || die "Falha na instalacao de $label"
 }
 has_package() {
   local pkg
