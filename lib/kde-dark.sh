@@ -17,15 +17,20 @@ kde_scheme_file() {
   done
   return 1
 }
+kde_rgb_dark() {
+  local color="$1"
+  awk -F, 'NF==3 && $1~/^[0-9]+$/ && $2~/^[0-9]+$/ && $3~/^[0-9]+$/ && $1<=255 && $2<=255 && $3<=255 && ($1*299+$2*587+$3*114)<128000 {ok=1} END{exit !ok}' <<< "$color"
+}
 kde_scheme_dark() {
   local file color
   file="$(kde_scheme_file "$1")" || return 1
   color="$(kde_config_value "$file" 'Colors:Window' BackgroundNormal)"
-  awk -F, 'NF==3 && $1~/^[0-9]+$/ && $2~/^[0-9]+$/ && $3~/^[0-9]+$/ && $1<=255 && $2<=255 && $3<=255 && ($1*299+$2*587+$3*114)<128000 {ok=1} END{exit !ok}' <<< "$color"
+  kde_rgb_dark "$color"
 }
 kde_dark_mode() {
-  local config="${1:-${XDG_CONFIG_HOME:-$HOME/.config}}" scheme look shell
+  local config="${1:-${XDG_CONFIG_HOME:-$HOME/.config}}" scheme previous look shell
   scheme="$(kde_config_value "$config/kdeglobals" General ColorScheme)"
+  previous="$scheme"
   if ! kde_scheme_dark "$scheme"; then scheme=BreezeDark; fi
   look="$(kde_config_value "$config/kdeglobals" KDE LookAndFeelPackage)"
   shell="$(kde_config_value "$config/plasmarc" Theme name)"
@@ -37,7 +42,28 @@ kde_dark_mode() {
     kwriteconfig6 --file "$config/plasmarc" --group Theme --key name default || return 1
   fi
   if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
-    plasma-apply-colorscheme "$scheme" || return 1
+    if [[ "$previous" == "$scheme" ]] && kde_rgb_dark "$(kde_config_value "$config/kdeglobals" "Colors:Window" BackgroundNormal)"; then
+      printf '%s\n' "Tema escuro KDE ja ativo: $scheme"
+      return 0
+    fi
+    # CLI deliberately skips an already-selected scheme, including snapshots
+    # whose ColorScheme key is dark but whose inline palette is still light.
+    if [[ "$previous" == "$scheme" ]]; then
+      kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme LinuxHybridPendingDark || return 1
+    fi
+    if ! plasma-apply-colorscheme "$scheme"; then
+      if [[ "$previous" == "$scheme" ]]; then
+        kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme "$previous" || true
+      fi
+      return 1
+    fi
+    if ! kde_rgb_dark "$(kde_config_value "$config/kdeglobals" "Colors:Window" BackgroundNormal)"; then
+      if [[ "$(kde_config_value "$config/kdeglobals" General ColorScheme)" == LinuxHybridPendingDark ]]; then
+        kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme "$previous" || true
+      fi
+      printf '%s\n' "[AVISO] Paleta escura nao confirmada no kdeglobals." >&2
+      return 1
+    fi
   else
     kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme "$scheme" || return 1
     printf '%s\n' "[AVISO] plasma-apply-colorscheme ausente; esquema salvo, atualizacao da paleta nao verificada." >&2
