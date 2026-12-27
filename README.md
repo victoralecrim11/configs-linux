@@ -1,6 +1,6 @@
 # Configs Linux — instalador adaptativo
 
-Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
+Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon, com Magic Lamp opcional para Mint XFCE X11. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
 
 | Família | Exemplos | Backend |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plas
 
 - KDE Plasma 6 + Wayland: perfis KDE; dock Krema somente quando disponível.
 - Cinnamon + X11: perfis Cinnamon/Plank, independentemente da distro.
-- GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop.
+- GNOME, XFCE, MATE, demais desktops e terminais sem sessão gráfica: ferramentas compatíveis e recursos comuns; a parte visual exclusiva fica parcial, sem aplicar configurações de outro desktop. No Mint XFCE X11, o Magic Lamp é um extra isolado e opcional.
 
 ## Navegadores opcionais
 
@@ -48,6 +48,18 @@ bash scripts/perfis-cinnamon.sh status
 ```
 
 Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e restauração](docs/perfis-cinnamon.md). Os comandos KDE abaixo são exclusivos do Plasma.
+
+## Linux Mint XFCE — Magic Lamp (opcional)
+
+O XFCE usa Xfwm4 por padrão; o efeito de lâmpada mágica é oferecido pelo Compiz. O instalador não troca o gerenciador de janelas automaticamente em Premium, Dev ou Full. Para habilitar explicitamente em uma sessão Mint XFCE **X11**, sem reinstalar ferramentas:
+
+```bash
+bash install.sh --xfce-magic-lamp on --dry-run
+bash install.sh --xfce-magic-lamp on
+bash install.sh --xfce-magic-lamp status
+```
+
+O modo instala os pacotes disponíveis nos repositórios configurados, preserva os ajustes anteriores e seleciona Compiz para o próximo login. Faça logout/login depois de salvar seus arquivos. A animação de minimizar/restaurar usa 350 ms. Para desfazer, execute `bash install.sh --xfce-magic-lamp off` e faça logout/login. Pacotes continuam instalados. Consulte [compatibilidade, recuperação e testes](docs/xfce-magic-lamp.md).
 
 ## Instalação rápida
 
