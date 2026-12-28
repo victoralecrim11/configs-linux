@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
+# Monta a base de desenvolvimento, NVM e módulos .NET/VS Code nativos; reutiliza toolchains
+# compatíveis.
 # Pacotes para desenvolvimento: catalogo APT comum; extras sao opt-in.
+# Verifica SDK e ambos runtimes da versão major solicitada; apenas achar dotnet no PATH não basta.
 dotnet_sdk_available() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local major="$1" executable="${2:-dotnet}" sdks runtimes
+  # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
   [[ "$major" == 10 || "$major" == 11 ]] || return 2
   command -v "$executable" >/dev/null || return 1
   sdks="$("$executable" --list-sdks 2>/dev/null)" || return 1
@@ -10,27 +15,35 @@ dotnet_sdk_available() {
     grep -q "^Microsoft\.NETCore\.App ${major}\." <<< "$runtimes" &&
     grep -q "^Microsoft\.AspNetCore\.App ${major}\." <<< "$runtimes"
 }
+# Consulta a disponibilidade funcional do SDK e runtimes .NET 10.
 dotnet10_available() {
   if (( $# )); then dotnet_sdk_available 10 "$1"
   else dotnet_sdk_available 10 /usr/bin/dotnet || dotnet_sdk_available 10 dotnet; fi
 }
+# Instala .NET 10 nativo pelo backend compatível, evitando duplicar uma instalação já válida.
 setup_dotnet10() {
   local -a packages=(dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0)
   local candidate tmp pkg
+  # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
   if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
     apt_update
     candidate="$(LC_ALL=C apt-cache policy dotnet-sdk-10.0 | awk '/Candidate:/{print $2;exit}')"
     if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
+      # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
       confirm "Adicionar feed Microsoft Debian 13 para .NET 10? (LMDE nao e homologado separadamente pela Microsoft.)" ||
         { warn "Repositorio Microsoft nao autorizado; .NET sera verificado no inventario."; return 0; }
       package_install_safe "Ferramentas de instalacao .NET" curl ca-certificates
+      # Cria um destino temporário exclusivo para evitar colisões ou escrita em arquivo existente.
       tmp="$(mktemp --suffix=.deb)"
+      # Transfere o recurso para o destino indicado; as opções HTTPS/falha devem ser mantidas.
       curl --fail --show-error --location --retry 2 https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -o "$tmp" ||
         { rm -f -- "$tmp"; die "Falha ao baixar pacote Microsoft."; }
       pkg="$(dpkg-deb --field "$tmp" Package 2>/dev/null || true)"
       [[ "$pkg" == packages-microsoft-prod ]] ||
         { rm -f -- "$tmp"; die "Pacote Microsoft inesperado."; }
       profile_dpkg_install -i "$tmp" || { rm -f -- "$tmp"; die "Falha ao configurar feed Microsoft."; }
+      # Remove apenas os caminhos explicitamente listados nesta etapa; mantenha a validação de
+      # destino acima.
       rm -f -- "$tmp"
       APT_UPDATED=0
     fi
@@ -40,48 +53,69 @@ setup_dotnet10() {
 }
 
 # Installer umask 077 must not make a public APT source invisible to apt-cache.
+# Gera a definição esperada da fonte VS Code para comparação e instalação.
 vscode_apt_source_text() {
   printf 'Types: deb\nURIs: https://packages.microsoft.com/repos/code\nSuites: stable\nComponents: main\nArchitectures: %s\nSigned-By: %s\n' "$1" "$2"
 }
+# Repara somente condições conhecidas da fonte Microsoft sem sobrescrever fontes personalizadas.
 vscode_apt_source_repair() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local source_file="$1" expected="$2"
+  # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
   [[ -f "$source_file" && ! -L "$source_file" ]] || die "Fonte VS Code nao e arquivo regular."
   sudo cmp -s "$expected" "$source_file" || die "Fonte VS Code existente possui conteudo diferente; preservada."
   sudo chmod 0644 "$source_file" || die "Falha ao corrigir permissoes da fonte VS Code."
+  # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
   [[ -r "$source_file" ]] || die "Fonte VS Code continua inacessivel."
 }
+# Configura o feed Microsoft validado quando necessário.
 setup_vscode_apt_source() (
   local source_file=/etc/apt/sources.list.d/vscode-hybrid.sources key_file=/usr/share/keyrings/vscode-microsoft.gpg arch tmp
   arch="$(dpkg --print-architecture)" || die "Arquitetura desconhecida."
+  # Cria um destino temporário exclusivo para evitar colisões ou escrita em arquivo existente.
   tmp="$(mktemp -d)" || die "Falha ao criar diretorio temporario."
+  # Registra tratamento de saída/limpeza do recurso temporário ou recuperação da operação.
   trap 'rm -rf -- "$tmp"' EXIT
   vscode_apt_source_text "$arch" "$key_file" > "$tmp/vscode.sources"
+  # Verifica links simbólicos antes de tocar em arquivos, para não alterar destinos inesperados.
   if [[ -e "$source_file" || -L "$source_file" ]]; then
     vscode_apt_source_repair "$source_file" "$tmp/vscode.sources"
+    # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
     [[ -s "$key_file" && -r "$key_file" ]] || die "Chave do repositorio VS Code ausente ou ilegivel."
     info "Fonte VS Code existente: permissao 0644 verificada."
     return 0
   fi
+  # Avalia o resultado da etapa; o ramo de falha impede presumir que a instalação/transferência
+  # ocorreu.
   if sudo grep -Rqs 'packages.microsoft.com/repos/code' /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null; then
     info "Repositorio VS Code ja configurado por outra fonte APT."
     return 0
   fi
+  # Transfere o recurso para o destino indicado; as opções HTTPS/falha devem ser mantidas.
   curl --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --show-error --location --retry 2 \
     https://packages.microsoft.com/keys/microsoft.asc -o "$tmp/microsoft.asc" || die "Falha ao obter chave de assinatura do VS Code."
   gpg --batch --dearmor -o "$tmp/microsoft.gpg" "$tmp/microsoft.asc" || die "Chave VS Code invalida."
+  # Verifica links simbólicos antes de tocar em arquivos, para não alterar destinos inesperados.
   if [[ -e "$key_file" || -L "$key_file" ]]; then
+    # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
     [[ -f "$key_file" && ! -L "$key_file" ]] && cmp -s "$key_file" "$tmp/microsoft.gpg" || die "Chave VS Code existente possui conteudo diferente; preservada."
   else
+    # Cria/copia o recurso com as permissões explícitas previstas para o seu destino.
     sudo install -m 0644 "$tmp/microsoft.gpg" "$key_file" || die "Nao foi possivel instalar chave VS Code."
   fi
+  # Cria/copia o recurso com as permissões explícitas previstas para o seu destino.
   sudo install -m 0644 "$tmp/vscode.sources" "$source_file" || die "Falha ao adicionar repositorio VS Code."
+  # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
   [[ -r "$source_file" ]] || die "Fonte VS Code inacessivel."
 )
 # An executable is already unpacked before dpkg completes postinst. Do not
 # count a half-configured APT package as installed, even if code --version works.
+# Detecta a presença de VS Code antes de consultar ou instalar pacote.
 vscode_installed() {
   local status
   if [[ "$(package_family)" == apt ]] && status="$(dpkg-query -W -f='${Status}' code 2>/dev/null)"; then
+    # Seleciona a implementação aplicável ao valor de "$status"; os demais casos seguem os seus
+    # próprios caminhos.
     case "$status" in
       *' ok installed'|*' ok config-files'|*' ok not-installed') ;;
       *) return 1 ;;
@@ -89,20 +123,24 @@ vscode_installed() {
   fi
   dev_ai_command_exists code
 }
+# Prepara a resposta do pacote VS Code para evitar duplicação de repositório.
 vscode_debconf_prepare() {
   # Our own signed APT source is already configured. Do not let the package
   # add a redundant source or an unrequested optional Copilot launcher.
   printf '%s\n' 'code code/add-microsoft-repo boolean false' 'code code/add-copilot-command boolean false' |
     sudo debconf-set-selections || die "Falha ao preparar respostas do instalador VS Code."
 }
+# Instala o editor opcional pelo método suportado, mantendo extensões e configurações pessoais.
 setup_vscode() {
   if [[ "$(package_family)" == pacman ]]; then
+    # Confere se a dependência/componente já existe antes de escolher a próxima ação.
     if has_package code; then
       info "VS Code Microsoft ja instalado via AUR."
       return 0
     fi
     if package_pick code >/dev/null; then
       package_install_safe "VS Code" code
+    # Confere se a dependência/componente já existe antes de escolher a próxima ação.
     elif [[ "$DISTRO_BACKEND" == cachyos ]] || command -v paru >/dev/null || command -v yay >/dev/null; then
       aur_install_confirmed visual-studio-code-bin
     else
@@ -116,9 +154,12 @@ setup_vscode() {
   fi
   if [[ "$(package_family)" != apt ]]; then
     package_install_optional "Visual Studio Code (repositorios configurados)" code
+    # Valida a dependência executável antes de prosseguir; o status da consulta decide a ação
+    # seguinte.
     command -v code >/dev/null || warn "VS Code indisponivel; instale pelo repositorio RPM oficial, se compativel."
     return 0
   fi
+  # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
   confirm "Adicionar repositorio da Microsoft para VS Code?" ||
     die "Repositorio VS Code nao autorizado."
   package_install_safe "Ferramentas de assinatura" curl gnupg ca-certificates
@@ -130,22 +171,32 @@ setup_vscode() {
 }
 
 # NVM oficial, instalado no HOME do usuario (sem sudo).
+# Instala NVM e Node LTS no usuário normal e preserva cópias anteriores.
 setup_nvm() (
   set +u
+  # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de login.
   export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+  # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de login.
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  # Confere o estado do arquivo ou diretório indicado antes de utilizá-lo ou modificá-lo.
   if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
+    # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
     confirm "Instalar NVM oficial (v0.40.3) no diretorio do usuario?" ||
       die "Instalacao NVM cancelada."
     local tmp
+    # Cria um destino temporário exclusivo para evitar colisões ou escrita em arquivo existente.
     tmp="$(mktemp)"
+    # Transfere o recurso para o destino indicado; as opções HTTPS/falha devem ser mantidas.
     curl --fail --show-error --location --retry 2 \
       https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh -o "$tmp" ||
       { rm -f -- "$tmp"; die "Falha ao baixar NVM."; }
     PROFILE=/dev/null bash "$tmp" ||
       { rm -f -- "$tmp"; die "Falha ao instalar NVM."; }
+    # Remove apenas os caminhos explicitamente listados nesta etapa; mantenha a validação de destino
+    # acima.
     rm -f -- "$tmp"
   fi
+  # Carrega funções/variáveis do módulo indicado no Bash desta execução.
   source "$NVM_DIR/nvm.sh" --no-use
   # Preserve an already working user-selected default, instead of downloading
   # a newer LTS and duplicating its global npm packages on every rerun.
@@ -158,6 +209,7 @@ setup_nvm() (
   fi
   node --version && npm --version || die "Node/npm indisponiveis."
   local rc
+  # Percorre os itens disponíveis, usando rc como o elemento corrente de cada iteração.
   for rc in "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do
     if ! grep -Fqs 'nvm.sh' "$rc"; then
       printf '\n# NVM (linux-hybrid)\nexport NVM_DIR=%q\n[ ! -s "$NVM_DIR/nvm.sh" ] || . "$NVM_DIR/nvm.sh"\n' "$NVM_DIR" >> "$rc"
@@ -168,38 +220,55 @@ setup_nvm() (
   fi
 )
 
+# Enumera os pacotes da base Dev e módulos opcionais requisitados pela política atual.
 developer_packages() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local extras="${1:-none}"
   printf '%s\n' git curl wget ca-certificates unzip jq python3 gh distrobox podman
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack; then
+    # Seleciona a implementação aplicável ao valor de "${DISTRO_BACKEND:-}"; os demais casos seguem
+    # os seus próprios caminhos.
     case "${DISTRO_BACKEND:-}" in
       fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
       *) printf '%s\n' build-essential ;;
     esac
     printf '%s\n' openjdk-21-jdk maven pipx
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack || profile_has "$extras" ai; then
     printf '%s\n' python3-pip python3-venv
   fi
 }
+# Prepara ambiente Dev modular, usando a lista de extras como contrato de instalação.
 setup_developer() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local extras="${1:-none}"
   info "Preparando ferramentas Developer no $DISTRO_NAME"
   local -a packages
+  # Carrega a saída da consulta em array para preservar um item por linha.
   mapfile -t packages < <(developer_packages "$extras")
   package_install_optional "Developer" "${packages[@]}"
+  # Confere se a dependência/componente já existe antes de escolher a próxima ação.
   if command -v curl >/dev/null; then
     setup_nvm || die "Falha na configuracao NVM."
     setup_mise || warn "Mise incompleto; consulte --verify-profile."
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if ! profile_has "$extras" dotnet; then
       setup_dotnet_user || warn "SDK .NET no HOME incompleto; consulte --verify-profile."
     fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" dotnet11; then setup_dotnet_user 11 || warn "SDK .NET 11 incompleto; consulte --verify-profile."; fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" nix; then setup_nix || warn "Nix incompleto; consulte --verify-profile."; fi
   else warn "Curl indisponivel: NVM/Mise/Nix nao instalados."; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" node; then package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" docker; then (setup_docker) || warn "Docker incompleto; consulte --verify-profile."; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" virtualbox; then (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" vscode; then (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."; fi
   info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }

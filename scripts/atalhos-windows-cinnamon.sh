@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
+# Configura atalhos estilo Windows no Cinnamon via GSettings, respeitando conflitos e fazendo backup
+# do dconf.
 # Windows-like shortcuts for Cinnamon; preserve unrelated shortcuts and back up dconf.
 set -Eeuo pipefail
 mode="${1:---dry-run}"
+# Seleciona a implementação aplicável ao valor de "$mode"; os demais casos seguem os seus próprios
+# caminhos.
 case "$mode" in --dry-run|--apply|--verify) ;; *) echo "Uso: $0 --dry-run|--apply|--verify" >&2; exit 2;; esac
+# Confere se a dependência/componente já existe antes de escolher a próxima ação.
 if [[ "$mode" != --dry-run ]] && ! command -v dconf >/dev/null; then
   echo "[AVISO] dconf ausente: instale dconf-cli (ou dconf na sua distribuicao) para garantir o backup dos atalhos." >&2
   exit 1
 fi
 if [[ "$mode" == --apply ]]; then
   [[ "$EUID" != 0 && "${XDG_CURRENT_DESKTOP:-}" == *[Cc]innamon* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || { echo "Execute no terminal da sessao Cinnamon, sem sudo." >&2; exit 1; }
+  # Resolve o caminho conforme XDG, respeitando diretórios personalizados do usuário.
   dir="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/shortcuts"
+  # Prepara os diretórios usados nesta etapa, sem sobrescrever o conteúdo existente.
   mkdir -p -m 700 "$dir"
+  # Cria um destino temporário exclusivo para evitar colisões ou escrita em arquivo existente.
   backup="$(mktemp "$dir/cinnamon-XXXXXXXX.dconf")"
+  # Exporta somente o namespace dconf indicado para preservar suas chaves.
   dconf dump /org/cinnamon/desktop/keybindings/ > "$backup"
   echo "Backup: $backup"
 fi
 clipboard_status=0
+# Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
 if [[ "$mode" != --dry-run && "${XDG_SESSION_TYPE:-}" == x11 ]]; then
   bash "$(dirname -- "${BASH_SOURCE[0]}")/configurar-copyq-cinnamon.sh" "$mode" || clipboard_status=1
 fi
+# Executa o bloco Python incorporado; seus argumentos são passados pelo Bash, não interpolados como
+# código.
 python3 - "$mode" "$clipboard_status" <<'PY'
 import ast, os, shlex, shutil, subprocess, sys
 mode = sys.argv[1]

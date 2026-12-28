@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
+# Posiciona o painel nativo e organiza applets via GSettings; mantém IDs, favoritos e layouts com
+# múltiplos painéis.
 # Update only a single Cinnamon panel; preserve multi-monitor layouts.
+# Ajusta posição, auto-ocultação e altura do painel conforme a política da dock.
 cinnamon_panel_for_dock() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local mode="$1" compact="${2:-0}"
+  # Executa o bloco Python incorporado; seus argumentos são passados pelo Bash, não interpolados
+  # como código.
   python3 - "$mode" "$compact" <<'PY'
 import ast, re, subprocess, sys
 mode, compact = sys.argv[1:]
@@ -46,11 +52,16 @@ PY
 }
 
 # Reference-inspired details; do not claim original LinuxScoop assets.
+# Aplica os detalhes de layout específicos do Catppuccin sem recriar lançadores.
 cinnamon_catppuccin_details() {
   local icon dir
+  # Percorre os itens disponíveis, usando icon como o elemento corrente de cada iteração.
   for icon in Mint-Y-Purple Mint-Y-Dark-Purple Papirus-Dark; do
+    # Percorre os itens disponíveis, usando dir como o elemento corrente de cada iteração.
     for dir in "$HOME/.icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons" /usr/share/icons; do
+      # Confere o estado do arquivo ou diretório indicado antes de utilizá-lo ou modificá-lo.
       if [[ -f "$dir/$icon/index.theme" ]]; then
+        # Grava exclusivamente a chave GSettings selecionada, mantendo as demais chaves.
         gsettings set org.cinnamon.desktop.interface icon-theme "$icon"
         break 2
       fi
@@ -59,7 +70,10 @@ cinnamon_catppuccin_details() {
 }
 
 # Native Windows 11-inspired panel: preserve applet instance IDs/configuration.
+# Organiza painel nativo inferior, applets e lista de janelas em layout centralizado.
 cinnamon_windows11_panel() {
+  # Executa o bloco Python incorporado; seus argumentos são passados pelo Bash, não interpolados
+  # como código.
   python3 - <<'PY_WIN'
 import ast, re, subprocess
 schema = "org.cinnamon"
