@@ -134,7 +134,7 @@ count="$(wc -l < "$TEST_LOG")"
 setup_whatsie
 [[ "$(wc -l < "$TEST_LOG")" == "$count" ]]
 for profile in premium dev-fullstack full; do
-  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-whatsie --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -q 'Whatsie (com.ktechpit.whatsie, Flathub)' <<< "$out"
 done
 out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --profile full --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"

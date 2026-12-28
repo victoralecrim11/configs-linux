@@ -6,43 +6,34 @@ install_status_root() {
   printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/perfis-instalacao"
 }
 install_status_packages() {
-  # Componentes compartilhados pelos perfis dev-fullstack, premium e full.
-  printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter \
-    flatpak dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0
+  local profile="$1" extras="${2:-none}"
+  printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter flatpak
   flatpak_store_packages
-  php_dev_packages
-  system_tools_packages
-  case "$1" in
-    premium)
-      case "${DESKTOP_KIND:-other}" in
-        cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 curl ca-certificates ;;
-        kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
-      esac
-      ;;
-    dev)
-      developer_packages
-      ;;
-    full)
-      install_status_packages dev
-      install_status_packages premium
-      ;;
-    *) return 2 ;;
-  esac
+  if profile_has "$extras" dotnet; then printf '%s\n' dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0; fi
+  if profile_has "$extras" native-stack; then php_dev_packages; fi
+  if profile_has "$extras" system-tools; then system_tools_packages; fi
+  if [[ "$profile" == dev || "$profile" == full ]]; then developer_packages "$extras"; fi
+  if [[ "$profile" == premium || "$profile" == full ]]; then
+    case "${DESKTOP_KIND:-other}" in
+      cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 curl ca-certificates ;;
+      kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
+    esac
+  fi
 }
 install_status_extras() {
   # Os extras so sao necessarios se o usuario os solicitou.
   local flags="${1:-none}"
   [[ "$flags" == "none" || -z "$flags" ]] && return 0
   case ",$flags," in *,node,*) printf '%s\n' nodejs npm ;; esac
-  case ",$flags," in *,dotnet,*) printf '%s\n' dotnet-sdk-10.0 ;; esac
   case ",$flags," in *,vscode,*) printf '%s\n' code ;; esac
   case ",$flags," in *,chrome,*) printf '%s\n' google-chrome-stable ;; esac
   case ",$flags," in *,edge,*) printf '%s\n' microsoft-edge-stable ;; esac
 }
 install_status_requested_extras() {
   local extras=() item
-  for item in node docker vscode chrome edge; do
+  for item in node docker vscode chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
     local name="WITH_${item^^}"
+    name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done
   if (( ${WITH_DOCKER_DESKTOP:-0} )); then extras+=(docker-desktop); fi
@@ -71,16 +62,18 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="$pkg"
     fi
   done < <(
-    install_status_packages "$profile"
+    install_status_packages "$profile" "$extras"
     if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
   )
-  if [[ "$profile" != premium ]]; then
+  if [[ "$profile" != premium ]] && profile_has "$extras" virtualbox; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if virtualbox_installed && virtualbox_driver_available; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
     else
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}virtualbox"
     fi
+  fi
+  if [[ "$profile" != premium ]] && profile_has "$extras" docker; then
     local docker_check
     for docker_check in engine compose buildx; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
@@ -116,7 +109,30 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
     fi
   fi
-  if [[ "${DESKTOP_KIND:-other}" != other ]]; then
+  if [[ "$profile" != premium ]]; then
+    # Version 1 records predate Mise; checking them must not invent a new requirement.
+    if [[ ",$extras," != *,legacy-v1,* ]]; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if mise_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}mise"; fi
+    fi
+    if ! profile_has "$extras" dotnet; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if dotnet_user_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-10"; fi
+    fi
+    if profile_has "$extras" dotnet11; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if dotnet_user_installed 11; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-11"; fi
+    fi
+    if profile_has "$extras" nix; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if nix_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nix"; fi
+    fi
+    if profile_has "$extras" vscode; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
+    fi
+  fi
+  if [[ "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" whatsie; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if whatsie_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -124,7 +140,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}whatsie-flatpak"
     fi
   fi
-  if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]]; then
+  if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if obsidian_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -138,7 +154,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}lm-studio"
     fi
   fi
-  if [[ "$profile" != premium ]]; then
+  if [[ "$profile" != premium ]] && profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if desktop_commander_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -156,7 +172,7 @@ install_status_check() {
     local executable
     local -a executables=(claude codex openclaude opencode gemini agy)
     if [[ "${DESKTOP_KIND:-other}" != other ]]; then
-      executables+=(chatgpt code)
+      executables+=(chatgpt)
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+2))
       if eclipse_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}eclipse"; fi
       if google_ide_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}antigravity-ide"; fi
@@ -188,12 +204,15 @@ install_status_check() {
       fi
     fi
   fi
+  if profile_has "$extras" dotnet; then
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   if dotnet10_available; then
     INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
   else
     INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet10-executaveis"
   fi
+  fi
+  if profile_has "$extras" native-stack; then
   local php_missing count=0
   while IFS= read -r php_missing; do
     [[ -n "$php_missing" ]] || continue
@@ -204,6 +223,7 @@ install_status_check() {
     INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
   fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+  fi
   # Presenca do pacote sem executavel pode indicar instalacao danificada.
   if [[ "$profile" != dev && "${DESKTOP_KIND:-other}" == kde ]] && ! command -v krema >/dev/null 2>&1; then
     if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
@@ -233,7 +253,7 @@ install_status_write() {
   file="$root/$profile.state"
   temp="$(mktemp "$root/.status-$profile-XXXXXXXX")" || return 1
   {
-    printf 'version=1\n'
+    printf 'version=2\n'
     printf 'profile=%s\n' "$profile"
     printf 'status=%s\n' "$state"
     printf 'date=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
@@ -256,7 +276,7 @@ install_status_display() {
     file="$root/$name.state"
     saved="$(install_status_read "$file" status)"
     origin="$(install_status_read "$file" origin)"
-    extras="$(install_status_read "$file" extras)"
+    extras="$(profile_record_extras "$file")"
     [[ -n "$extras" ]] || extras=none
     if install_status_check "$name" "$extras"; then
       result="ok"

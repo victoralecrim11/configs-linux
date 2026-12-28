@@ -14,6 +14,7 @@ import tempfile
 
 SYSTEM_UNITS = (
     "docker.service", "docker.socket", "containerd.service",
+    "nix-daemon.service", "nix-daemon.socket",
     "ollama.service", "vboxautostart-service.service", "vboxautostart.service",
     "desktop-commander.service", "desktop-commander-remote.service",
 )

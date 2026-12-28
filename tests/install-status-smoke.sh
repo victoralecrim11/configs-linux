@@ -55,6 +55,7 @@ for sdk in antigravity-sdk adk; do
   cp "$TMP/mock/krema" "$HOME/.local/opt/configs-linux-google/$sdk/bin/python"
 done
 mkdir -p "$HOME/.local/bin"
+cp "$TMP/mock/krema" "$HOME/.local/bin/mise"
 for mode in local remote; do cp "$PROJECT_ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-$mode"; chmod +x "$HOME/.local/bin/desktop-commander-$mode"; done
 cp "$TMP/mock/krema" "$TMP/mock/claude-desktop"
 cat > "$TMP/mock/php" <<'SH'
@@ -83,6 +84,8 @@ SH
 cp "$TMP/mock/docker" "$TMP/mock/dockerd"
 chmod +x "$TMP/mock/docker" "$TMP/mock/dockerd"
 source "$PROJECT_ROOT/lib/core.sh"
+source "$PROJECT_ROOT/lib/profile-policy.sh"
+source "$PROJECT_ROOT/lib/isolated-dev.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
 cat > "$TMP/mock/VBoxManage" <<'SH'
@@ -118,12 +121,12 @@ bash "$PROJECT_ROOT/install.sh" --profile full --dry-run >/dev/null
 echo '[OK] status/dry-run nao geram conclusao falsa'
 
 # Inventario real do mock: todos presentes, inclusive extras.
-install_status_check full "node,docker,dotnet,vscode"
+install_status_check full "all-tools,node,docker,dotnet,vscode"
 [[ "$INSTALL_STATUS_MISSING" == "" ]]
 [[ "$INSTALL_STATUS_PRESENT" == "$INSTALL_STATUS_TOTAL" ]]
-install_status_write dev concluido "node" instalador ""
-install_status_write premium concluido none instalador ""
-install_status_write full concluido node instalador ""
+install_status_write dev concluido "all-tools,node" instalador ""
+install_status_write premium concluido all-tools instalador ""
+install_status_write full concluido all-tools,node instalador ""
 [[ "$(stat -c '%a' "$(install_status_root)/full.state")" == 600 ]]
 [[ "$(install_status_read "$(install_status_root)/full.state" status)" == concluido ]]
 output="$(bash "$PROJECT_ROOT/install.sh" --list-profiles)"
@@ -156,22 +159,22 @@ echo '[OK] dependencia ausente invalida resultado anterior'
 for missing in distrobox podman; do
   export TEST_MISSING_PACKAGE="$missing"
   for profile in dev full; do
-    if install_status_check "$profile" none; then exit 1; fi
+    if install_status_check "$profile" all-tools; then exit 1; fi
     [[ ",$INSTALL_STATUS_MISSING," == *",$missing,"* ]]
   done
-  install_status_check premium none
+  install_status_check premium all-tools
 done
 export TEST_MISSING_PACKAGE=''
 echo '[OK] Distrobox e Podman no inventario Dev/Full, nao Premium'
 
-# .NET obrigatorio inclusive em Premium; flag historica nao duplica pacote.
+# .NET exigido quando conjunto amplo selecionado; flag explicita nao duplica pacote.
 export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
 for profile in premium dev full; do
-  if install_status_check "$profile" none; then exit 1; fi
+  if install_status_check "$profile" all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *dotnet-sdk-10.0* ]]
 done
 export TEST_MISSING_PACKAGE=''
-echo '[OK] .NET obrigatorio em Premium/Dev/Full'
+echo '[OK] .NET no conjunto amplo Premium/Dev/Full'
 
 # Arquivo de registro nunca eh executado; manipula-se como dados.
 export TEST_MISSING_PACKAGE=''
@@ -182,7 +185,7 @@ echo '[OK] falha de etapa e status preservados'
 
 # NVM ausente deve invalidar o inventario mesmo com todos os pacotes presentes.
 mv "$NVM_DIR/nvm.sh" "$NVM_DIR/nvm.sh.disabled"
-if install_status_check dev none; then
+if install_status_check dev all-tools; then
   echo '[ERRO] Dev sem NVM passou na verificacao.' >&2; exit 1
 fi
 [[ "$INSTALL_STATUS_MISSING" == *nvm-node-npm* ]]
@@ -191,28 +194,28 @@ echo '[OK] NVM ausente invalida inventario Dev'
 
 # Ferramentas adicionais invalidam Dev e Full, preservando Premium.
 export TEST_MISSING_TOOL=obsidian
-if install_status_check dev none; then exit 1; fi
+if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *obsidian-flatpak* ]]
-install_status_check premium none
+install_status_check premium all-tools
 export TEST_MISSING_TOOL=lm-studio
-if install_status_check dev none; then exit 1; fi
+if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *lm-studio* ]]
-install_status_check premium none
+install_status_check premium all-tools
 export TEST_MISSING_TOOL=code-half-configured
-if install_status_check dev none; then exit 1; fi
+if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *code* ]]
-install_status_check premium none
+install_status_check premium all-tools
 unset TEST_MISSING_TOOL
 (
   # Simula ausencia mesmo se o runner tiver Codex instalado globalmente.
   dev_ai_command_exists() { [[ "$1" != codex ]]; }
-  if install_status_check full none; then exit 1; fi
+  if install_status_check full all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *codex* ]]
 )
 echo '[OK] ferramentas IA e Obsidian verificadas em Dev/Full'
 
 # Apenas nomes conhecidos podem ser gravados.
-if install_status_write '../unsafe' concluido none instalador '' >/dev/null; then
+if install_status_write '../unsafe' concluido all-tools instalador '' >/dev/null; then
   echo '[ERRO] Perfil nao autorizado aceito.' >&2; exit 1
 fi
 echo 'Testes de status de instalacao passaram.'
@@ -221,45 +224,80 @@ echo 'Testes de status de instalacao passaram.'
 (
   # Nao depender da ausencia do app real no host de desenvolvimento.
   claude_desktop_installed() { return 1; }
-  if install_status_check dev none; then exit 1; fi
+  if install_status_check dev all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *claude-desktop* ]]
-  install_status_check premium none
+  install_status_check premium all-tools
 )
 mv "$HOME/.local/bin/desktop-commander-remote" "$HOME/.local/bin/desktop-commander-remote.disabled"
-if install_status_check full none; then exit 1; fi
+if install_status_check full all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *desktop-commander* ]]
-install_status_check premium none
+install_status_check premium all-tools
 mv "$HOME/.local/bin/desktop-commander-remote.disabled" "$HOME/.local/bin/desktop-commander-remote"
 echo '[OK] Claude Desktop e Desktop Commander verificados no Dev/Full'
 
-# Docker Engine, Compose e Buildx sao padrao Dev/Full; Desktop somente solicitado.
+# Docker Engine, Compose e Buildx no conjunto amplo Dev/Full; Desktop somente solicitado.
 export TEST_MISSING_TOOL=docker-compose
-if install_status_check dev none; then exit 1; fi
+if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *docker-compose* ]]
-install_status_check premium none
+install_status_check premium all-tools
 unset TEST_MISSING_TOOL
 docker_desktop_installed() { return 1; }
-if install_status_check dev docker-desktop; then exit 1; fi
+if install_status_check dev all-tools,docker-desktop; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *docker-desktop* ]]
-install_status_check dev none
+install_status_check dev all-tools
 echo '[OK] Docker Engine/Compose/Buildx e Desktop opcional no status'
 
 for missing in virtualbox virtualbox-driver; do
   export TEST_MISSING_TOOL="$missing"
-  if install_status_check dev none; then exit 1; fi
+  if install_status_check dev all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *virtualbox* ]]
-  install_status_check premium none
+  install_status_check premium all-tools
 done
 unset TEST_MISSING_TOOL
 
 # Whatsie e app de uso geral: inventario de todos os perfis desktop.
 export TEST_MISSING_TOOL=whatsie
 for profile in premium dev full; do
-  if install_status_check "$profile" none; then exit 1; fi
+  if install_status_check "$profile" all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *whatsie-flatpak* ]]
 done
 unset TEST_MISSING_TOOL
 for profile in premium dev full; do
-  install_status_check "$profile" none
+  install_status_check "$profile" all-tools
 done
 echo '[OK] Whatsie no inventario dos tres perfis desktop'
+
+# Clean inventory must not require missing optional modules, but detect Mise,
+# explicit Nix, and preserve legacy v1 semantics without pretending Mise existed.
+export TEST_MISSING_TOOL=docker-compose
+install_status_check dev none
+export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
+install_status_check dev none
+if install_status_check dev dotnet; then exit 1; fi
+unset TEST_MISSING_PACKAGE TEST_MISSING_TOOL
+nix_installed() { return 1; }
+if install_status_check dev nix; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,nix,* ]]
+mise_installed() { return 1; }
+if install_status_check dev none; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,mise,* ]]
+install_status_check dev legacy-v1
+old="$(install_status_root)/old.state"
+printf 'version=1\nextras=node\n' > "$old"
+[[ "$(profile_record_extras "$old")" == legacy-v1,node ]]
+echo '[OK] inventario clean, extras selecionados, e migracao de registro v1 somente leitura'
+
+# Default Dev requires the SDK (not native packages); verify SDK missing.
+dotnet_user_installed() { return 1; }
+mise_installed() { return 0; }
+if install_status_check dev none; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-10,* ]]
+install_status_check dev dotnet
+install_status_check premium none
+echo '[OK] SDK .NET isolado em Dev/Full e alternativa nativa'
+
+dotnet_user_installed() { [[ "${1:-10}" != 11 ]]; }
+if install_status_check dev dotnet11; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-11,* ]]
+install_status_check dev none
+echo '[OK] SDK .NET 11 somente quando solicitado'

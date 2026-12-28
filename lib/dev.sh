@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Pacotes para desenvolvimento: catalogo APT comum; extras sao opt-in.
+dotnet_sdk_available() {
+  local major="$1" executable="${2:-dotnet}" sdks runtimes
+  [[ "$major" == 10 || "$major" == 11 ]] || return 2
+  command -v "$executable" >/dev/null || return 1
+  sdks="$("$executable" --list-sdks 2>/dev/null)" || return 1
+  runtimes="$("$executable" --list-runtimes 2>/dev/null)" || return 1
+  grep -q "^${major}\." <<< "$sdks" &&
+    grep -q "^Microsoft\.NETCore\.App ${major}\." <<< "$runtimes" &&
+    grep -q "^Microsoft\.AspNetCore\.App ${major}\." <<< "$runtimes"
+}
 dotnet10_available() {
-  local sdks runtimes
-  command -v dotnet >/dev/null || return 1
-  sdks="$(dotnet --list-sdks 2>/dev/null)" || return 1
-  runtimes="$(dotnet --list-runtimes 2>/dev/null)" || return 1
-  grep -q '^10\.' <<< "$sdks" &&
-    grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes" &&
-    grep -q '^Microsoft.AspNetCore.App 10\.' <<< "$runtimes"
+  if (( $# )); then dotnet_sdk_available 10 "$1"
+  else dotnet_sdk_available 10 /usr/bin/dotnet || dotnet_sdk_available 10 dotnet; fi
 }
 setup_dotnet10() {
   local -a packages=(dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0)
@@ -142,11 +147,15 @@ setup_nvm() (
     rm -f -- "$tmp"
   fi
   source "$NVM_DIR/nvm.sh" --no-use
-  nvm install --lts || die "Falha ao instalar Node.js LTS."
-  if [[ "$(nvm version default)" == N/A ]]; then
-    nvm alias default 'lts/*' || die "Falha ao configurar Node padrao."
+  # Preserve an already working user-selected default, instead of downloading
+  # a newer LTS and duplicating its global npm packages on every rerun.
+  if ! nvm use default >/dev/null 2>&1 || [[ "$(command -v node)" != "$NVM_DIR/"* ]] || ! command -v npm >/dev/null; then
+    nvm install --lts || die "Falha ao instalar Node.js LTS."
+    if [[ "$(nvm version default)" == N/A ]]; then
+      nvm alias default 'lts/*' || die "Falha ao configurar Node padrao."
+    fi
+    nvm use default || die "Falha ao ativar Node padrao."
   fi
-  nvm use default || die "Falha ao ativar Node padrao."
   node --version && npm --version || die "Node/npm indisponiveis."
   local rc
   for rc in "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do
@@ -160,24 +169,37 @@ setup_nvm() (
 )
 
 developer_packages() {
-  case "${DISTRO_BACKEND:-}" in
-    fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
-    *) printf '%s\n' build-essential ;;
-  esac
-  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven gh distrobox podman
+  local extras="${1:-none}"
+  printf '%s\n' git curl wget ca-certificates unzip jq python3 gh distrobox podman
+  if profile_has "$extras" native-stack; then
+    case "${DISTRO_BACKEND:-}" in
+      fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
+      *) printf '%s\n' build-essential ;;
+    esac
+    printf '%s\n' openjdk-21-jdk maven pipx
+  fi
+  if profile_has "$extras" native-stack || profile_has "$extras" ai; then
+    printf '%s\n' python3-pip python3-venv
+  fi
 }
 setup_developer() {
+  local extras="${1:-none}"
   info "Preparando ferramentas Developer no $DISTRO_NAME"
   local -a packages
-  mapfile -t packages < <(developer_packages)
+  mapfile -t packages < <(developer_packages "$extras")
   package_install_optional "Developer" "${packages[@]}"
-  if command -v curl >/dev/null; then setup_nvm || die "Falha na configuracao NVM."
-  else warn "Curl indisponivel: NVM nao instalado."; fi
-  (( WITH_NODE )) && package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm
-  (setup_docker) || warn "Docker incompleto; consulte --verify-profile."
-  (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."
-  if [[ "${DESKTOP_KIND:-other}" != other || "$WITH_VSCODE" == 1 ]]; then
-    (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."
-  fi
+  if command -v curl >/dev/null; then
+    setup_nvm || die "Falha na configuracao NVM."
+    setup_mise || warn "Mise incompleto; consulte --verify-profile."
+    if ! profile_has "$extras" dotnet; then
+      setup_dotnet_user || warn "SDK .NET no HOME incompleto; consulte --verify-profile."
+    fi
+    if profile_has "$extras" dotnet11; then setup_dotnet_user 11 || warn "SDK .NET 11 incompleto; consulte --verify-profile."; fi
+    if profile_has "$extras" nix; then setup_nix || warn "Nix incompleto; consulte --verify-profile."; fi
+  else warn "Curl indisponivel: NVM/Mise/Nix nao instalados."; fi
+  if profile_has "$extras" node; then package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm; fi
+  if profile_has "$extras" docker; then (setup_docker) || warn "Docker incompleto; consulte --verify-profile."; fi
+  if profile_has "$extras" virtualbox; then (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."; fi
+  if profile_has "$extras" vscode; then (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."; fi
   info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }

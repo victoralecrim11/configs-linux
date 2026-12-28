@@ -22,7 +22,7 @@ bash install.sh --verify-profile dev-fullstack
 bash install.sh --profile full --dry-run
 ```
 
-A verificação mostra quantos pacotes básicos estão instalados e quais faltam. Os extras são verificados quando foram solicitados e registrados em uma instalação. Os pacotes Flatpak/Discover são comuns a todos os perfis; em desktop, o inventário também verifica Whatsie (`whatsie-flatpak`) nos escopos de usuário e sistema, mas `--status` e `--verify-profile` não verificam a existência do remoto Flathub nem a disponibilidade efetiva da fonte no Discover. Para isso, execute `flatpak remotes --show-details` e confira a seção **Fontes** do Discover.
+A verificação mostra quantos pacotes básicos estão instalados e quais faltam. Os extras são verificados quando foram solicitados e registrados em uma instalação. Os pacotes Flatpak/Discover são comuns a todos os perfis; em desktop, quando selecionado, o inventário também verifica Whatsie (`whatsie-flatpak`) nos escopos de usuário e sistema, mas `--status` e `--verify-profile` não verificam a existência do remoto Flathub nem a disponibilidade efetiva da fonte no Discover. Para isso, execute `flatpak remotes --show-details` e confira a seção **Fontes** do Discover.
 
 Os presets visuais Sweet, Layan e Breeze **não entram na contagem de pacotes**; são snapshots independentes. Por padrão não são registrados pelo `install.sh`: use `--with-visual-presets` com Premium/Full ou `bash scripts/catalogo-visual-kde.sh instalar-todos`. Para saber quais existem, rode `bash scripts/catalogo-visual-kde.sh listar` e `bash scripts/perfis-kde.sh listar`.
 
@@ -57,4 +57,8 @@ As consultas `--status`, `--verify-profile`, `--list-profiles` e as simulações
 
 Para investigar instalações parciais, consulte os logs `~/.local/state/linux-hybrid-v2/install-*.log` e o [guia de problemas](solucao-de-problemas.md).
 
-Docker Engine, Compose e Buildx são verificados em Dev/Full; Docker Desktop somente quando solicitado com `--with-docker-desktop` durante a instalação do perfil. `--docker-only` não registra conclusão de perfil. O inventário não testa o daemon nem executa containers.
+Docker Engine, Compose e Buildx são verificados em Dev/Full quando solicitados; Docker Desktop somente quando solicitado com `--with-docker-desktop` durante a instalação do perfil. `--docker-only` não registra conclusão de perfil. O inventário não testa o daemon nem executa containers.
+
+## Política clean e migração
+
+Registros novos (`version=2`) guardam os módulos realmente solicitados; o inventário exige apenas a base e os extras gravados. Registros antigos (`version=1`) são lidos com a política anterior, sem exigir Mise, sem reescrever o arquivo e sem remover ferramentas. Uma nova instalação registra o escopo novo. Nix e Mise são verificados por executável/versão; o SDK .NET no HOME (ou existente) é verificado com `--list-sdks` e `--list-runtimes`, não por download de runtimes ou execução do daemon.

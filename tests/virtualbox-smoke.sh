@@ -15,7 +15,7 @@ detect_platform "$ROOT/tests/fixtures/ubuntu-future.os-release"
 for fixture in lmde-7 debian-13 mint-27 ubuntu-26.04 fedora-45 cachyos arch opensuse; do
   args=(--dry-run --os-release "$ROOT/tests/fixtures/$fixture.os-release")
   for profile in dev-fullstack full; do
-    out="$(bash "$ROOT/install.sh" --profile "$profile" "${args[@]}")"
+    out="$(bash "$ROOT/install.sh" --profile "$profile" --with-virtualbox "${args[@]}")"
     grep -Fq 'VirtualBox: virtualizacao' <<< "$out"
   done
   out="$(bash "$ROOT/install.sh" --virtualbox-only "${args[@]}")"

@@ -50,11 +50,13 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 | Perfil | Comando | O que instala |
 |---|---|---|
 | **Premium** (`visual`) | `bash install.sh --profile premium` | Breeze Dark, Papirus, wallpaper e painel superior com dock Krema |
-| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, compiladores, Python, Java 21, Maven, PHP, Composer, Docker Engine/Compose/Buildx, Distrobox/Podman e utilitários |
+| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3, Distrobox/Podman; linguagens e apps por módulos |
 | **Full** | `bash install.sh --profile full` | Premium + Dev Fullstack |
 
 Sem `--profile`, o instalador exibe uma seleção no terminal. A seleção de um perfil, por comando ou menu, autoriza automaticamente todas as suas etapas e os extras explicitamente solicitados, inclusive repositórios de terceiros documentados. `--yes` permanece compatível, mas não é necessário para perfis. Use `--interactive` para restaurar as perguntas de cada etapa ou `--dry-run` para conferir o plano. Não combine `--interactive` com `--yes`. APT usa debconf não interativo, preserva conffiles existentes e lista reinícios pendentes do needrestart; DNF/Zypper confirmam instalações após a simulação e o bloqueio de remoções. Pacman e AUR mantêm a revisão nativa de transações/PKGBUILD, sem `--noconfirm`. Senhas sudo e eventuais diálogos externos de segurança não são automatizados. Os modos isolados permanecem com as confirmações originais. **Nunca execute `sudo bash install.sh`.**
 
+
+**Novo padrão:** as subseções de ferramentas pesadas abaixo descrevem módulos opcionais, não requisitos da base. Veja [ambientes clean](clean-dev.md) para a matriz de flags e migração.
 
 ### Alias de compatibilidade do Dev Fullstack
 
@@ -66,7 +68,7 @@ bash install.sh --profile dev-fullstack
 bash install.sh --verify-profile dev-fullstack
 ```
 
-O nome "Fullstack" é a identificação do perfil; Docker Engine, Compose e Buildx são padrão no Dev/Full. VS Code é padrão em desktops; Node.js da distro e Docker Desktop são opcionais.
+O nome "Fullstack" identifica o perfil clean. Mise, NVM e SDK .NET 10 ficam no HOME (ou reutilizam SDK compatível); Nix é opcional (`--with-nix`). Docker, VirtualBox, VS Code, stacks nativas e IA são módulos opt-in. Consulte [o guia clean](clean-dev.md). `--with-all-tools` recupera o conjunto anterior sem remover nada.
 
 ### Distrobox e Podman
 
@@ -74,7 +76,7 @@ Dev Fullstack e Full incluem os pacotes nativos `distrobox` e `podman` (quando d
 
 ### Docker Engine e Docker Desktop
 
-- Dev Fullstack e Full: Engine nativo, CLI, Compose moderno (`docker compose`) e Buildx por padrão. Premium não instala Docker.
+- Dev Fullstack e Full: Engine nativo, CLI, Compose moderno (`docker compose`) e Buildx com `--with-docker` ou `--with-all-tools`. Premium não instala Docker.
 - Ubuntu/Kubuntu e Debian: CE do repositório oficial assinado quando a base é reconhecida; Mint usa `UBUNTU_CODENAME` (não o codinome Mint); LMDE 6/7 usa Debian bookworm/trixie. Base desconhecida ou fonte recusada: tenta repositórios nativos, sem misturar versões.
 - Fedora: CE oficial com chave verificada; outros RPM (incluindo openSUSE) usam candidatos nativos. Arch/CachyOS: `docker`, `docker-compose`, `docker-buildx` via Pacman. Não substitui Podman ou Docker existente nem remove dados; conflitos ficam parciais. Disponibilidade depende do repositório/versão.
 - Desktop: opt-in, pacote oficial x86_64 DEB/RPM/Arch de build fixado 247973 (SHA-256 publicado nas [notas de versão](https://docs.docker.com/desktop/release-notes/)). Mint/LMDE, Cinnamon e versões não listadas pelo fabricante não têm garantia oficial; Arch/CachyOS é experimental. openSUSE e demais backends não contemplados: somente Engine. Requer KVM, systemd, 4 GB RAM e sessão gráfica; não funciona em toda VM. O instalador preserva a versão já instalada e não desativa verificações de assinatura do Pacman.
@@ -94,7 +96,7 @@ sudo docker --context default run hello-world
 docker context ls
 ```
 
-`--docker-only` não registra um perfil completo. O inventário dos perfis Dev/Full verifica os três comandos/motor; o Desktop entra no inventário se solicitado na instalação do perfil. A verificação não confirma daemon ativo, KVM acessível nem execução de containers. O instalador não habilita o grupo `docker` automaticamente (privilégios equivalentes a root) nem inicia explicitamente serviços; pacotes da distro podem iniciar o serviço durante seu postinst. Se necessário, configure acesso KVM com `sudo usermod -aG kvm "$USER"` e encerre/reabra a sessão. O aplicativo aparece no menu; aceite os termos e configure `pass` pessoalmente. Engine e Desktop têm imagens/containers/contextos separados; use `docker context use default` ou `docker context use desktop-linux`. Evite executar ambos ao mesmo tempo para poupar RAM e portas; pare o Engine apenas depois de terminar seus containers.
+`--docker-only` não registra um perfil completo. O inventário dos perfis Dev/Full verifica os três comandos/motor quando selecionados; o Desktop entra no inventário se solicitado na instalação do perfil. A verificação não confirma daemon ativo, KVM acessível nem execução de containers. O instalador não habilita o grupo `docker` automaticamente (privilégios equivalentes a root) nem inicia explicitamente serviços; pacotes da distro podem iniciar o serviço durante seu postinst. Se necessário, configure acesso KVM com `sudo usermod -aG kvm "$USER"` e encerre/reabra a sessão. O aplicativo aparece no menu; aceite os termos e configure `pass` pessoalmente. Engine e Desktop têm imagens/containers/contextos separados; use `docker context use default` ou `docker context use desktop-linux`. Evite executar ambos ao mesmo tempo para poupar RAM e portas; pare o Engine apenas depois de terminar seus containers.
 
 Fontes: [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Desktop Linux](https://docs.docker.com/desktop/setup/install/linux/).
 
@@ -105,10 +107,11 @@ bash install.sh --profile full --with-node --with-docker --with-vscode
 ```
 
 - `--with-node`: instala Node.js e npm da distribuição.
-- `--with-docker`: alias legado; Docker Engine, Compose e Buildx já são padrão no Dev/Full.
+- `--with-docker`: inclui Docker Engine, Compose e Buildx (opcional).
 - `--with-docker-desktop`: instala também o aplicativo gráfico quando compatível.
-- `--with-dotnet`: alias legado; .NET 10 já é obrigatório nos três perfis.
-- VS Code padrão no Dev/Full com desktop; `--with-vscode` permanece compatível (e permite instalar em headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
+- `--with-dotnet11`: inclui também o SDK .NET 11 STS no HOME em Dev/Full.
+- `--with-dotnet`: seleciona .NET 10 nativo em qualquer perfil, como alternativa à instalação no HOME.
+- `--with-vscode`: instala VS Code em Dev/Full (inclusive headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
 
 Os extras **não** são instalados implicitamente no perfil Dev ou Full. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
 
@@ -136,7 +139,7 @@ No CachyOS, inicie com `sudo pacman -Syu --needed git`, clone o repositório e r
 
 Os nomes dos pacotes são traduzidos internamente (ex.: `build-essential` → `base-devel`, `openjdk-21-jdk` → `jdk21-openjdk`, `fonts-inter` → `inter-font`, `plasma-discover` → `discover`). Verificação de status usa `pacman -Q`, não `dpkg-query`.
 
-Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. No modo automático, a autorização do instalador é dada pela seleção do perfil; a revisão interativa no próprio helper AUR permanece obrigatória. O VS Code pode depender do AUR; o .NET padrão, Docker Engine e o extra `--with-node` usam pacotes dos repositórios nativos; Docker Desktop usa pacote experimental oficial com confirmação. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
+Os perfis **premium** e **full** requerem Krema do AUR, segundo instruções oficiais do projeto. Para isso, tenha `paru` ou `yay` disponível, revise a receita PKGBUILD e aceite a confirmação adicional. Se não houver helper, o script oferece instalar `paru` pelos repositórios oficiais mediante confirmação e interrompe o processo caso você recuse. No modo automático, a autorização do instalador é dada pela seleção do perfil; a revisão interativa no próprio helper AUR permanece obrigatória. O VS Code pode depender do AUR; o .NET opcional, Docker Engine e o extra `--with-node` usam pacotes dos repositórios nativos; Docker Desktop usa pacote experimental oficial com confirmação. A execução do instalador nunca é feita com `sudo bash`; `sudo` é pedido somente para o Pacman.
 
 O status confirma presença de **pacotes** e execução registrada, não garante que a dock, o painel ou um tema funcionem perfeitamente na versão atual do Plasma. Faça snapshot da VM antes de testar `premium` e `full`.
 
@@ -251,9 +254,9 @@ nvm ls
 No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O modo dry-run não baixa nem instala NVM. A verificação do perfil inclui NVM, Node e npm.
 
 
-## .NET 10 em todos os perfis
+## .NET 10 nativo opcional em todos os perfis
 
-Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 na etapa comum, uma vez por execução. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed ou não encontrar o pacote deixa .NET incompleto; a instalação continua com o status parcial.
+Por padrão Dev/Full usam o SDK 10 no HOME (ou reutilizam o SDK existente). Premium, Dev Fullstack e Full instalam SDK 10 nativo, .NET Runtime 10 e ASP.NET Core Runtime 10 apenas com `--with-dotnet`, `--with-native-stack` ou `--with-all-tools`. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed ou não encontrar o pacote deixa .NET incompleto; a instalação continua com o status parcial.
 
 Verifique com `dotnet --list-sdks`, `dotnet --list-runtimes` e `bash install.sh --status`.
 
@@ -301,7 +304,7 @@ Fontes oficiais e projeto escolhido
 
 ### Desktop Commander
 
-Dev Fullstack/Full instalam o pacote oficial npm no Node padrão do NVM (>=22.12), preservando uma instalação existente e criando dois launchers no usuário. A inicialização gráfica usa um terminal, mesmo quando o NVM não está carregado no menu. Nenhuma conexão, serviço em segundo plano, autostart, mudança de permissões ou configuração MCP é ativada sem ação do usuário.
+Com `--with-ai`, Dev Fullstack/Full instalam o pacote oficial npm no Node padrão do NVM (>=22.12), preservando uma instalação existente e criando dois launchers no usuário. A inicialização gráfica usa um terminal, mesmo quando o NVM não está carregado no menu. Nenhuma conexão, serviço em segundo plano, autostart, mudança de permissões ou configuração MCP é ativada sem ação do usuário.
 
 **Remote (ChatGPT e Claude web):** abra **Desktop Commander Remote** pelo menu de aplicativos ou execute:
 
@@ -323,7 +326,7 @@ Para Claude Desktop, adicione o servidor nas configurações de MCP ou em `~/.co
 
 ### LM Studio
 
-Dev Fullstack e Full instalam o aplicativo grafico AppImage x64 ou ARM64 no usuario e criam uma entrada no menu. O checksum SHA-512 vem da pagina oficial de downloads e e conferido antes da instalacao. FUSE 2 e instalado pelo gerenciador da distribuicao quando necessario. O instalador preserva uma instalacao existente. Se a pagina ou o checksum mudar durante o download, a etapa falha e pode ser repetida.
+Com `--with-ai`, Dev Fullstack e Full instalam o aplicativo grafico AppImage x64 ou ARM64 no usuario e criam uma entrada no menu. O checksum SHA-512 vem da pagina oficial de downloads e e conferido antes da instalacao. FUSE 2 e instalado pelo gerenciador da distribuicao quando necessario. O instalador preserva uma instalacao existente. Se a pagina ou o checksum mudar durante o download, a etapa falha e pode ser repetida.
 
 O CLI `lms` acompanha o aplicativo e pode ser habilitado nas configuracoes do LM Studio. O script nao baixa modelos, nao inicia servidor e nao altera configuracoes de API. Modelos locais podem consumir bastante RAM e disco. A compatibilidade grafica depende da distribuicao e dos drivers.
 
@@ -332,7 +335,7 @@ Fonte [LM Studio](https://lmstudio.ai/download?os=linux). Consulte `bash install
 
 ## Kit de desenvolvimento e menu de aplicativos
 
-Dev Fullstack e Full incluem GitHub CLI (`gh`), OpenCode estável (`opencode-ai`), Gemini CLI (`@google/gemini-cli`), Antigravity CLI (`agy`) e SDKs Google em venvs isolados (`google-antigravity`, `google-adk`, `google-genai`). Antigravity IDE 2.10.0 (tarball oficial Google x64/arm64) e Eclipse Java (Flatpak comunitário `org.eclipse.Java`) são instalados quando há desktop e consentimento. VS Code também é padrão em desktops; Docker Engine/Compose/Buildx são padrão no Dev/Full e Docker Desktop é opcional. Não são feitos login, ativação explícita de serviços ou configuração automática de credenciais.
+Dev Fullstack e Full incluem GitHub CLI; com `--with-ai` incluem também (`gh`), OpenCode estável (`opencode-ai`), Gemini CLI (`@google/gemini-cli`), Antigravity CLI (`agy`) e SDKs Google em venvs isolados (`google-antigravity`, `google-adk`, `google-genai`). Antigravity IDE 2.10.0 (tarball oficial Google x64/arm64) e Eclipse Java (Flatpak comunitário `org.eclipse.Java`) são instalados quando há desktop e consentimento. VS Code e Docker são módulos independentes opcionais. Não são feitos login, ativação explícita de serviços ou configuração automática de credenciais.
 
 Os aplicativos gráficos devem aparecer no menu; Obsidian recebe uma entrada de Desenvolvimento a partir do próprio atalho Flatpak, preservando overrides existentes. CLIs são executadas no terminal, não são aplicativos gráficos. O Desktop Commander precisa ser instalado globalmente no Node padrão, e não apenas encontrado no cache temporário de npx.
 
@@ -350,7 +353,7 @@ Fontes: [VS Code](https://code.visualstudio.com/docs/setup/linux), [OpenCode](ht
 
 ## Oracle VirtualBox
 
-O VirtualBox e padrao em Dev Fullstack/Full e pode ser instalado separadamente:
+O VirtualBox e opcional em Dev Fullstack/Full (`--with-virtualbox`) e pode ser instalado separadamente:
 
 ```bash
 bash install.sh --virtualbox-only --dry-run

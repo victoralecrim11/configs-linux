@@ -5,6 +5,8 @@ set -Eeuo pipefail
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/platform.sh
 source "$PROJECT_ROOT/lib/platform.sh"
+source "$PROJECT_ROOT/lib/profile-policy.sh"
+source "$PROJECT_ROOT/lib/isolated-dev.sh"
 # shellcheck source=lib/core.sh
 source "$PROJECT_ROOT/lib/core.sh"
 # shellcheck source=lib/pacman.sh
@@ -47,6 +49,14 @@ INTERACTIVE=0
 PROFILE_AUTOMATIC=0
 PROFILE=""
 WITH_NODE=0
+WITH_NIX=0
+WITH_DOTNET11=0
+WITH_NATIVE_STACK=0
+WITH_AI=0
+WITH_VIRTUALBOX=0
+WITH_SYSTEM_TOOLS=0
+WITH_WHATSIE=0
+WITH_ALL_TOOLS=0
 WITH_DOCKER=0
 WITH_DOCKER_DESKTOP=0
 DOCKER_ONLY=0
@@ -74,7 +84,7 @@ help_text() {
 Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
-  --profile dev-fullstack  NVM, Node.js LTS, Java, Python, PHP, Distrobox/Podman e ferramentas de desenvolvimento (alias: dev)
+  --profile dev-fullstack  NVM, Mise, SDK .NET 10 no HOME, Git, Python 3 e Distrobox/Podman (alias: dev)
   --profile full      Premium + Dev Fullstack
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
   --detect            Detectar a distro sem instalar
@@ -85,10 +95,17 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --yes               Confirmar etapas (ja e o padrao na instalacao por perfil)
   --interactive       Voltar a perguntar antes de cada etapa do perfil
   --with-node         Opcional: incluir tambem Node.js e npm da distro
-  --with-docker       Alias legado: Docker Engine + Compose + Buildx ja incluidos em Dev/Full
+  --with-docker       Docker Engine + Compose + Buildx (opcional)
+  --with-nix          Nix oficial multiusuario (opt-in: /nix e daemon)
+  --with-native-stack  Compiladores/Java/Maven/Python pip no Dev/Full; PHP e .NET nativos
+  --with-ai           CLIs IA, Desktop Commander, SDKs Google e apps Dev/IA
+  --with-virtualbox   VirtualBox e drivers (opcional)
+  --with-system-tools  Busca, hardware, diagnostico e Wine
+  --with-whatsie      Whatsie via Flatpak
+  --with-all-tools    Conjunto amplo anterior (Nix continua opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
-  --virtualbox-only   Instalar somente VirtualBox; ja incluido em Dev/Full
+  --virtualbox-only   Instalar somente VirtualBox
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
   --xfce-taskbar icons|labels|status  Configurar rotulos da barra de tarefas XFCE
   --xfce-magic-lamp on|off|status  Magic Lamp opcional no Mint XFCE X11 (Compiz)
@@ -96,8 +113,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
-  --with-dotnet       Alias legado: .NET 10 ja incluido em todos os perfis
-  --with-vscode       Alias legado: VS Code ja incluido em Dev/Full
+  --with-dotnet11     SDK .NET 11 STS no HOME (adicional, Dev/Full)
+  --with-dotnet       Usar .NET 10 nativo em vez do SDK no HOME
+  --with-vscode       Incluir VS Code
   --with-chrome       Google Chrome (opcional, Dev/Full)
   --with-edge         Microsoft Edge (opcional, Dev/Full)
   --browsers-only    Instalar somente os navegadores escolhidos, sem aplicar perfil
@@ -128,6 +146,14 @@ while (($#)); do
     --yes) YES=1; shift ;;
     --interactive) INTERACTIVE=1; shift ;;
     --with-node) WITH_NODE=1; shift ;;
+    --with-nix) WITH_NIX=1; shift ;;
+    --with-dotnet11) WITH_DOTNET11=1; shift ;;
+    --with-native-stack) WITH_NATIVE_STACK=1; shift ;;
+    --with-ai) WITH_AI=1; shift ;;
+    --with-virtualbox) WITH_VIRTUALBOX=1; shift ;;
+    --with-system-tools) WITH_SYSTEM_TOOLS=1; shift ;;
+    --with-whatsie) WITH_WHATSIE=1; shift ;;
+    --with-all-tools) WITH_ALL_TOOLS=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
     --docker-only) DOCKER_ONLY=1; shift ;;
@@ -159,6 +185,14 @@ while (($#)); do
   esac
 done
 
+# New modular flags only apply to installation profiles, never silently to
+# isolated modes or read-only commands.
+if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS )); then
+  if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS )) ||
+     [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
+    die "Extras modulares exigem instalacao por perfil."
+  fi
+fi
 if (( INTERACTIVE && YES )); then die "--interactive e --yes sao mutuamente exclusivos."; fi
 if (( INTERACTIVE )) && { (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS )) || [[ -n "$VERIFY_PROFILE" || -n "$RAM_MODE" ]]; }; then
   die "--interactive e exclusivo da instalacao por perfil."
@@ -220,7 +254,7 @@ if (( LEAN_STARTUP_ONLY )); then
   if (( DRY_RUN )); then exec python3 "$PROJECT_ROOT/scripts/lean-startup.py" plan; fi
   [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
   python3 "$PROJECT_ROOT/scripts/lean-startup.py" plan
-  confirm "Aplicar inicio manual de aplicativos e servicos opcionais? Containers automaticos podem nao iniciar no boot." ||
+  confirm "Aplicar inicio manual de aplicativos e servicos opcionais? Containers e Nix podem exigir inicio manual apos o boot." ||
     die "Inicializacao manual cancelada."
   apply_lean_startup
   exit $?
@@ -291,7 +325,7 @@ if [[ -n "$VERIFY_PROFILE" ]]; then
   case "$VERIFY_PROFILE" in premium|dev|dev-fullstack|full) ;; *) die "Perfil invalido em --verify-profile." ;; esac
   [[ "$VERIFY_PROFILE" != dev-fullstack ]] || VERIFY_PROFILE=dev
   record_file="$(install_status_root)/$VERIFY_PROFILE.state"
-  prior_extras="$(install_status_read "$record_file" extras)"
+  prior_extras="$(profile_record_extras "$record_file")"
   install_status_verify "$VERIFY_PROFILE" "${prior_extras:-none}"
   exit $?
 fi
@@ -359,10 +393,10 @@ case "$DESKTOP_KIND" in
     [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]]; then VISUAL_ALLOWED=1; fi ;;
 esac
 
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_CHROME || WITH_EDGE )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_CHROME || WITH_EDGE || WITH_NIX || WITH_DOTNET11 || WITH_AI || WITH_VIRTUALBOX )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
-if [[ "$PROFILE" != premium ]]; then WITH_DOCKER=1; fi
+REQUESTED_EXTRAS="$(install_status_requested_extras)"
 if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
   die "--with-visual-presets exige --profile premium ou --profile full."
 fi
@@ -383,7 +417,7 @@ fi
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
-  info "Inicializacao manual: aplicativos opcionais (incluindo Plank), Docker/containerd e servicos dev conhecidos; CopyQ, Touchegg e servicos essenciais preservados."
+  info "Inicializacao manual: aplicativos opcionais (incluindo Plank), Docker/containerd, Nix e servicos dev conhecidos; CopyQ, Touchegg e servicos essenciais preservados."
   if [[ "$PROFILE" != dev ]]; then
     case "$DESKTOP_KIND" in
       cinnamon) info "Premium Cinnamon: Plank, Magic Lamp via Cinnamon Spices, Papirus, painel e dock (requer X11)." ;;
@@ -400,22 +434,33 @@ if (( DRY_RUN )); then
     esac
   fi
   if [[ "$PROFILE" != premium ]]; then
-    info "Dev Fullstack: Git, toolchain, Python 3, Java 21, Maven, PHP/Composer, NVM e Node.js LTS."
-    info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento); em desktop: Obsidian, Claude Desktop beta, ChatGPT Desktop e LM Studio conforme disponibilidade."
-    info "Dev: GitHub CLI, VS Code, OpenCode, Gemini CLI, agy, SDKs Google e (desktop) Antigravity IDE e Eclipse Java."
-    info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
-    docker_plan
-    virtualbox_plan
+    info "Dev Fullstack: Git, Python 3, NVM/Node.js LTS e Mise no HOME (sem runtimes Mise globais)."
+    if ! profile_has "$REQUESTED_EXTRAS" dotnet; then
+      info "SDK .NET 10 LTS no HOME (inclui runtimes .NET e ASP.NET Core); reutiliza SDK existente; sem feed Microsoft."
+    fi
+    if profile_has "$REQUESTED_EXTRAS" dotnet11; then info "SDK .NET 11 STS no HOME (adicional, inclui runtimes)."; fi
+    if profile_has "$REQUESTED_EXTRAS" ai; then
+      info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento), OpenCode, Gemini, agy, SDKs Google; apps graficos conforme desktop."
+    fi
+    if profile_has "$REQUESTED_EXTRAS" nix; then
+      info "Nix: instalador oficial multiusuario, /nix, daemon systemd e flakes; sem instalar pacotes globais."
+    fi
+    if profile_has "$REQUESTED_EXTRAS" vscode; then info "VS Code (opcional)."; fi
+    if profile_has "$REQUESTED_EXTRAS" docker; then docker_plan; fi
+    if profile_has "$REQUESTED_EXTRAS" virtualbox; then virtualbox_plan; fi
     info "Distrobox + Podman: pacotes nativos quando disponiveis; sem criar containers ou habilitar servicos."
     browser_plan
-    info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
+    info "Catalogo Developer: $(developer_packages "$REQUESTED_EXTRAS" | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
-  system_tools_plan
-  info "Comum a todos: PHP CLI, Composer, extensoes Laravel, MySQL/PostgreSQL/SQLite, GD, Intl, ZIP."
-  info "Comum a todos: .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 (quando disponiveis)."
-  if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
-    info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, conforme modo de confirmacao."
+  if profile_has "$REQUESTED_EXTRAS" system-tools; then system_tools_plan; fi
+  if profile_has "$REQUESTED_EXTRAS" native-stack; then info "PHP CLI, Composer e extensoes Laravel (stack nativa opcional)."; fi
+  if profile_has "$REQUESTED_EXTRAS" dotnet; then
+    info ".NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 (opcional)."
+    if [[ "$DISTRO_BACKEND" == debian && "$DISTRO_VERSION" =~ ^13(\.|$) || "$DISTRO_BACKEND" == lmde && "$DISTRO_VERSION" =~ ^7(\.|$) ]]; then
+      info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, conforme modo de confirmacao."
+    fi
   fi
+  info "Modulos solicitados: $REQUESTED_EXTRAS. Nenhum pacote existente sera removido."
   case "$DESKTOP_KIND:$DISTRO_BACKEND" in
     other:*) info "Comum: fontes, Flatpak e Flathub; sem ajustes graficos." ;;
     *:mint|*:lmde) info "Comum: fontes, Flatpak, Mint Software Manager e Flathub." ;;
@@ -424,8 +469,8 @@ if (( DRY_RUN )); then
     gnome:*) info "Comum: fontes, Flatpak, GNOME Software e Flathub." ;;
     *) info "Comum: fontes, Flatpak e Flathub; preservar desktop atual." ;;
   esac
-  if [[ "$DESKTOP_KIND" != other ]]; then
-    info "Comum a todos em desktop: Whatsie (com.ktechpit.whatsie, Flathub); sem autostart/login."
+  if [[ "$DESKTOP_KIND" != other ]] && profile_has "$REQUESTED_EXTRAS" whatsie; then
+    info "Opcional em desktop: Whatsie (com.ktechpit.whatsie, Flathub); sem autostart/login."
   fi
   if [[ "$DESKTOP_KIND" == xfce ]]; then
     info "Comum XFCE: barra nativa com somente icones (sem rotulos); preservar layout e agrupamento."
@@ -463,7 +508,7 @@ require_cmd tee
 if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then
   warn "Sessao visual incompatível ou inacessivel; os recursos comuns e de desenvolvimento serao instalados sem aplicar dock/tema. Premium ficara parcial."
 fi
-confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME e configurar inicio manual dos opcionais? Containers automaticos podem nao iniciar no boot." ||
+confirm "Instalar o perfil $PROFILE no sistema $DISTRO_NAME e configurar inicio manual dos opcionais? Containers e Nix podem exigir inicio manual apos o boot." ||
   die "Instalacao cancelada pelo usuario."
 sudo -v || die "Nao foi possivel obter permissao administrativa."
 
@@ -477,12 +522,11 @@ REQUESTED_INSTALL="$PROFILE"
 VISUAL_SKIPPED=0
 if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then VISUAL_SKIPPED=1; fi
 ACTIVE_STEP=""
-REQUESTED_EXTRAS="$(install_status_requested_extras)"
 install_failure_record() {
   local code="$1"
   if (( code != 0 )) && [[ -n "$ACTIVE_STEP" ]]; then
     install_status_write "$ACTIVE_STEP" falhou \
-      "$([[ "$ACTIVE_STEP" == dev ]] && printf '%s' "$REQUESTED_EXTRAS" || printf '%s' none)" \
+      "$REQUESTED_EXTRAS" \
       instalador "Etapa interrompida; consulte o log $LOG_FILE" ||
       warn "Nao foi possivel registrar falha da etapa $ACTIVE_STEP."
     if [[ "$REQUESTED_INSTALL" == full ]]; then
@@ -495,8 +539,7 @@ install_failure_record() {
 trap 'install_failure_record "$?"' EXIT
 
 record_install_step() {
-  local step="$1" extras="none" status
-  [[ "$step" != dev ]] || extras="$REQUESTED_EXTRAS"
+  local step="$1" extras="$REQUESTED_EXTRAS" status
   if install_status_check "$step" "$extras"; then
     status=concluido
     info "Verificacao $step: $INSTALL_STATUS_PRESENT/$INSTALL_STATUS_TOTAL pacotes presentes."
@@ -512,7 +555,7 @@ run_install_step() {
   local step="$1"
   ACTIVE_STEP="$step"
   if [[ "$step" == dev ]]; then
-    setup_developer
+    setup_developer "$REQUESTED_EXTRAS"
     (setup_requested_browsers) || warn "Navegadores opcionais incompletos; consulte --verify-profile."
   else
     if (( ! VISUAL_ALLOWED )); then
@@ -544,11 +587,11 @@ if [[ "$PROFILE" == premium || "$PROFILE" == full ]]; then
 fi
 # Esta etapa instala fontes e Flatpak; os registros sao atualizados ao final.
 ACTIVE_STEP="$REQUESTED_INSTALL"
-setup_common_desktop
-setup_system_tools
-setup_dotnet10
-setup_php_dev
-if [[ "$PROFILE" == dev || "$PROFILE" == full ]]; then
+setup_common_desktop "$REQUESTED_EXTRAS"
+if profile_has "$REQUESTED_EXTRAS" system-tools; then setup_system_tools; fi
+if profile_has "$REQUESTED_EXTRAS" dotnet; then setup_dotnet10; fi
+if profile_has "$REQUESTED_EXTRAS" native-stack; then setup_php_dev; fi
+if [[ "$PROFILE" == dev || "$PROFILE" == full ]] && profile_has "$REQUESTED_EXTRAS" ai; then
   setup_dev_ai_tools
   setup_google_dev_tools
   if [[ "$DESKTOP_KIND" != other ]]; then setup_lm_studio; fi

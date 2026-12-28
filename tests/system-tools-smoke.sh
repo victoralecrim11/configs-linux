@@ -19,7 +19,7 @@ DESKTOP_KIND=other
 ! grep -Fxq wine <<< "$(system_tools_packages)"
 for distro in lmde-7 mint-27 debian-13 cachyos fedora-45 opensuse; do
   for profile in premium dev-fullstack full; do
-    out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --dry-run --os-release "$ROOT/tests/fixtures/$distro.os-release")"
+    out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-system-tools --dry-run --os-release "$ROOT/tests/fixtures/$distro.os-release")"
     grep -q 'plocate ripgrep' <<< "$out"
     grep -q 'wine cpu-x gsmartcontrol' <<< "$out"
   done
