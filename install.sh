@@ -74,7 +74,7 @@ help_text() {
 Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
-  --profile dev-fullstack  NVM, Node.js LTS, Java, Python, PHP e ferramentas de desenvolvimento (alias: dev)
+  --profile dev-fullstack  NVM, Node.js LTS, Java, Python, PHP, Distrobox/Podman e ferramentas de desenvolvimento (alias: dev)
   --profile full      Premium + Dev Fullstack
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
   --detect            Detectar a distro sem instalar
@@ -406,6 +406,7 @@ if (( DRY_RUN )); then
     info "Extras: node=$WITH_NODE docker=$WITH_DOCKER; vscode=padrao"
     docker_plan
     virtualbox_plan
+    info "Distrobox + Podman: pacotes nativos quando disponiveis; sem criar containers ou habilitar servicos."
     browser_plan
     info "Catalogo Developer: $(developer_packages | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
