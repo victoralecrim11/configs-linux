@@ -132,12 +132,38 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx, VirtualBox, Distrobox, Podman e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM/Node LTS, Mise, Python 3, Distrobox e Podman; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 **Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
 
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. A parte visual de Premium e Full exige KDE Plasma 6/Wayland ou Cinnamon/X11; em outras sessões, ela é pulada com status parcial. NVM e Node.js LTS são instalados por padrão. Todos os perfis tentam instalar .NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10; a indisponibilidade fica registrada como parcial. VS Code é padrão em desktops Dev Fullstack e Full; `--with-vscode` permanece como alias para compatibilidade. Docker Engine, Compose e Buildx são padrão no Dev/Full; `--with-docker` é um alias legado. Node.js da distribuição (`--with-node`) e Docker Desktop (`--with-docker-desktop`) são opcionais. Chrome e Edge também são opcionais (`--with-chrome`, `--with-edge`), sem alterar o navegador padrão. `--with-dotnet` permanece como alias legado. Veja [o guia completo](docs/instalacao.md).
+O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Premium/Full exigem KDE Plasma 6/Wayland ou Cinnamon/X11 para aplicar a parte visual; outras sessões mantêm os recursos comuns e registram o visual como parcial.
+
+**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise no HOME e Distrobox/Podman. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (CopyQ, Touchégg e serviços essenciais preservados).
+
+```bash
+# Base clean + Nix + VS Code, exemplo recomendado
+bash install.sh --profile full --with-nix --with-vscode --dry-run
+bash install.sh --profile full --with-nix --with-vscode
+# Conjunto amplo anterior (todos os módulos legados, Nix explicitamente)
+bash install.sh --profile full --with-all-tools --with-nix --dry-run
+```
+
+| Opção | Módulo |
+| --- | --- |
+| `--with-nix` | Nix oficial multiusuário, flakes e daemon em início manual após reboot |
+| `--with-native-stack` | PHP/Composer + .NET; Dev/Full também Java/Maven e compiladores/pip |
+| `--with-dotnet` | Apenas SDK/runtime .NET 10 nativo, inclusive Premium |
+| `--with-docker` / `--with-docker-desktop` | Docker Engine/Compose/Buildx e, na segunda opção, Desktop |
+| `--with-virtualbox` | VirtualBox e drivers |
+| `--with-ai` | CLIs IA, SDKs Google, Desktop Commander e apps Dev/IA |
+| `--with-vscode` | VS Code |
+| `--with-system-tools` | Hardware, busca, RAM, Wine e diagnóstico |
+| `--with-whatsie` | Whatsie |
+| `--with-all-tools` | Conjunto amplo anterior; Nix, Docker Desktop, Node da distro e navegadores continuam opt-in |
+| `--with-node`, `--with-chrome`, `--with-edge` | Node/npm nativos ou navegadores opcionais |
+
+Consulte [o guia clean e ambientes isolados](docs/clean-dev.md) e [o guia de instalação](docs/instalacao.md).
 
 ### Instalação passo a passo no CachyOS
 
@@ -182,7 +208,7 @@ As duas alternativas comentadas são comandos opcionais: **remova o `#` apenas d
 
 **Oracle VirtualBox.**
 
-Incluido em Dev Fullstack e Full. No LMDE 7 usa o repositorio Oracle assinado para Debian 13 (`trixie`, amd64); Mint convencional usa a base Ubuntu, e Arch/CachyOS usam VirtualBox com DKMS e headers do kernel. Fedora/openSUSE usam os pacotes RPM dos repositorios ja configurados, quando disponiveis.
+Opcional em Dev Fullstack e Full via `--with-virtualbox` ou `--with-all-tools`. No LMDE 7 usa o repositorio Oracle assinado para Debian 13 (`trixie`, amd64); Mint convencional usa a base Ubuntu, e Arch/CachyOS usam VirtualBox com DKMS e headers do kernel. Fedora/openSUSE usam os pacotes RPM dos repositorios ja configurados, quando disponiveis.
 
 ```bash
 bash install.sh --virtualbox-only --dry-run
@@ -193,7 +219,7 @@ O instalador preserva instalacoes existentes e VMs, verifica o modulo `vboxdrv` 
 
 **Docker Engine e Docker Desktop.**
 
-Docker Engine, CLI, Compose e Buildx fazem parte de Dev Fullstack e Full. Para instalar também o aplicativo gráfico, use `--with-docker-desktop`; para instalar apenas Docker sem reaplicar o perfil:
+Docker Engine, CLI, Compose e Buildx são módulos opcionais de Dev Fullstack e Full (`--with-docker` ou `--with-all-tools`). Para instalar também o aplicativo gráfico, use `--with-docker-desktop`; para instalar apenas Docker sem reaplicar o perfil:
 
 ```bash
 bash install.sh --docker-only --with-docker-desktop --dry-run
@@ -239,7 +265,7 @@ bash scripts/perfis-kde.sh aplicar layan-minimalist-modern
 
 ### Flatpak, Flathub e loja da distribuição
 
-**Todos os perfis de instalação** tentam instalar Flatpak e a loja compatível com o desktop e a distro, quando disponível. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. Em desktops, os três perfis também instalam o [Whatsie](https://flathub.org/apps/com.ktechpit.whatsie), cliente não oficial do WhatsApp Web (`com.ktechpit.whatsie`); Dev/Full incluem outros aplicativos do Flathub. Whatsie não é iniciado nem configurado para iniciar com o sistema. O vínculo da conta por QR Code é manual. Para instalar apenas o Whatsie em um sistema com Flathub configurado: `flatpak install flathub com.ktechpit.whatsie`.
+**Todos os perfis de instalação** tentam instalar Flatpak e a loja compatível com o desktop e a distro, quando disponível. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. Em desktops, os três perfis podem instalar opcionalmente (`--with-whatsie` ou `--with-all-tools`) o [Whatsie](https://flathub.org/apps/com.ktechpit.whatsie), cliente não oficial do WhatsApp Web (`com.ktechpit.whatsie`); Dev/Full podem incluir outros aplicativos do Flathub com `--with-ai`. Whatsie não é iniciado nem configurado para iniciar com o sistema. O vínculo da conta por QR Code é manual. Para instalar apenas o Whatsie em um sistema com Flathub configurado: `flatpak install flathub com.ktechpit.whatsie`.
 
 ```bash
 # Conferir os pacotes e a fonte Flathub depois de instalar
@@ -599,12 +625,12 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 
 ## Ferramentas de IA e notas
 
-Os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, OpenCode, Gemini CLI, GitHub CLI, VS Code, Antigravity CLI/IDE, SDKs Google, Eclipse Java (Flatpak) e Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+Com `--with-ai` ou `--with-all-tools`, os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, OpenCode, Gemini CLI, GitHub CLI, VS Code, Antigravity CLI/IDE, SDKs Google, Eclipse Java (Flatpak) e Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](docs/instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
 
 
-## Desenvolvimento PHP (todos os perfis)
+## Desenvolvimento PHP (módulo opcional em todos os perfis)
 
-PHP CLI e Composer usam a versão empacotada pela distribuição, sem PPA adicional. Inclui extensões para Laravel, APIs, MySQL/MariaDB, PostgreSQL, SQLite, GD, Intl, BCMath, XML, Mbstring, cURL e ZIP. No CachyOS, as extensões ausentes podem ser habilitadas em `/etc/php/conf.d/90-configs-linux-dev.ini`, mediante confirmação e sem sobrescrever php.ini ou arquivo existente. O catálogo Fedora alimenta o backend DNF; o openSUSE possui catálogo próprio de PHP. A disponibilidade das extensões é conferida no inventário.
+Com `--with-native-stack` ou `--with-all-tools`, PHP CLI e Composer usam a versão empacotada pela distribuição, sem PPA adicional. Inclui extensões para Laravel, APIs, MySQL/MariaDB, PostgreSQL, SQLite, GD, Intl, BCMath, XML, Mbstring, cURL e ZIP. No CachyOS, as extensões ausentes podem ser habilitadas em `/etc/php/conf.d/90-configs-linux-dev.ini`, mediante confirmação e sem sobrescrever php.ini ou arquivo existente. O catálogo Fedora alimenta o backend DNF; o openSUSE possui catálogo próprio de PHP. A disponibilidade das extensões é conferida no inventário.
 
 ```bash
 php -v
@@ -711,7 +737,7 @@ bash install.sh --lean-startup
 
 O modo real pede confirmação e cria um backup de autostarts XDG e unidades habilitadas.
 Não termina processos, não remove aplicativos e não mascara unidades systemd.
-A lista é deliberadamente fechada: Docker Engine/socket, containerd, Docker Desktop
+A lista é deliberadamente fechada: Docker Engine/socket, containerd, Nix daemon/socket, Docker Desktop
 (user service), Ollama, LM Studio (user service), autostart de VMs VirtualBox e entradas
 XDG reconhecidas de Plank, IDEs, navegadores, aplicativos IA/chat e Desktop Commander.
 Entradas desconhecidas, sessões restauradas pelo desktop, preferências internas dos

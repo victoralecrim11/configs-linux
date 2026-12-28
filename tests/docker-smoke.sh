@@ -16,7 +16,7 @@ detect_platform "$ROOT/tests/fixtures/ubuntu-future.os-release"
 for fixture in mint-27 lmde-7 debian-13 ubuntu-26.04 fedora-45 cachyos arch opensuse; do
   export XDG_CURRENT_DESKTOP=X-Cinnamon
   args=(--dry-run --os-release "$ROOT/tests/fixtures/$fixture.os-release")
-  out="$(bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
+  out="$(bash "$ROOT/install.sh" --profile dev-fullstack --with-docker "${args[@]}")"
   grep -Fq 'Docker Engine + Docker CLI + Compose' <<< "$out"
   grep -Fq 'Docker Desktop opcional' <<< "$out"
   out="$(bash "$ROOT/install.sh" --docker-only --with-docker-desktop "${args[@]}" 2>&1)"

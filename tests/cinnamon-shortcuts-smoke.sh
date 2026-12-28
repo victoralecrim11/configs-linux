@@ -8,6 +8,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 (
   PROJECT_ROOT="$ROOT" DESKTOP_KIND=cinnamon
   source "$ROOT/lib/common-desktop.sh"
+source "$ROOT/lib/profile-policy.sh"
   events=() dconf_installed=0 monitor_installed=0 clipboard_installed=0
   XDG_SESSION_TYPE=x11
   cinnamon_session_ok() { return 0; }

@@ -1,0 +1,49 @@
+# Linux clean: desenvolvimento isolado por projeto
+
+A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, Distrobox e Podman; **Full** combina os dois. Fontes, integração Flatpak e atalhos/gestos existentes continuam. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
+
+## Instalação
+
+```bash
+bash install.sh --profile full --with-nix --with-vscode --dry-run
+bash install.sh --profile full --with-nix --with-vscode
+bash install.sh --verify-profile full
+```
+
+`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` instala só .NET. `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-all-tools` recupera o conjunto amplo anterior (sem Nix, Node da distro, navegadores ou Docker Desktop não solicitados). Todos os demais comandos isolados continuam disponíveis.
+
+## Mise (sem daemon nem sudo)
+
+Instalador oficial via HTTPS, no HOME, preservando cópias existentes. Não ativa hooks globais nem modifica Bash/Zsh/Fish para evitar conflito com NVM. Use o executável já disponível ou `~/.local/bin/mise` se não estiver no PATH.
+
+```bash
+mise exec python@3.12 -- python --version
+mise exec java@21 -- java -version
+# Dentro de um projeto Node, escolha Mise OU NVM para o runtime:
+mise exec node@22 -- node --version
+```
+
+Para projetos reproduzíveis, grave versões no `mise.toml` do projeto e revise/trust apenas configurações conhecidas. Não instale as mesmas versões em NVM e Mise sem necessidade. Ativação automática é uma escolha pessoal; veja [documentação oficial](https://mise.jdx.dev/shell-setup.html).
+
+## Nix (opt-in)
+
+`--with-nix` usa o instalador oficial multiusuário para Linux x86_64/aarch64 com systemd. Ele pode solicitar sudo, cria /nix, usuários de build, arquivos de perfil e unidades systemd; usa flakes. Não instala pacotes globais Nix, não desativa SELinux/AppArmor nem sandbox e não tenta reparar /nix automaticamente. Se falhar, verifique a documentação e o log. A política lean-startup desabilita a inicialização automática das unidades conhecidas nix-daemon.service/socket (sem parar processos existentes), com backup restaurável. Para usar Nix após reboot, abra um terminal novo e inicie o socket:
+
+```bash
+sudo systemctl start nix-daemon.socket
+nix --version
+nix shell nixpkgs#ripgrep -c rg --version
+nix develop
+```
+
+`nix develop` requer flake do projeto; use lockfile para fixar as dependências. Nix também usa disco para a store e caches; confira antes de limpar (`nix store gc` remove caminhos sem referências). Não apague /nix à mão nem use `autoremove` indiscriminadamente. Veja [instalação oficial](https://nix.dev/install-nix).
+
+## Migração sem quebrar o sistema
+
+- Rode `--dry-run` e faça snapshot/backup antes de instalar em uma máquina real.
+- O novo perfil não desinstala dependências de execuções antigas, não troca o desktop, não força remoção de pacotes, não modifica a política de assinatura e não desativa serviços essenciais.
+- Novas instalações não puxam grandes conjuntos desnecessários; sistemas existentes precisam de inventário e revisão individual antes de remover qualquer item. Use `--diagnose-ram` para avaliar processos/boot e `--lean-startup --dry-run` para revisar opcionais.
+- O status registra somente módulos solicitados; registros v1 preservam as regras antigas até uma nova execução. A presença do gerenciador não prova execução de runtimes ou containers.
+- No Distrobox, instale dependências dentro do container quando necessário; ele integra o HOME e não é uma fronteira de segurança para código não confiável.
+
+Sem promessa de consumo de RAM fixo: hardware, sessão, drivers, cache e apps influenciam o resultado.

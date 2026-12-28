@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/lib/profile-policy.sh"
 source "$ROOT/lib/php-dev.sh"
 source "$ROOT/lib/dev.sh"
 source "$ROOT/lib/flatpak-discover.sh"
@@ -16,7 +17,7 @@ for DISTRO_BACKEND in debian ubuntu lmde mint cachyos pacman fedora dnf zypper; 
     *) grep -Fxq php-mysql <<< "$packages"; grep -Fxq php-sqlite3 <<< "$packages" ;;
   esac
   for profile in premium dev full; do
-    grep -Fxq composer <<< "$(install_status_packages "$profile")"
+    grep -Fxq composer <<< "$(install_status_packages "$profile" native-stack)"
   done
 done
 php() { php_dev_extensions | grep -Fvx pdo_mysql; }

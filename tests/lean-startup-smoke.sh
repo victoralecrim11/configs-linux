@@ -31,7 +31,7 @@ printf 'sudo %s\n' "$1" >> "$CALLS"
 exec "$@"
 MOCK
 chmod +x "$tmp/mock/"*
-printf '%s\n' system:docker.service system:docker.socket system:containerd.service system:touchegg.service system:NetworkManager.service system:cups.service system:bluetooth.service user:docker-desktop.service > "$UNIT_STATE"
+printf '%s\n' system:docker.service system:docker.socket system:containerd.service system:nix-daemon.service system:nix-daemon.socket system:touchegg.service system:NetworkManager.service system:cups.service system:bluetooth.service user:docker-desktop.service > "$UNIT_STATE"
 cp "$UNIT_STATE" "$tmp/before-units"
 printf '[Desktop Entry]\nName=Plank\nExec=plank --secret-token-test\n' > "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop"
 cp "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop" "$tmp/before-plank"
@@ -75,7 +75,7 @@ cmp "$tmp/before-dir/copyq.desktop" "$XDG_CONFIG_HOME/autostart/copyq.desktop"
 cmp "$tmp/before-dir/unknown.desktop" "$XDG_CONFIG_HOME/autostart/unknown.desktop"
 cmp "$tmp/before-dir/com.ktechpit.whatsie.desktop" "$XDG_CONFIG_HOME/autostart/com.ktechpit.whatsie.desktop"
 [[ ! -e "$XDG_CONFIG_HOME/autostart/touchegg.desktop" ]]
-for unit in system:docker.service system:docker.socket system:containerd.service user:docker-desktop.service; do ! grep -Fxq "$unit" "$UNIT_STATE"; done
+for unit in system:docker.service system:docker.socket system:containerd.service system:nix-daemon.service system:nix-daemon.socket user:docker-desktop.service; do ! grep -Fxq "$unit" "$UNIT_STATE"; done
 for unit in system:touchegg.service system:NetworkManager.service system:cups.service system:bluetooth.service; do grep -Fxq "$unit" "$UNIT_STATE"; done
 run_apply apply | grep -q 'Nenhuma alteracao necessaria'
 run_apply restore "$backup"

@@ -105,7 +105,7 @@ out="$(bash "$ROOT/install.sh" --dry-run --profile visual --os-release "$ROOT/te
 grep -q 'Perfil: premium' <<< "$out"
 echo "[OK] alias visual"
 out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --with-node --with-docker --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
-grep -q 'node=1 docker=1' <<< "$out"
+grep -q 'Modulos solicitados: node,docker' <<< "$out"
 grep -q 'Perfil: dev-fullstack' <<< "$out"
 alias_out="$(bash "$ROOT/install.sh" --dry-run --profile dev --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Perfil: dev-fullstack' <<< "$alias_out"
@@ -144,7 +144,7 @@ bash "$ROOT/scripts/perfis-cinnamon.sh" --help | grep -q "cinnamon-classic"
 for fixture in ubuntu-26.04 debian-13 lmde-7 mint-22.3 cachyos; do
   for profile in premium dev-fullstack full; do
     out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
-    grep -Fq '.NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10' <<< "$out"
+    ! grep -Fq '.NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10' <<< "$out"
     if [[ "$profile" == premium ]]; then
       if grep -q "Distrobox + Podman:" <<< "$out"; then exit 1; fi
     else
@@ -155,7 +155,7 @@ for fixture in ubuntu-26.04 debian-13 lmde-7 mint-22.3 cachyos; do
 done
 bash "$ROOT/install.sh" --dry-run --profile premium --with-dotnet --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null
 bash "$ROOT/scripts/catalogo-visual-kde.sh" instalar windows11-modern --dry-run | grep -q 'dock=off'
-echo "[OK] .NET comum a todos os perfis e Windows 11 KDE"
+echo "[OK] .NET opcional e Windows 11 KDE"
 echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
 bash "$ROOT/tests/cinnamon-themes-smoke.sh"
 bash "$ROOT/tests/cinnamon-layout-smoke.sh"
@@ -180,5 +180,6 @@ bash "$ROOT/tests/system-tools-smoke.sh"
 bash "$ROOT/tests/lean-startup-smoke.sh"
 bash "$ROOT/tests/xfce-magic-lamp-smoke.sh"
 bash "$ROOT/tests/xfce-taskbar-smoke.sh"
+bash "$ROOT/tests/clean-profile-smoke.sh"
 echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."
 

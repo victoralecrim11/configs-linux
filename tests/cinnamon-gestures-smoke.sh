@@ -74,6 +74,7 @@ echo '[OK] Gestos: selecao nativa, abas, backup/restore, idempotencia, chaves pe
 (
   PROJECT_ROOT="$ROOT" DESKTOP_KIND=cinnamon
   source "$ROOT/lib/common-desktop.sh"
+source "$ROOT/lib/profile-policy.sh"
   events=() installed=0 active=0
   cinnamon_session_ok() { return 0; }
   setup_flatpak_discover() { :; }

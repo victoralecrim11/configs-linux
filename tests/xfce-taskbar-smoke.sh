@@ -115,6 +115,7 @@ done
 reset_fixture
 (
   source "$ROOT/lib/common-desktop.sh"
+source "$ROOT/lib/profile-policy.sh"
   PROJECT_ROOT="$ROOT" DESKTOP_KIND=xfce
   setup_flatpak_discover() { :; }
   setup_whatsie() { :; }
