@@ -132,7 +132,7 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx, VirtualBox e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM, Node.js LTS, Java, Python, PHP, Composer, Docker Engine/Compose/Buildx, VirtualBox, Distrobox, Podman e ferramentas de desenvolvimento | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 **Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
@@ -490,6 +490,18 @@ bash scripts/perfis-kde.sh aplicar garuda-dr460nized
 
 Recursos obtidos dos projetos upstream Sweet e [BeautyLine](https://gitlab.com/garuda-linux/themes-and-settings/artwork/beautyline), [Garuda Wallpapers](https://gitlab.com/garuda-linux/themes-and-settings/artwork/garuda-wallpapers). A instalacao registra o preset sem ativar a sessao. Valide em uma VM antes do uso definitivo.
 
+
+### Distrobox e Podman
+
+Os perfis `dev-fullstack` e `full` instalam `distrobox` e `podman` dos repositórios nativos configurados da distribuição (APT, Pacman, DNF ou Zypper). Pacotes indisponíveis são informados no inventário, sem habilitar repositórios extras. Não instala `podman-docker`, não altera Docker existente, não cria containers nem habilita serviços explicitamente.
+
+```bash
+bash install.sh --verify-profile dev-fullstack
+distrobox --version
+podman --version
+```
+
+Para usar o Podman explicitamente, execute `DBX_CONTAINER_MANAGER=podman distrobox create --name dev-fedora --image registry.fedoraproject.org/fedora:latest` e depois `DBX_CONTAINER_MANAGER=podman distrobox enter dev-fedora`. A criação baixa uma imagem e acontece somente quando você solicitar. Se o Podman rootless exigir configuração de IDs subordinados, consulte a documentação da sua distro.
 
 ### NVM e Node.js
 
