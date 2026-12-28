@@ -67,6 +67,7 @@ LEAN_STARTUP_ONLY=0
 FIX_WINDOW_BUTTONS=0
 XFCE_MAGIC_LAMP=""
 XFCE_TASKBAR=""
+RESTORE_DESKTOP=0
 WITH_DOTNET=0
 WITH_VSCODE=0
 WITH_CHROME=0
@@ -107,8 +108,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
-  --xfce-taskbar icons|labels|status  Configurar rotulos da barra de tarefas XFCE
+  --xfce-taskbar icons|labels|restore|status  Configurar rotulos da barra de tarefas XFCE
   --xfce-magic-lamp on|off|status  Magic Lamp opcional no Mint XFCE X11 (Compiz)
+  --restore-desktop   Restaurar backup visual do desktop ativo (nao desinstala pacotes)
   --fix-window-buttons  Corrigir botoes de janela Cinnamon/GTK sem reinstalar
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
@@ -161,10 +163,11 @@ while (($#)); do
     --tools-only) TOOLS_ONLY=1; shift ;;
     --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
     --fix-window-buttons) FIX_WINDOW_BUTTONS=1; shift ;;
+    --restore-desktop) RESTORE_DESKTOP=1; shift ;;
     --xfce-taskbar)
-      (($#>=2)) || die "Falta icons|labels|status."
+      (($#>=2)) || die "Falta icons|labels|restore|status."
       [[ -z "$XFCE_TASKBAR" ]] || die "Modo barra XFCE duplicado."
-      case "$2" in icons|labels|status) XFCE_TASKBAR="$2" ;; *) die "Use icons|labels|status." ;; esac
+      case "$2" in icons|labels|restore|status) XFCE_TASKBAR="$2" ;; *) die "Use icons|labels|restore|status." ;; esac
       shift 2 ;;
     --xfce-magic-lamp)
       (($#>=2)) || die "Falta on|off|status."
@@ -188,7 +191,7 @@ done
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
 if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS )); then
-  if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS )) ||
+  if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
   fi
@@ -209,6 +212,33 @@ apply_lean_startup() {
   fi
   python3 "$PROJECT_ROOT/scripts/lean-startup.py" apply
 }
+if (( RESTORE_DESKTOP )); then
+  [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
+    (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
+       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
+       !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS )) ||
+    die "--restore-desktop deve ser usado isoladamente (aceita --dry-run)."
+  restore_args=()
+  if (( DRY_RUN )); then restore_args+=(--dry-run); fi
+  case "$(detect_desktop)" in
+    cinnamon) exec bash "$PROJECT_ROOT/scripts/perfis-cinnamon.sh" restaurar-original "${restore_args[@]}" ;;
+    xfce)
+      state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2"
+      result=0
+      bash "$PROJECT_ROOT/scripts/xfce-taskbar.sh" restore "${restore_args[@]}" || result=1
+      if [[ -f "$state/xfce-magic-lamp.json" ]]; then
+        args=(--xfce-magic-lamp off "${restore_args[@]}")
+        if (( DRY_RUN )); then args+=(--os-release "$OS_RELEASE_FILE"); fi
+        bash "$PROJECT_ROOT/install.sh" "${args[@]}" || result=1
+      fi
+      if (( result )); then warn "Restauracao visual XFCE incompleta. Backups antigos ausentes nao podem ser reconstruidos."; fi
+      exit "$result"
+      ;;
+    kde) die "KDE: use bash scripts/perfis-kde.sh restaurar-ultimo (ultimo snapshot visual, nao necessariamente o original)." ;;
+    *) die "Restauracao visual automatica indisponivel neste desktop; nenhuma alteracao." ;;
+  esac
+fi
 if [[ -n "$XFCE_TASKBAR" ]]; then
   [[ -z "$XFCE_MAGIC_LAMP" && -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&

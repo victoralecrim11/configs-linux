@@ -12,7 +12,7 @@ dock_schema="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
 profiles=(cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-windows11 cinnamon-classic)
 usage() {
   printf '%s\n' 'Uso: bash scripts/perfis-cinnamon.sh aplicar NOME [--dry-run]' \
-    '     bash scripts/perfis-cinnamon.sh listar|atual|restaurar' \
+    '     bash scripts/perfis-cinnamon.sh listar|atual|restaurar|restaurar-original' \
     '     bash scripts/perfis-cinnamon.sh dock on|off|repair' \
     '     bash scripts/perfis-cinnamon.sh status'
   printf 'Perfis: %s\n' "${profiles[*]}"
@@ -53,15 +53,22 @@ backup() {
   printf '%s\n' "$b" > "$state/last-backup"
   [[ -f "$state/original" ]] || printf '%s\n' "$b" > "$state/original"
 }
+valid_backup() {
+  local b="$1"
+  [[ "${b%/*}" == "$state" && "${b##*/}" =~ ^backup\.[a-zA-Z0-9]+$ && -d "$b" && ! -L "$b" && -f "$b/cinnamon" && ! -L "$b/cinnamon" && -f "$b/plank" && ! -L "$b/plank" && ! -L "$b/autostart" && ! -L "$b/current" ]]
+}
 restore() {
   local b="$1"
-  [[ "$b" == "$state"/backup.* && -d "$b" && -f "$b/cinnamon" && -f "$b/plank" ]] || die "Backup indisponivel."
-  dconf reset -f /org/cinnamon/
-  [[ ! -s "$b/cinnamon" ]] || dconf load /org/cinnamon/ < "$b/cinnamon"
-  dconf reset -f /net/launchpad/plank/
-  [[ ! -s "$b/plank" ]] || dconf load /net/launchpad/plank/ < "$b/plank"
-  if [[ -f "$b/autostart" ]]; then mkdir -p "$(dirname "$auto")"; cp -- "$b/autostart" "$auto"; else rm -f -- "$auto"; fi
-  if [[ -f "$b/current" ]]; then cp -- "$b/current" "$state/current"; else rm -f -- "$state/current"; fi
+  valid_backup "$b" || return 1
+  dconf reset -f /org/cinnamon/ || return 1
+  [[ ! -s "$b/cinnamon" ]] || dconf load /org/cinnamon/ < "$b/cinnamon" || return 1
+  dconf reset -f /net/launchpad/plank/ || return 1
+  [[ ! -s "$b/plank" ]] || dconf load /net/launchpad/plank/ < "$b/plank" || return 1
+  if [[ -f "$b/autostart" ]]; then
+    mkdir -p "$(dirname "$auto")" && cp -- "$b/autostart" "$auto" || return 1
+  else rm -f -- "$auto" || return 1; fi
+  if [[ -f "$b/current" ]]; then cp -- "$b/current" "$state/current" || return 1
+  else rm -f -- "$state/current" || return 1; fi
   info "Backup restaurado. Saia e entre na sessao para atualizar a dock."
 }
 repair_window_buttons() {
@@ -262,8 +269,8 @@ case "$cmd" in
   atual) (( ${#args[@]} == 1 )) || { usage; die "Argumentos extras em atual."; }; if [[ -f "$state/current" ]]; then cat "$state/current"; else echo "Sem perfil registrado"; fi; exit 0;;
   aplicar) if (( ${#args[@]} != 2 )) || ! valid "$name"; then usage; die "Perfil invalido ou argumentos extras: ${name:-<ausente>}. Copie somente um comando."; fi;;
   dock) (( ${#args[@]} == 2 )) && [[ "$name" == on || "$name" == off || "$name" == repair ]] || die "Use dock on|off|repair.";;
-  restaurar|status) (( ${#args[@]} == 1 )) || die "Argumentos extras em $cmd.";;
-  *) die "Use listar|atual|aplicar NOME|dock on|off|repair|status|restaurar [--dry-run]";;
+  restaurar|restaurar-original|status) (( ${#args[@]} == 1 )) || die "Argumentos extras em $cmd.";;
+  *) die "Use listar|atual|aplicar NOME|dock on|off|repair|status|restaurar|restaurar-original [--dry-run]";;
 esac
 if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
@@ -279,7 +286,19 @@ fi
 session
 case "$cmd" in
   status) visual_status;;
-  restaurar) [[ -f "$state/last-backup" ]] || die "Sem backup."; restore "$(cat "$state/last-backup")";;
+  restaurar|restaurar-original)
+    marker=last-backup
+    [[ "$cmd" != restaurar-original ]] || marker=original
+    [[ -f "$state/$marker" ]] || die "Sem backup Cinnamon ($marker); nenhuma alteracao."
+    selected="$(cat "$state/$marker")"
+    valid_backup "$selected" || die "Backup Cinnamon invalido; nenhuma alteracao."
+    backup
+    recovery="$(cat "$state/last-backup")"
+    if ! restore "$selected"; then
+      restore "$recovery" || warn "Reversao parcial; backup: $recovery"
+      die "Falha ao restaurar $selected; backup de seguranca: $recovery"
+    fi
+    ;;
   dock) if [[ "$name" == repair ]]; then dock_repair; exit $?; fi
     if [[ "$name" == on ]]; then dock_preflight; fi; backup
     if [[ "$name" == on ]]; then
@@ -296,7 +315,7 @@ case "$cmd" in
       # Preservar a configuracao de gestos da sessao; restaurar explicitamente
       # um backup (comando restaurar) continua recuperando o snapshot inteiro.
       gestures_before="$(dconf dump /org/cinnamon/gestures/)"
-      backup; restore "$(cat "$state/original")"
+      backup; restore "$(cat "$state/original")" || die "Falha ao restaurar snapshot original."
       dconf reset -f /org/cinnamon/gestures/
       if [[ -n "$gestures_before" ]]; then
         printf '%s\n' "$gestures_before" | dconf load /org/cinnamon/gestures/

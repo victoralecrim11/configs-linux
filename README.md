@@ -49,6 +49,19 @@ bash scripts/perfis-cinnamon.sh status
 
 Veja [guia LMDE na VM](docs/lmde7.md) e [perfis Cinnamon, dock, extensões e restauração](docs/perfis-cinnamon.md). Os comandos KDE abaixo são exclusivos do Plasma.
 
+## Restaurar as configurações visuais
+
+No terminal da sessão gráfica, sem sudo:
+
+```bash
+bash install.sh --restore-desktop --dry-run
+bash install.sh --restore-desktop
+```
+
+O modo identifica o desktop ativo. Cinnamon: restaura o primeiro snapshot visual existente (dconf Cinnamon/Plank e autostart gerenciado), sem reaplicar tema ou atalhos; guarda o estado atual para desfazer. XFCE: restaura os valores originais registrados da barra de tarefas (incluindo propriedades que não existiam) e, se houver backup, a seleção de gerenciador de janelas e animação do Magic Lamp. Se uma etapa não tiver backup, o comando informa que a restauração não foi completa. Saia e entre na sessão depois de salvar seu trabalho.
+
+**Limitação:** não é um rollback integral de pacotes, serviços, arquivos pessoais, repositórios ou outras alterações do instalador. Backups de versões anteriores não contêm dados que nunca foram registrados. Para uma instalação antiga do XFCE sem backup da barra, `bash install.sh --xfce-taskbar labels` volta a mostrar os rótulos, mas não reconstrói a configuração histórica. Não use `dconf reset` global ou remova indiscriminadamente pacotes. Para KDE, use `bash scripts/perfis-kde.sh restaurar-ultimo` para o último snapshot visual; para reverter todo o sistema, use um snapshot anterior do sistema/VM, se existir.
+
 ## XFCE — barra de tarefas só com ícones
 
 Premium, Dev Fullstack e Full ocultam os nomes das janelas abertas no painel nativo XFCE, preservando os ícones, agrupamento configurado, atalhos fixados e posição do painel. A mudança não depende de Compiz e não instala outra dock. Para aplicar sem reinstalar o perfil, abra um terminal na sessão gráfica XFCE:
@@ -57,9 +70,10 @@ Premium, Dev Fullstack e Full ocultam os nomes das janelas abertas no painel nat
 bash install.sh --xfce-taskbar icons --dry-run
 bash install.sh --xfce-taskbar icons
 bash install.sh --xfce-taskbar status
+bash install.sh --xfce-taskbar restore
 ```
 
-Para voltar a mostrar os textos: `bash install.sh --xfce-taskbar labels`. O modo identifica todos os plugins nativos `tasklist` pelo ID real, não altera outros plugins nem reinicia a sessão. Se o painel usar uma extensão de terceiros em vez de *Botões de janelas*, nenhuma alteração será feita. Aplique novamente depois de restaurar ou recriar o painel, se necessário.
+O modo `icons` guarda os valores originais em `~/.local/state/linux-hybrid-v2/xfce-taskbar/original.tsv` (ou XDG_STATE_HOME), preservando-os nas próximas execuções. Use `restore` para recuperar os valores registrados. Para voltar a mostrar os textos: `bash install.sh --xfce-taskbar labels`. O modo identifica todos os plugins nativos `tasklist` pelo ID real, não altera outros plugins nem reinicia a sessão. Se o painel usar uma extensão de terceiros em vez de *Botões de janelas*, nenhuma alteração será feita. Aplique novamente depois de restaurar ou recriar o painel, se necessário.
 
 ## Linux Mint XFCE — Magic Lamp (opcional)
 

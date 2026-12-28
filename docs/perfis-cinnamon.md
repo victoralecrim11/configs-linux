@@ -30,6 +30,7 @@ bash scripts/perfis-cinnamon.sh aplicar cinnamon-macos
 bash scripts/perfis-cinnamon.sh dock off
 bash scripts/perfis-cinnamon.sh dock on
 bash scripts/perfis-cinnamon.sh restaurar
+bash scripts/perfis-cinnamon.sh restaurar-original
 ```
 
 | Perfil | Comportamento |
@@ -59,7 +60,7 @@ Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premiu
 
 Magic Lamp: Premium/Full e os perfis macOS, Sweet e Catppuccin instalam e habilitam automaticamente [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) (Cinnamon >= 5.6.8), via ZIP HTTPS oficial do Cinnamon Spices, no diretório de extensões do usuário. A instalação valida o UUID e o conteúdo do arquivo ZIP, preserva outras extensões e cópias existentes, habilita os efeitos Cinnamon e verifica o carregamento pelo D-Bus. Se houver falha, o script informa o erro em vez de declarar sucesso; saia e entre na sessão caso o Cinnamon ainda não tenha carregado a extensão. Burn My Windows e Flipper são opcionais; não configure efeitos concorrentes de minimizar. O Magic Lamp usa a geometria da lista de janelas do Cinnamon; o destino da animação pode ser o painel superior, não o ícone do Plank.
 
-Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaurar recupera último snapshot, incluindo dconf Cinnamon, Plank e autostart gerenciado. Logout/login pode ser necessário. A restauração sobrescreve alterações Cinnamon feitas depois do snapshot. Não use sudo nos comandos de perfil. Os testes de simulação não validam a animação real na VM.
+Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaurar recupera último snapshot; restaurar-original (ou bash install.sh --restore-desktop) recupera o primeiro snapshot existente, incluindo dconf Cinnamon, Plank e autostart gerenciado. Ambos guardam o estado atual antes de restaurar e tentam recuperá-lo em caso de falha. Não reaplicam atalhos e temas, mas não revertem alterações de pacotes e outras configurações que não fazem parte do snapshot. Logout/login pode ser necessário. A restauração sobrescreve alterações Cinnamon feitas depois do snapshot. Não use sudo nos comandos de perfil. Os testes de simulação não validam a animação real na VM.
 
 ## Dock, painel e atalhos Windows
 
