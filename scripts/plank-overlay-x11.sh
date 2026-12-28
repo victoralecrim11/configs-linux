@@ -1,15 +1,39 @@
 #!/usr/bin/env bash
-# One-shot X11 overlay for Catppuccin Plank. No daemon or polling after startup.
+# Login launcher and one-shot X11 overlay for the selected Cinnamon dock.
+# No watcher, system service, or polling after startup.
 set -Eeuo pipefail
 schema='net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/'
 mode="${1:---apply}"
 [[ "$mode" == --apply || "$mode" == --start ]] || exit 2
 [[ "${XDG_SESSION_TYPE:-}" == x11 ]] || exit 0
-if [[ "$mode" == --start ]] && ! pgrep -u "$UID" -x plank >/dev/null; then
-  nohup plank >/dev/null 2>&1 </dev/null &
+
+overlay_needed() {
+  [[ "$(gsettings get "$schema" hide-mode 2>/dev/null || true)" == "'none'" &&
+     "$(gsettings get "$schema" theme 2>/dev/null || true)" == "'Linux-Hybrid-Catppuccin"* ]]
+}
+
+if [[ "$mode" == --start ]]; then
+  # OnlyShowIn in the desktop entry is the first guard; check again here.
+  desktop="${XDG_CURRENT_DESKTOP:-}"
+  case ":${desktop,,}:" in
+    *:x-cinnamon:*|*:cinnamon:*) ;;
+    *) exit 0 ;;
+  esac
+  [[ -n "${DISPLAY:-}" ]] || exit 0
+  command -v plank >/dev/null || exit 1
+  # No repeated instances; the auxiliary overlay exits after a bounded wait.
+  if ! pgrep -u "$UID" -x plank >/dev/null; then
+    logdir="${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/cinnamon"
+    mkdir -p -m 700 "$logdir"
+    exec > "$logdir/plank-login.log" 2>&1
+    if overlay_needed; then
+      bash "${BASH_SOURCE[0]}" --apply &
+    fi
+    # Keep the actual Plank process as the session's launched application.
+    exec plank
+  fi
 fi
-[[ "$(gsettings get "$schema" hide-mode)" == "'none'" ]] || exit 0
-[[ "$(gsettings get "$schema" theme)" == "'Linux-Hybrid-Catppuccin"* ]] || exit 0
+overlay_needed || exit 0
 for cmd in wmctrl xprop; do
   command -v "$cmd" >/dev/null || { echo "Plank overlay: falta $cmd" >&2; exit 1; }
 done

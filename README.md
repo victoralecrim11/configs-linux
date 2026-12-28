@@ -139,7 +139,7 @@ Escolha **apenas o perfil que deseja instalar**:
 
 O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Premium/Full exigem KDE Plasma 6/Wayland ou Cinnamon/X11 para aplicar a parte visual; outras sessões mantêm os recursos comuns e registram o visual como parcial.
 
-**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME e Distrobox/Podman. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (CopyQ, Touchégg e serviços essenciais preservados).
+**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME e Distrobox/Podman. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (dock gerenciada do Cinnamon, CopyQ, Touchégg e serviços essenciais preservados).
 
 ```bash
 # Base clean + Nix + VS Code, exemplo recomendado
@@ -725,8 +725,8 @@ segurança, áudio, gestos, sessão gráfica ou serviços essenciais.
 Premium, Dev Fullstack e Full mantêm os aplicativos instalados, mas configuram os
 opcionais conhecidos para início manual após a instalação. CopyQ (Win+V), Touchégg,
 desktop, serviços de rede, segurança, atualizações, hardware e timers são preservados.
-Plank continua configurado e pode ser aberto manualmente; aplicar um tema Cinnamon
-abre a dock na sessão atual, mas não a coloca no próximo login.
+A dock gerenciada Plank é uma exceção: em perfis Cinnamon com dock, inicia automaticamente a cada login X11.
+Não restaura a sessão inteira e não abre aplicativos pesados. Se a entrada foi desativada por uma versão anterior, execute `bash scripts/perfis-cinnamon.sh dock repair` no terminal da sessão Cinnamon (sem reinstalar). `dock off` continua removendo a entrada gerenciada.
 
 Para aplicar a política numa instalação existente sem reinstalar pacotes:
 
@@ -740,7 +740,7 @@ O modo real pede confirmação e cria um backup de autostarts XDG e unidades hab
 Não termina processos, não remove aplicativos e não mascara unidades systemd.
 A lista é deliberadamente fechada: Docker Engine/socket, containerd, Nix daemon/socket, Docker Desktop
 (user service), Ollama, LM Studio (user service), autostart de VMs VirtualBox e entradas
-XDG reconhecidas de Plank, IDEs, navegadores, aplicativos IA/chat e Desktop Commander.
+XDG reconhecidas de Plank não gerenciado, IDEs, navegadores, aplicativos IA/chat e Desktop Commander.
 Entradas desconhecidas, sessões restauradas pelo desktop, preferências internas dos
 aplicativos e unidades ativadas por dependências podem exigir revisão manual.
 Containers/VMs que dependem do boot automático não iniciarão necessariamente sozinhos.
@@ -752,7 +752,9 @@ Iniciar quando necessário:
 ```bash
 sudo systemctl start docker
 plank
-# ou, para aplicar o estilo/overlay da dock nesta sessão:
+# ou, para restaurar apenas a inicialização da dock já configurada:
+bash scripts/perfis-cinnamon.sh dock repair
+# para aplicar o estilo/overlay e ligar a dock nesta sessão:
 bash scripts/perfis-cinnamon.sh dock on
 ```
 

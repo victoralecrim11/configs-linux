@@ -83,9 +83,19 @@ CINNAMON_PLANK_HIDE_MODE=none bash scripts/perfis-cinnamon.sh dock on
 bash scripts/perfis-cinnamon.sh status
 ```
 
-`dock on` reaplica o zoom 150%, inicia/reinicia a dock após mover o painel e configurar o tema, salva autostart e log em todos os perfis, e instala/habilita o Magic Lamp. Não troca o wallpaper nem reinstala ferramentas dev. O modo `none` deixa a dock visível para diagnosticar ocultação; `intelligent` e `auto` também são aceitos. Por padrão em hardware físico, macOS/Sweet usam ocultação inteligente e Catppuccin usa auto-hide; em VMs, a dock fica visível. Plank não funciona no Wayland; use Cinnamon X11 na tela de login. Não adicione repositórios externos de outra versão da distro para corrigir a dock.
+`dock on` reaplica o zoom 150%, inicia/reinicia a dock após mover o painel e configurar o tema, salva autostart habilitado para os próximos logins Cinnamon X11 e log em todos os perfis, e instala/habilita o Magic Lamp. Não troca o wallpaper nem reinstala ferramentas dev. O modo `none` deixa a dock visível para diagnosticar ocultação; `intelligent` e `auto` também são aceitos. Por padrão em hardware físico, macOS/Sweet usam ocultação inteligente e Catppuccin usa auto-hide; em VMs, a dock fica visível. Plank não funciona no Wayland; use Cinnamon X11 na tela de login. Não adicione repositórios externos de outra versão da distro para corrigir a dock.
 
-O status verifica processo Plank, configuração do zoom, autostart e extensão em execução; não comprova visualmente a animação do hover. Algumas distribuições empacotam Plank sem suporte real ao zoom: o [Plank Reloaded](https://plankreloaded.org/) pode ser instalado quando oferecido pelos repositórios já configurados (sem substituir uma instalação existente automaticamente). Se o zoom não aparecer mesmo com status positivo, informe a versão de Plank, sessão e log para diagnosticar a compilação/composição gráfica.
+**Correção de reinicialização:** versões anteriores gravavam `Hidden=true` na entrada gerenciada e a política de início manual podia desabilitá-la. Para reparar somente o autostart existente (incluindo entradas antigas ocultas), sem alterar dconf, tema, painel, wallpaper ou reinstalar ferramentas:
+
+```bash
+bash scripts/perfis-cinnamon.sh dock repair --dry-run
+bash scripts/perfis-cinnamon.sh dock repair
+bash scripts/perfis-cinnamon.sh status
+```
+
+Se a dock estiver ausente, o reparo a inicia; se já estiver em execução, não reinicia. Depois do próximo login Cinnamon X11, o launcher do usuário inicia somente a dock e grava `~/.local/state/linux-hybrid-v2/cinnamon/plank-login.log` (ou XDG_STATE_HOME). Não há serviço root, watchdog ou reinício automático de toda a sessão. `dock off` mantém a dock desativada; se a entrada gerenciada foi removida, use `dock on` conscientemente. A política `--lean-startup` preserva a entrada gerenciada; outros autostarts Plank continuam sujeitos à política manual.
+
+O status verifica processo Plank, configuração do zoom, autostart habilitado e extensão em execução; não comprova visualmente a animação do hover. Algumas distribuições empacotam Plank sem suporte real ao zoom: o [Plank Reloaded](https://plankreloaded.org/) pode ser instalado quando oferecido pelos repositórios já configurados (sem substituir uma instalação existente automaticamente). Se o zoom não aparecer mesmo com status positivo, informe a versão de Plank, sessão e log para diagnosticar a compilação/composição gráfica.
 
 ### Reparar a animação do Plank no Catppuccin
 

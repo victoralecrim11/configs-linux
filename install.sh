@@ -417,7 +417,7 @@ fi
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
   if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
-  info "Inicializacao manual: aplicativos opcionais (incluindo Plank), Docker/containerd, Nix e servicos dev conhecidos; CopyQ, Touchegg e servicos essenciais preservados."
+  info "Inicializacao manual: aplicativos opcionais, Docker/containerd, Nix e servicos dev conhecidos; dock gerenciada Cinnamon, CopyQ, Touchegg e servicos essenciais preservados."
   if [[ "$PROFILE" != dev ]]; then
     case "$DESKTOP_KIND" in
       cinnamon) info "Premium Cinnamon: Plank, Magic Lamp via Cinnamon Spices, Papirus, painel e dock (requer X11)." ;;

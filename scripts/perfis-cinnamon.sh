@@ -13,7 +13,7 @@ profiles=(cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist 
 usage() {
   printf '%s\n' 'Uso: bash scripts/perfis-cinnamon.sh aplicar NOME [--dry-run]' \
     '     bash scripts/perfis-cinnamon.sh listar|atual|restaurar' \
-    '     bash scripts/perfis-cinnamon.sh dock on|off' \
+    '     bash scripts/perfis-cinnamon.sh dock on|off|repair' \
     '     bash scripts/perfis-cinnamon.sh status'
   printf 'Perfis: %s\n' "${profiles[*]}"
 }
@@ -149,11 +149,13 @@ PY_THEME
   elif [[ "$(gsettings get "$dock_schema" theme)" == "'Linux-Hybrid-Catppuccin"* ]]; then
     gsettings reset "$dock_schema" theme
   fi
-  mkdir -p "$(dirname "$auto")"
-  local startup=plank
-  if (( dock_overlay )); then
-    install -m 700 "$ROOT/scripts/plank-overlay-x11.sh" "$state/plank-overlay-x11.sh"
-    startup="$(python3 - "$state/plank-overlay-x11.sh" <<'PY_EXEC'
+  dock_write_autostart
+  [[ "$(gsettings get "$dock_schema" zoom-enabled)" == true ]] || die "Plank nao confirmou zoom-enabled; confira o pacote instalado."
+}
+# The selected dock is a desktop component, not an optional background app.
+# Copy the login launcher into persistent per-user state (not the checkout).
+dock_autostart_exec() {
+  python3 - "$state/plank-overlay-x11.sh" <<'PY_EXEC'
 import sys
 path = sys.argv[1]
 if '\n' in path or '\r' in path:
@@ -161,10 +163,49 @@ if '\n' in path or '\r' in path:
 arg = ''.join(('\\' + c) if c in (chr(92), chr(34), chr(36), chr(96)) else c for c in path)
 print('bash "' + arg.replace('\\', '\\\\').replace('%', '%%') + '" --start')
 PY_EXEC
-)"
+}
+dock_write_autostart() {
+  local startup tmp
+  [[ ! -L "$auto" && ( ! -e "$auto" || -f "$auto" ) ]] || die "Entrada de autostart especial; preservada: $auto"
+  mkdir -p "$state" "$(dirname "$auto")"
+  [[ ! -L "$state/plank-overlay-x11.sh" && ( ! -e "$state/plank-overlay-x11.sh" || -f "$state/plank-overlay-x11.sh" ) ]] || die "Launcher especial; preservado."
+  install -m 700 "$ROOT/scripts/plank-overlay-x11.sh" "$state/plank-overlay-x11.sh"
+  startup="$(dock_autostart_exec)" || die "Nao foi possivel gerar o launcher de login."
+  tmp="$(mktemp "$(dirname "$auto")/.plank-autostart.XXXXXXXX")" || die "Falha ao criar arquivo temporario."
+  if ! printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=%s\nTryExec=plank\nOnlyShowIn=X-Cinnamon;Cinnamon;\nHidden=false\nX-GNOME-Autostart-enabled=true\n' "$startup" > "$tmp" ||
+     ! mv -f -- "$tmp" "$auto"; then
+    rm -f -- "$tmp"
+    die "Falha ao gravar autostart Plank."
   fi
-  printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=%s\nHidden=true\nX-GNOME-Autostart-enabled=false\n' "$startup" > "$auto"
-  [[ "$(gsettings get "$dock_schema" zoom-enabled)" == true ]] || die "Plank nao confirmou zoom-enabled; confira o pacote instalado."
+}
+dock_autostart_enabled() {
+  local startup
+  startup="$(dock_autostart_exec)" || return 1
+  [[ -f "$auto" && ! -L "$auto" && -x "$state/plank-overlay-x11.sh" ]] &&
+    grep -Fxq 'Hidden=false' "$auto" &&
+    grep -Fxq 'X-GNOME-Autostart-enabled=true' "$auto" &&
+    grep -Fxq 'OnlyShowIn=X-Cinnamon;Cinnamon;' "$auto" &&
+    grep -Fxq 'TryExec=plank' "$auto" &&
+    grep -Fxq "Exec=$startup" "$auto"
+}
+# Repair an existing managed entry without touching dconf, panel, theme,
+# wallpaper, launchers or Magic Lamp. An explicitly disabled dock (off) is
+# not resurrected unless the user selects dock on.
+dock_repair() {
+  [[ -f "$auto" && ! -L "$auto" ]] || die "Entrada gerenciada ausente; se deseja ativar a dock, use dock on."
+  require_cmd plank
+  backup
+  dock_write_autostart
+  dock_autostart_enabled || die "Autostart Plank nao confirmado."
+  if ! pgrep -u "$UID" -x plank >/dev/null; then
+    dock_overlay=0
+    if [[ "$(gsettings get "$dock_schema" hide-mode 2>/dev/null || true)" == "'none'" &&
+          "$(gsettings get "$dock_schema" theme 2>/dev/null || true)" == "'Linux-Hybrid-Catppuccin"* ]]; then
+      dock_overlay=1
+    fi
+    dock_restart
+  fi
+  info "Dock configurada para iniciar a cada login Cinnamon X11. Tema e painel preservados."
 }
 # Restart after Cinnamon panel and GTK theme changes, not while they are in flight.
 dock_restart() {
@@ -200,8 +241,6 @@ visual_status() {
   local missing=0 key value
   if command -v plank >/dev/null && pgrep -u "$UID" -x plank >/dev/null; then
     info "Plank em execucao: $(plank --version 2>/dev/null || printf 'versao desconhecida')"
-  elif command -v plank >/dev/null && grep -Fxq "Hidden=true" "$auto" 2>/dev/null; then
-    info "Plank instalado, em modo manual (nao iniciado nesta sessao)."
   else
     warn "Plank nao esta em execucao."; missing=1
   fi
@@ -211,19 +250,20 @@ visual_status() {
   if [[ "$(gsettings get "$dock_schema" zoom-enabled 2>/dev/null || true)" != true ]]; then
     warn "Zoom Plank desativado ou indisponivel."; missing=1
   fi
-  [[ -s "$auto" ]] || { warn "Entrada gerenciada do Plank ausente."; missing=1; }
+  if dock_autostart_enabled; then info "Autostart Plank habilitado para o login Cinnamon X11."
+  else warn "Autostart Plank ausente, desativado ou antigo; use dock repair (ou dock on se desativou a dock)."; missing=1; fi
   info "Se o zoom estiver configurado mas nao animar, confira suporte ao zoom na compilacao do Plank. Plank Reloaded e uma alternativa X11."
   python3 "$ROOT/scripts/cinnamon-magic-lamp.py" status || missing=1
-  info "Log Plank: $state/plank.log"
+  info "Logs Plank: $state/plank.log e $state/plank-login.log"
   (( missing == 0 ))
 }
 case "$cmd" in
   listar) (( ${#args[@]} <= 1 )) || { usage; die "Argumentos extras em listar."; }; printf '%s\n' "${profiles[@]}"; exit 0;;
   atual) (( ${#args[@]} == 1 )) || { usage; die "Argumentos extras em atual."; }; if [[ -f "$state/current" ]]; then cat "$state/current"; else echo "Sem perfil registrado"; fi; exit 0;;
   aplicar) if (( ${#args[@]} != 2 )) || ! valid "$name"; then usage; die "Perfil invalido ou argumentos extras: ${name:-<ausente>}. Copie somente um comando."; fi;;
-  dock) (( ${#args[@]} == 2 )) && [[ "$name" == on || "$name" == off ]] || die "Use dock on|off.";;
+  dock) (( ${#args[@]} == 2 )) && [[ "$name" == on || "$name" == off || "$name" == repair ]] || die "Use dock on|off|repair.";;
   restaurar|status) (( ${#args[@]} == 1 )) || die "Argumentos extras em $cmd.";;
-  *) die "Use listar|atual|aplicar NOME|dock on|off|status|restaurar [--dry-run]";;
+  *) die "Use listar|atual|aplicar NOME|dock on|off|repair|status|restaurar [--dry-run]";;
 esac
 if (( dry )); then
   info "SIMULACAO Cinnamon: $cmd $name; sem alteracoes"
@@ -232,14 +272,16 @@ if (( dry )); then
     [[ "$name" != cinnamon-catppuccin ]] || info "Catppuccin: dock central 36-48px, tema Mocha translucido, painel superior 28px sempre visivel."
   fi
   if [[ "$cmd" == aplicar ]]; then info "Wallpaper: $name (classic restaura snapshot original); sem alteracoes."; fi
-  if [[ "$cmd" == dock && "$name" == on || "$cmd" == aplicar && "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then info "Magic Lamp: Cinnamon Spices, instalacao e ativacao sem sudo; Plank: inicio nesta sessao e modo manual no proximo login."; fi
+  if [[ "$cmd" == dock && "$name" == on || "$cmd" == aplicar && "$name" =~ ^cinnamon-(macos|sweet|catppuccin)$ ]]; then info "Magic Lamp: Cinnamon Spices, instalacao e ativacao sem sudo; Plank: inicio nesta sessao e automatico nos proximos logins Cinnamon X11."; fi
+  if [[ "$cmd" == dock && "$name" == repair ]]; then info "Reparar somente o autostart Plank (sem reaplicar visual) e iniciar se ausente."; fi
   exit 0
 fi
 session
 case "$cmd" in
   status) visual_status;;
   restaurar) [[ -f "$state/last-backup" ]] || die "Sem backup."; restore "$(cat "$state/last-backup")";;
-  dock) if [[ "$name" == on ]]; then dock_preflight; fi; backup
+  dock) if [[ "$name" == repair ]]; then dock_repair; exit $?; fi
+    if [[ "$name" == on ]]; then dock_preflight; fi; backup
     if [[ "$name" == on ]]; then
       style="$(cat "$state/current" 2>/dev/null || true)"
       compact=0; [[ "$style" != cinnamon-catppuccin ]] || compact=1

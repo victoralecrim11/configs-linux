@@ -130,7 +130,8 @@ echo "[OK] Cinnamon: painel superior visivel, retorno visivel, relogio central, 
   systemd-detect-virt() { return 1; }
   dock_on cinnamon-catppuccin
   grep -qx 'hide-mode auto' "$log"
-  grep -Fxq 'Exec=plank' "$auto"
+  grep -Fq 'Exec=bash "' "$auto"
+  dock_autostart_enabled
   CINNAMON_CATPPUCCIN_HIDE_MODE=none dock_on cinnamon-catppuccin
   CINNAMON_CATPPUCCIN_HIDE_MODE=auto dock_on cinnamon-catppuccin
   if (CINNAMON_CATPPUCCIN_HIDE_MODE=invalid dock_on cinnamon-catppuccin) >/dev/null 2>&1; then exit 1; fi
@@ -171,6 +172,27 @@ echo "[OK] Cinnamon: painel superior visivel, retorno visivel, relogio central, 
   systemd-detect-virt() { return 0; }
   dock_on cinnamon-sweet
   [[ "$(grep '^hide-mode ' "$log" | tail -1)" == 'hide-mode none' ]]
+  # Old releases disabled the managed autostart, even if the dock was chosen.
+  # Repair only the entry (no theme/panel writes and no restart if running).
+  backup() { cp "$auto" "$state/repair-backup"; }
+  printf '[Desktop Entry]\nType=Application\nName=Linux Hybrid Plank\nExec=plank\nHidden=true\nX-GNOME-Autostart-enabled=false\n' > "$auto"
+  : > "$log"
+  touch "$state/running"
+  dock_repair
+  grep -Fxq 'Hidden=true' "$state/repair-backup"
+  dock_autostart_enabled
+  [[ ! -s "$log" ]]
+  # Existing installs where lean-startup replaced the whole entry.
+  printf '[Desktop Entry]\nType=Application\nName=Manual startup\nHidden=true\n' > "$auto"
+  rm -f "$state/running"
+  dock_repair
+  dock_autostart_enabled
+  grep -Fxq 'start' "$log"
+  if grep -Eq '^(stop$|position |alignment |theme |zoom-enabled )' "$log"; then exit 1; fi
+  dock_off
+  [[ ! -e "$auto" ]]
+  if (dock_repair) >/dev/null 2>&1; then echo '[ERRO] dock off reativada'; exit 1; fi
+
 )
 echo '[OK] Catppuccin Plank: actualizacao do tema, zoom, auto-hide e reinicio isolado'
 
