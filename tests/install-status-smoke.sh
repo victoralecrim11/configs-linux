@@ -286,3 +286,18 @@ old="$(install_status_root)/old.state"
 printf 'version=1\nextras=node\n' > "$old"
 [[ "$(profile_record_extras "$old")" == legacy-v1,node ]]
 echo '[OK] inventario clean, extras selecionados, e migracao de registro v1 somente leitura'
+
+# Default Dev requires the SDK (not native packages); verify SDK missing.
+dotnet_user_installed() { return 1; }
+mise_installed() { return 0; }
+if install_status_check dev none; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-10,* ]]
+install_status_check dev dotnet
+install_status_check premium none
+echo '[OK] SDK .NET isolado em Dev/Full e alternativa nativa'
+
+dotnet_user_installed() { [[ "${1:-10}" != 11 ]]; }
+if install_status_check dev dotnet11; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-11,* ]]
+install_status_check dev none
+echo '[OK] SDK .NET 11 somente quando solicitado'

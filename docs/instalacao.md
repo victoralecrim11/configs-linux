@@ -50,7 +50,7 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 | Perfil | Comando | O que instala |
 |---|---|---|
 | **Premium** (`visual`) | `bash install.sh --profile premium` | Breeze Dark, Papirus, wallpaper e painel superior com dock Krema |
-| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, NVM/Node LTS, Mise, Python 3, Distrobox/Podman; linguagens e apps por módulos |
+| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3, Distrobox/Podman; linguagens e apps por módulos |
 | **Full** | `bash install.sh --profile full` | Premium + Dev Fullstack |
 
 Sem `--profile`, o instalador exibe uma seleção no terminal. A seleção de um perfil, por comando ou menu, autoriza automaticamente todas as suas etapas e os extras explicitamente solicitados, inclusive repositórios de terceiros documentados. `--yes` permanece compatível, mas não é necessário para perfis. Use `--interactive` para restaurar as perguntas de cada etapa ou `--dry-run` para conferir o plano. Não combine `--interactive` com `--yes`. APT usa debconf não interativo, preserva conffiles existentes e lista reinícios pendentes do needrestart; DNF/Zypper confirmam instalações após a simulação e o bloqueio de remoções. Pacman e AUR mantêm a revisão nativa de transações/PKGBUILD, sem `--noconfirm`. Senhas sudo e eventuais diálogos externos de segurança não são automatizados. Os modos isolados permanecem com as confirmações originais. **Nunca execute `sudo bash install.sh`.**
@@ -68,7 +68,7 @@ bash install.sh --profile dev-fullstack
 bash install.sh --verify-profile dev-fullstack
 ```
 
-O nome "Fullstack" identifica o perfil clean. Mise e NVM ficam no HOME; Nix é opcional (`--with-nix`). Docker, VirtualBox, VS Code, stacks nativas e IA são módulos opt-in. Consulte [o guia clean](clean-dev.md). `--with-all-tools` recupera o conjunto anterior sem remover nada.
+O nome "Fullstack" identifica o perfil clean. Mise, NVM e SDK .NET 10 ficam no HOME (ou reutilizam SDK compatível); Nix é opcional (`--with-nix`). Docker, VirtualBox, VS Code, stacks nativas e IA são módulos opt-in. Consulte [o guia clean](clean-dev.md). `--with-all-tools` recupera o conjunto anterior sem remover nada.
 
 ### Distrobox e Podman
 
@@ -109,7 +109,8 @@ bash install.sh --profile full --with-node --with-docker --with-vscode
 - `--with-node`: instala Node.js e npm da distribuição.
 - `--with-docker`: inclui Docker Engine, Compose e Buildx (opcional).
 - `--with-docker-desktop`: instala também o aplicativo gráfico quando compatível.
-- `--with-dotnet`: inclui .NET 10 nativo em qualquer perfil, quando solicitado.
+- `--with-dotnet11`: inclui também o SDK .NET 11 STS no HOME em Dev/Full.
+- `--with-dotnet`: seleciona .NET 10 nativo em qualquer perfil, como alternativa à instalação no HOME.
 - `--with-vscode`: instala VS Code em Dev/Full (inclusive headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
 
 Os extras **não** são instalados implicitamente no perfil Dev ou Full. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
@@ -253,9 +254,9 @@ nvm ls
 No Fish, execute `bash` antes de usar NVM (não há suporte nativo ao Fish). O modo dry-run não baixa nem instala NVM. A verificação do perfil inclui NVM, Node e npm.
 
 
-## .NET 10 opcional em todos os perfis
+## .NET 10 nativo opcional em todos os perfis
 
-Premium, Dev Fullstack e Full instalam SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10 apenas com `--with-dotnet`, `--with-native-stack` ou `--with-all-tools`. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed ou não encontrar o pacote deixa .NET incompleto; a instalação continua com o status parcial.
+Por padrão Dev/Full usam o SDK 10 no HOME (ou reutilizam o SDK existente). Premium, Dev Fullstack e Full instalam SDK 10 nativo, .NET Runtime 10 e ASP.NET Core Runtime 10 apenas com `--with-dotnet`, `--with-native-stack` ou `--with-all-tools`. Ubuntu/Kubuntu 26.04 e Mint 22.3 usam APT nativo; Debian 13 e LMDE 7 adicionam o feed Microsoft Debian 13 somente se necessário e mediante confirmação. LMDE não é homologado separadamente pela Microsoft. CachyOS usa Pacman, com `aspnet-runtime-10.0` como nome equivalente. O instalador não remove versões antigas nem inclui .NET Framework para Windows. Recusar um feed ou não encontrar o pacote deixa .NET incompleto; a instalação continua com o status parcial.
 
 Verifique com `dotnet --list-sdks`, `dotnet --list-runtimes` e `bash install.sh --status`.
 

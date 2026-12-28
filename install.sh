@@ -50,6 +50,7 @@ PROFILE_AUTOMATIC=0
 PROFILE=""
 WITH_NODE=0
 WITH_NIX=0
+WITH_DOTNET11=0
 WITH_NATIVE_STACK=0
 WITH_AI=0
 WITH_VIRTUALBOX=0
@@ -83,7 +84,7 @@ help_text() {
 Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
-  --profile dev-fullstack  NVM, Mise, Git, Python 3, Distrobox/Podman; runtimes por projeto (alias: dev)
+  --profile dev-fullstack  NVM, Mise, SDK .NET 10 no HOME, Git, Python 3 e Distrobox/Podman (alias: dev)
   --profile full      Premium + Dev Fullstack
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
   --detect            Detectar a distro sem instalar
@@ -112,7 +113,8 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --lean-startup      Aplicar inicio manual de apps/servicos opcionais (sem reinstalar)
   --diagnose-ram      Relatorio somente leitura de RAM, boot e autostart
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
-  --with-dotnet       Incluir .NET 10 nativo
+  --with-dotnet11     SDK .NET 11 STS no HOME (adicional, Dev/Full)
+  --with-dotnet       Usar .NET 10 nativo em vez do SDK no HOME
   --with-vscode       Incluir VS Code
   --with-chrome       Google Chrome (opcional, Dev/Full)
   --with-edge         Microsoft Edge (opcional, Dev/Full)
@@ -145,6 +147,7 @@ while (($#)); do
     --interactive) INTERACTIVE=1; shift ;;
     --with-node) WITH_NODE=1; shift ;;
     --with-nix) WITH_NIX=1; shift ;;
+    --with-dotnet11) WITH_DOTNET11=1; shift ;;
     --with-native-stack) WITH_NATIVE_STACK=1; shift ;;
     --with-ai) WITH_AI=1; shift ;;
     --with-virtualbox) WITH_VIRTUALBOX=1; shift ;;
@@ -184,7 +187,7 @@ done
 
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_NIX || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS )); then
+if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
@@ -390,7 +393,7 @@ case "$DESKTOP_KIND" in
     [[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" ]]; then VISUAL_ALLOWED=1; fi ;;
 esac
 
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_CHROME || WITH_EDGE || WITH_NIX || WITH_AI || WITH_VIRTUALBOX )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_CHROME || WITH_EDGE || WITH_NIX || WITH_DOTNET11 || WITH_AI || WITH_VIRTUALBOX )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
 REQUESTED_EXTRAS="$(install_status_requested_extras)"
@@ -432,6 +435,10 @@ if (( DRY_RUN )); then
   fi
   if [[ "$PROFILE" != premium ]]; then
     info "Dev Fullstack: Git, Python 3, NVM/Node.js LTS e Mise no HOME (sem runtimes Mise globais)."
+    if ! profile_has "$REQUESTED_EXTRAS" dotnet; then
+      info "SDK .NET 10 LTS no HOME (inclui runtimes .NET e ASP.NET Core); reutiliza SDK existente; sem feed Microsoft."
+    fi
+    if profile_has "$REQUESTED_EXTRAS" dotnet11; then info "SDK .NET 11 STS no HOME (adicional, inclui runtimes)."; fi
     if profile_has "$REQUESTED_EXTRAS" ai; then
       info "Ferramentas: Claude Code, Codex CLI, OpenClaude, Desktop Commander (local/remote, sem pareamento), OpenCode, Gemini, agy, SDKs Google; apps graficos conforme desktop."
     fi
@@ -515,7 +522,6 @@ REQUESTED_INSTALL="$PROFILE"
 VISUAL_SKIPPED=0
 if [[ "$PROFILE" != dev ]] && (( ! VISUAL_ALLOWED )); then VISUAL_SKIPPED=1; fi
 ACTIVE_STEP=""
-REQUESTED_EXTRAS="$(install_status_requested_extras)"
 install_failure_record() {
   local code="$1"
   if (( code != 0 )) && [[ -n "$ACTIVE_STEP" ]]; then

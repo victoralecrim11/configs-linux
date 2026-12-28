@@ -132,14 +132,14 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM/Node LTS, Mise, Python 3, Distrobox e Podman; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3, Distrobox e Podman; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 **Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
 
 O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Premium/Full exigem KDE Plasma 6/Wayland ou Cinnamon/X11 para aplicar a parte visual; outras sessões mantêm os recursos comuns e registram o visual como parcial.
 
-**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise no HOME e Distrobox/Podman. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (CopyQ, Touchégg e serviços essenciais preservados).
+**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME e Distrobox/Podman. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (CopyQ, Touchégg e serviços essenciais preservados).
 
 ```bash
 # Base clean + Nix + VS Code, exemplo recomendado
@@ -153,7 +153,8 @@ bash install.sh --profile full --with-all-tools --with-nix --dry-run
 | --- | --- |
 | `--with-nix` | Nix oficial multiusuário, flakes e daemon em início manual após reboot |
 | `--with-native-stack` | PHP/Composer + .NET; Dev/Full também Java/Maven e compiladores/pip |
-| `--with-dotnet` | Apenas SDK/runtime .NET 10 nativo, inclusive Premium |
+| `--with-dotnet11` | SDK .NET 11 STS e runtimes no HOME, adicional ao 10 LTS |
+| `--with-dotnet` | Alternativa nativa ao SDK no HOME, inclusive Premium |
 | `--with-docker` / `--with-docker-desktop` | Docker Engine/Compose/Buildx e, na segunda opção, Desktop |
 | `--with-virtualbox` | VirtualBox e drivers |
 | `--with-ai` | CLIs IA, SDKs Google, Desktop Commander e apps Dev/IA |

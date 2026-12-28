@@ -31,7 +31,7 @@ install_status_extras() {
 }
 install_status_requested_extras() {
   local extras=() item
-  for item in node docker vscode chrome edge dotnet nix native-stack ai virtualbox system-tools whatsie all-tools; do
+  for item in node docker vscode chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
@@ -114,6 +114,14 @@ install_status_check() {
     if [[ ",$extras," != *,legacy-v1,* ]]; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if mise_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}mise"; fi
+    fi
+    if ! profile_has "$extras" dotnet; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if dotnet_user_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-10"; fi
+    fi
+    if profile_has "$extras" dotnet11; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if dotnet_user_installed 11; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-11"; fi
     fi
     if profile_has "$extras" nix; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

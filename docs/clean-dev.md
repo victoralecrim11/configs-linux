@@ -1,6 +1,6 @@
 # Linux clean: desenvolvimento isolado por projeto
 
-A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, Distrobox e Podman; **Full** combina os dois. Fontes, integração Flatpak e atalhos/gestos existentes continuam. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
+A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Distrobox e Podman; **Full** combina os dois. Fontes, integração Flatpak e atalhos/gestos existentes continuam. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
 
 ## Instalação
 
@@ -10,7 +10,7 @@ bash install.sh --profile full --with-nix --with-vscode
 bash install.sh --verify-profile full
 ```
 
-`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` instala só .NET. `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-all-tools` recupera o conjunto amplo anterior (sem Nix, Node da distro, navegadores ou Docker Desktop não solicitados). Todos os demais comandos isolados continuam disponíveis.
+`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-all-tools` recupera o conjunto amplo anterior (sem Nix, Node da distro, navegadores ou Docker Desktop não solicitados). Todos os demais comandos isolados continuam disponíveis.
 
 ## Mise (sem daemon nem sudo)
 
@@ -24,6 +24,20 @@ mise exec node@22 -- node --version
 ```
 
 Para projetos reproduzíveis, grave versões no `mise.toml` do projeto e revise/trust apenas configurações conhecidas. Não instale as mesmas versões em NVM e Mise sem necessidade. Ativação automática é uma escolha pessoal; veja [documentação oficial](https://mise.jdx.dev/shell-setup.html).
+
+## SDK .NET 10 (C# / ASP.NET, sem repositório adicional)
+
+Dev/Full reutilizam SDK 10 funcional com os runtimes .NET/ASP.NET Core se já existir. Caso contrário, baixam o SDK LTS oficial para `~/.dotnet` sem sudo; o SDK inclui os dois runtimes. Não instalamos SDKs sem suporte ou versões duplicadas por padrão. Com `--with-dotnet11`, também instalamos o SDK .NET 11 STS e seus runtimes lado a lado no HOME; 10 LTS continua a base. .NET 8 e 9 estão fora do suporte oficial desde novembro de 2026. O instalador não sobrescreve links do usuário; se preciso, adicione o diretório apenas à sessão:
+
+```bash
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet --list-sdks
+dotnet --list-runtimes
+dotnet --info
+```
+
+Se optar pela instalação nativa `--with-dotnet` ou `--with-native-stack`, não é criada outra cópia no HOME. Bibliotecas nativas como ICU/OpenSSL podem ser exigidas pela plataforma; não trocamos bibliotecas nem repositórios automaticamente para forçar compatibilidade. Para outros SDKs, use `global.json` no projeto e instale a versão exata sob demanda. Consulte [instalação .NET oficial](https://learn.microsoft.com/pt-br/dotnet/core/install/linux-scripted-manual).
 
 ## Nix (opt-in)
 

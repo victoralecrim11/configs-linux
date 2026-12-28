@@ -63,3 +63,51 @@ setup_nix() (
   nix_installed || return 1
   info "Nix instalado. Abra novo terminal; use nix shell ou nix develop. Daemon gerenciado pelo Nix."
 )
+
+# Reuse a working system/user SDK instead of installing a duplicate.
+# The SDK already brings the .NET and ASP.NET Core runtimes.
+dotnet_user_executable() {
+  local executable major="${1:-10}"
+  for executable in dotnet "$HOME/.dotnet/dotnet" /usr/bin/dotnet; do
+    if dotnet_sdk_available "$major" "$executable"; then command -v "$executable"; return 0; fi
+  done
+  return 1
+}
+dotnet_user_installed() { dotnet_user_executable "${1:-10}" >/dev/null; }
+setup_dotnet_user() (
+  local major="${1:-10}" sdk_dir="$HOME/.dotnet" launcher="$HOME/.local/bin/dotnet" executable
+  case "$major" in 10|11) ;; *) return 2 ;; esac
+  if executable="$(dotnet_user_executable "$major")"; then
+    info "SDK .NET $major e runtimes ja disponiveis em $executable; preservados."
+  else
+    if [[ -L "$sdk_dir" || -L "$sdk_dir/dotnet" || ( -e "$sdk_dir" && ! -d "$sdk_dir" ) ]]; then
+      warn "Diretorio .NET personalizado; preservado. Instale o SDK no HOME manualmente."; return 1
+    fi
+    confirm "Instalar SDK .NET $major oficial no HOME (inclui runtimes .NET e ASP.NET Core)?" || return 1
+    local tmp
+    tmp="$(mktemp)" || return 1
+    trap 'rm -f -- "$tmp"' EXIT
+    download_manager_installer https://dot.net/v1/dotnet-install.sh "$tmp" || return 1
+    # Protect newer or unrecognized existing shared hosts; a known older
+    # SDK can safely receive the new host alongside its versioned files.
+    local -a args=(--channel "$major.0" --quality GA --install-dir "$sdk_dir" --no-path)
+    if [[ -e "$sdk_dir/dotnet" ]]; then
+      local versions
+      if ! versions="$("$sdk_dir/dotnet" --list-sdks 2>/dev/null)" ||
+         [[ -z "$versions" ]] || awk -v major="$major" 'BEGIN{newer=0} /^[0-9]+\./{split($1,v,"."); if (v[1]>major) newer=1} END{exit !newer}' <<< "$versions"; then
+        args+=(--skip-non-versioned-files)
+      fi
+    fi
+    bash "$tmp" "${args[@]}" || return 1
+    dotnet_sdk_available "$major" "$sdk_dir/dotnet" || {
+      warn "SDK/runtimes .NET $major nao verificados; confira dependencias nativas da distro."; return 1
+    }
+    executable="$sdk_dir/dotnet"
+  fi
+  if [[ "$executable" == "$sdk_dir/dotnet" ]] && ! command -v dotnet >/dev/null 2>&1 &&
+     [[ ! -e "$launcher" && ! -L "$launcher" ]]; then
+    mkdir -p "$HOME/.local/bin" || return 1
+    ln -s "$executable" "$launcher" || return 1
+  fi
+  info "SDK .NET: $executable. Se necessario, configure DOTNET_ROOT e PATH somente para a sessao de trabalho."
+)

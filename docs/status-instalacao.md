@@ -61,4 +61,4 @@ Docker Engine, Compose e Buildx são verificados em Dev/Full quando solicitados;
 
 ## Política clean e migração
 
-Registros novos (`version=2`) guardam os módulos realmente solicitados; o inventário exige apenas a base e os extras gravados. Registros antigos (`version=1`) são lidos com a política anterior, sem exigir Mise, sem reescrever o arquivo e sem remover ferramentas. Uma nova instalação registra o escopo novo. Nix e Mise são verificados por executável/versão, não por download de runtimes ou execução do daemon.
+Registros novos (`version=2`) guardam os módulos realmente solicitados; o inventário exige apenas a base e os extras gravados. Registros antigos (`version=1`) são lidos com a política anterior, sem exigir Mise, sem reescrever o arquivo e sem remover ferramentas. Uma nova instalação registra o escopo novo. Nix e Mise são verificados por executável/versão; o SDK .NET no HOME (ou existente) é verificado com `--list-sdks` e `--list-runtimes`, não por download de runtimes ou execução do daemon.
