@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
+# Abstração dos gerenciadores APT, Pacman, DNF e Zypper: aliases de pacotes, disponibilidade,
+# instalação e bloqueio de remoções.
 # Backend CachyOS (Pacman). Somente repositorios configurados pelo sistema.
 # AUR nao entra aqui: requer consentimento explicito e helper separado.
 ARCH_SYNC_DONE=0
 
 # Catalogo de nomes equivalentes. A primeira opcao e a preferida.
 # Nao adicione repositorios externos para resolver nomes de pacotes.
+# Retorna a família de gerenciadores definida pela detecção da plataforma.
 package_family() {
+  # Seleciona a implementação aplicável ao valor de "${DISTRO_BACKEND:-}"; os demais casos seguem os
+  # seus próprios caminhos.
   case "${DISTRO_BACKEND:-}" in
     cachyos|pacman) printf '%s\n' pacman ;;
     fedora|dnf) printf '%s\n' dnf ;;
@@ -13,9 +18,13 @@ package_family() {
     *) printf '%s\n' apt ;;
   esac
 }
+# Mapeia um nome lógico em candidatos nativos da família, incluindo alternativas.
 package_candidates() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local name="$1" family
   family="$(package_family)"
+  # Seleciona a implementação aplicável ao valor de "$family:$name"; os demais casos seguem os seus
+  # próprios caminhos.
   case "$family:$name" in
     pacman:build-essential) name=base-devel ;;
     pacman:python3|pacman:python3-venv) name=python ;;
@@ -71,21 +80,31 @@ package_candidates() {
   esac
   printf '%s\n' "$name"
 }
+# Resolve o nome lógico para os pacotes candidatos conhecidos.
 package_resolve() {
   local -a options
+  # Carrega a saída da consulta em array para preservar um item por linha.
   mapfile -t options < <(package_candidates "$1")
   printf '%s\n' "${options[0]}"
 }
+# Consulta o banco local do gerenciador sem instalar.
 package_native_installed() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local pkg="$1"
+  # Seleciona a implementação aplicável ao valor de "$(package_family)"; os demais casos seguem os
+  # seus próprios caminhos.
   case "$(package_family)" in
     apt) dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q '^install ok installed$' ;;
     pacman) pacman -Q "$pkg" >/dev/null 2>&1 ;;
     dnf|zypper) rpm -q "$pkg" >/dev/null 2>&1 ;;
   esac
 }
+# Consulta candidatos disponíveis nos repositórios já configurados.
 package_native_available() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local pkg="$1" candidate
+  # Seleciona a implementação aplicável ao valor de "$(package_family)"; os demais casos seguem os
+  # seus próprios caminhos.
   case "$(package_family)" in
     apt)
       candidate="$(LC_ALL=C apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/{print $2;exit}')" || return 1
@@ -102,22 +121,30 @@ package_native_available() {
         grep -Fq "name=\"$pkg\"" ;;
   esac
 }
+# Escolhe um pacote instalado ou disponível entre os candidatos, sem misturar backends.
 package_pick() {
   local pkg; local -a options
+  # Carrega a saída da consulta em array para preservar um item por linha.
   mapfile -t options < <(package_candidates "$1")
+  # Percorre os itens disponíveis, usando pkg como o elemento corrente de cada iteração.
   for pkg in "${options[@]}"; do
+    # Confere se a dependência/componente já existe antes de escolher a próxima ação.
     if package_native_installed "$pkg"; then printf '%s\n' "$pkg"; return 0; fi
   done
+  # Percorre os itens disponíveis, usando pkg como o elemento corrente de cada iteração.
   for pkg in "${options[@]}"; do
     if package_native_available "$pkg"; then printf '%s\n' "$pkg"; return 0; fi
   done
   return 1
 }
+# Executa atualização completa e instalação Pacman; não usa sincronização parcial.
 pacman_install_safe() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local label="$1" raw pkg
   shift
   local -a wanted=() absent=()
   local -A seen=()
+  # Percorre os itens disponíveis, usando raw como o elemento corrente de cada iteração.
   for raw in "$@"; do
     if ! pkg="$(package_pick "$raw")"; then
       absent+=("$raw")
@@ -145,10 +172,14 @@ pacman_install_safe() {
   info "$label: pacotes ${wanted[*]}"
   if (( !ARCH_SYNC_DONE )); then
     info "Primeira transacao: upgrade COMPLETO (pacman -Syu); revise conflitos antes de confirmar."
+    # Delega a operação ao gerenciador nativo; preserve as opções de validação e a política de não
+    # remoção.
     sudo pacman -Syu --needed "${wanted[@]}" ||
       die "Transacao Pacman abortada ou falhou ($label)."
     ARCH_SYNC_DONE=1
   else
+    # Delega a operação ao gerenciador nativo; preserve as opções de validação e a política de não
+    # remoção.
     sudo pacman -S --needed "${wanted[@]}" ||
       die "Falha ao instalar pacotes Pacman ($label)."
   fi
@@ -156,9 +187,13 @@ pacman_install_safe() {
 
 # DNF/Zypper: consulte os repositorios existentes e nao habilite repos externos.
 # A simulacao bloqueia remocoes antes da transacao; nenhuma opcao allowerasing.
+# Aplica a política de confirmação da transação RPM selecionada.
 profile_rpm_install() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local backend="$1"; shift
   if (( ${PROFILE_AUTOMATIC:-0} )); then
+    # Seleciona a implementação aplicável ao valor de "$backend"; os demais casos seguem os seus
+    # próprios caminhos.
     case "$backend" in
       dnf) sudo dnf -y "$@" ;;
       zypper) sudo zypper --non-interactive "$@" ;;
@@ -168,16 +203,20 @@ profile_rpm_install() {
     sudo "$backend" "$@"
   fi
 }
+# Simula DNF/Zypper, recusa remoções/substituições perigosas e só então instala.
 rpm_install_safe() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local label="$1" raw pkg family simulation rc=0
   shift
   local -a wanted=()
   local -A seen=()
   family="$(package_family)"
+  # Percorre os itens disponíveis, usando raw como o elemento corrente de cada iteração.
   for raw in "$@"; do
     if ! pkg="$(package_pick "$raw")"; then warn "Pacote indisponivel ($family): $raw"; continue; fi
     [[ -z "${seen[$pkg]+x}" ]] || continue
     seen[$pkg]=1
+    # Confere se a dependência/componente já existe antes de escolher a próxima ação.
     if package_native_installed "$pkg"; then info "Ja instalado: $pkg"; else wanted+=("$pkg"); fi
   done
   (( ${#wanted[@]} )) || return 0
@@ -195,12 +234,17 @@ rpm_install_safe() {
     die "Transacao $family removeria/substituiria pacotes ($label): $simulation"
   fi
   info "$label: instalando ${wanted[*]}"
+  # Seleciona a implementação aplicável ao valor de "$family"; os demais casos seguem os seus
+  # próprios caminhos.
   case "$family" in
     dnf) profile_rpm_install dnf install "${wanted[@]}" || die "Falha DNF ($label)" ;;
     zypper) profile_rpm_install zypper install --no-recommends "${wanted[@]}" || die "Falha Zypper ($label)" ;;
   esac
 }
+# Despacha uma instalação obrigatória para o gerenciador nativo protegido.
 package_install_safe() {
+  # Seleciona a implementação aplicável ao valor de "$(package_family)"; os demais casos seguem os
+  # seus próprios caminhos.
   case "$(package_family)" in
     apt) apt_install_safe "$@" ;;
     pacman) pacman_install_safe "$@" ;;
@@ -208,10 +252,13 @@ package_install_safe() {
   esac
 }
 # Recursos opcionais nao impedem os itens disponiveis, inclusive no Pacman.
+# Tenta componentes opcionais, registrando falhas sem mascarar as dependências necessárias.
 package_install_optional() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local label="$1" raw pkg; shift
   local -a available=()
   if [[ "$(package_family)" == apt ]]; then apt_update; fi
+  # Percorre os itens disponíveis, usando raw como o elemento corrente de cada iteração.
   for raw in "$@"; do
     if pkg="$(package_pick "$raw")"; then available+=("$raw")
     else warn "$label: indisponivel: $raw"; fi
@@ -219,21 +266,29 @@ package_install_optional() {
   (( ${#available[@]} == 0 )) || package_install_safe "$label" "${available[@]}"
 }
 
+# Obtém autorização e mantém a revisão interativa da receita PKGBUILD no helper AUR.
 aur_install_confirmed() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local pkg="$1" helper=""
+  # Confere se a dependência/componente já existe antes de escolher a próxima ação.
   if command -v paru >/dev/null 2>&1; then
     helper=paru
+  # Confere se a dependência/componente já existe antes de escolher a próxima ação.
   elif command -v yay >/dev/null 2>&1; then
     helper=yay
   else
     [[ "${DISTRO_BACKEND:-}" == cachyos ]] || { warn "Instale paru/yay manualmente para usar AUR."; return 1; }
+    # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
     confirm "O CachyOS nao possui paru/yay instalado. Instalar paru pelo repositorio oficial antes de acessar o AUR?" ||
       die "Sem helper AUR; etapa '$pkg' cancelada."
     package_install_safe "Helper AUR (repositorio CachyOS)" paru
+    # Valida a dependência executável antes de prosseguir; o status da consulta decide a ação
+    # seguinte.
     command -v paru >/dev/null 2>&1 ||
       die "Paru nao encontrado apos instalacao pelo Pacman."
     helper=paru
   fi
+  # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
   confirm "Instalar '$pkg' pelo AUR com $helper? Confira o PKGBUILD e as perguntas do helper." ||
     die "Instalacao AUR nao autorizada."
   package_install_safe "Dependencias para compilar pacotes AUR" base-devel git

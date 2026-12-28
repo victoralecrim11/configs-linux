@@ -11,6 +11,8 @@ Guias técnicos do `configs-linux`.
 | [Recursos visuais](recursos-visuais.md) | Krema, efeitos, temas opcionais, fontes e atalhos |
 | [Solução de problemas](solucao-de-problemas.md) | Permissões de administrador (`sudo`/`sudoers`), Wayland, Krema e reversões |
 | [Histórico e testes](historico-e-testes.md) | Experimentos e configurações anteriores |
+| [Manutenção e testes](manutencao.md) | Arquitetura, módulos e convenções do código |
+| [Referência completa](referencia-completa.md) | Procedimentos detalhados do instalador |
 | [Procedimentos legados](legado.md) | Scripts e instruções antigos preservados |
 
 [Voltar ao README principal](../README.md).

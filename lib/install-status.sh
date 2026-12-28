@@ -1,36 +1,58 @@
 #!/usr/bin/env bash
+# Calcula o inventário por perfil e extras, verifica presença de componentes e grava estados de
+# instalação.
 # Registro local de instalacao. Nao equivale a um perfil visual KDE.
 # O inventario confirma pacotes presentes; o registro confirma execucao bem-sucedida
 # do instalador. Instalações anteriores sem registro nao sao inferidas.
+# Retorna a pasta de estado dos perfis respeitando XDG_STATE_HOME.
 install_status_root() {
   printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/linux-hybrid-v2/perfis-instalacao"
 }
+# Gera o inventário esperado do perfil, desktop e módulos selecionados.
 install_status_packages() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local profile="$1" extras="${2:-none}"
   printf '%s\n' fonts-firacode fonts-jetbrains-mono fonts-inter flatpak
   flatpak_store_packages
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" dotnet; then printf '%s\n' dotnet-sdk-10.0 dotnet-runtime-10.0 aspnetcore-runtime-10.0; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack; then php_dev_packages; fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" system-tools; then system_tools_packages; fi
   if [[ "$profile" == dev || "$profile" == full ]]; then developer_packages "$extras"; fi
   if [[ "$profile" == premium || "$profile" == full ]]; then
+    # Seleciona a implementação aplicável ao valor de "${DESKTOP_KIND:-other}"; os demais casos
+    # seguem os seus próprios caminhos.
     case "${DESKTOP_KIND:-other}" in
       cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 curl ca-certificates ;;
       kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
     esac
   fi
 }
+# Resolve os grupos extras presentes no perfil observado.
 install_status_extras() {
   # Os extras so sao necessarios se o usuario os solicitou.
   local flags="${1:-none}"
+  # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
   [[ "$flags" == "none" || -z "$flags" ]] && return 0
+  # Seleciona a implementação aplicável ao valor de ",$flags,"; os demais casos seguem os seus
+  # próprios caminhos.
   case ",$flags," in *,node,*) printf '%s\n' nodejs npm ;; esac
+  # Seleciona a implementação aplicável ao valor de ",$flags,"; os demais casos seguem os seus
+  # próprios caminhos.
   case ",$flags," in *,vscode,*) printf '%s\n' code ;; esac
+  # Seleciona a implementação aplicável ao valor de ",$flags,"; os demais casos seguem os seus
+  # próprios caminhos.
   case ",$flags," in *,chrome,*) printf '%s\n' google-chrome-stable ;; esac
+  # Seleciona a implementação aplicável ao valor de ",$flags,"; os demais casos seguem os seus
+  # próprios caminhos.
   case ",$flags," in *,edge,*) printf '%s\n' microsoft-edge-stable ;; esac
 }
+# Serializa as flags solicitadas em uma lista estável para plano, execução e inventário.
 install_status_requested_extras() {
   local extras=() item
+  # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
   for item in node docker vscode chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
@@ -42,12 +64,15 @@ install_status_requested_extras() {
     printf '%s\n' "${extras[*]}"
   else printf '%s\n' none; fi
 }
+# Compara os componentes esperados com o sistema real e preenche totais e ausências.
 install_status_check() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local profile="$1" extras="${2:-none}" pkg raw
   local -A seen=()
   INSTALL_STATUS_TOTAL=0
   INSTALL_STATUS_PRESENT=0
   INSTALL_STATUS_MISSING=""
+  # Percorre registros linha por linha sem dividir caminhos ou valores por espaços.
   while IFS= read -r pkg; do
     [[ -n "$pkg" && -z "${seen[$pkg]+x}" ]] || continue
     raw="$pkg"
@@ -55,6 +80,7 @@ install_status_check() {
     [[ -z "${seen[$pkg]+x}" ]] || continue
     seen["$pkg"]=1
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    # Confere se a dependência/componente já existe antes de escolher a próxima ação.
     if has_package "$raw"; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
     else
@@ -65,6 +91,7 @@ install_status_check() {
     install_status_packages "$profile" "$extras"
     if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
   )
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "$profile" != premium ]] && profile_has "$extras" virtualbox; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if virtualbox_installed && virtualbox_driver_available; then
@@ -73,8 +100,10 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}virtualbox"
     fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "$profile" != premium ]] && profile_has "$extras" docker; then
     local docker_check
+    # Percorre os itens disponíveis, usando docker_check como o elemento corrente de cada iteração.
     for docker_check in engine compose buildx; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if "docker_${docker_check}_installed"; then
@@ -96,9 +125,14 @@ install_status_check() {
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if (
       set +u
+      # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
+      # login.
       export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+      # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
+      # login.
       export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
       [[ -s "$NVM_DIR/nvm.sh" ]] &&
+        # Carrega funções/variáveis do módulo indicado no Bash desta execução.
         source "$NVM_DIR/nvm.sh" --no-use &&
         nvm use default >/dev/null 2>&1 &&
         [[ "$(command -v node)" == "$NVM_DIR/"* ]] &&
@@ -115,23 +149,28 @@ install_status_check() {
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if mise_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}mise"; fi
     fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if ! profile_has "$extras" dotnet; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if dotnet_user_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-10"; fi
     fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" dotnet11; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if dotnet_user_installed 11; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-11"; fi
     fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" nix; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if nix_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nix"; fi
     fi
+    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" vscode; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
     fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" whatsie; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if whatsie_installed; then
@@ -140,6 +179,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}whatsie-flatpak"
     fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if obsidian_installed; then
@@ -154,6 +194,7 @@ install_status_check() {
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}lm-studio"
     fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "$profile" != premium ]] && profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if desktop_commander_installed; then
@@ -161,6 +202,7 @@ install_status_check() {
     else
       INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}desktop-commander"
     fi
+    # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
     if [[ "${DESKTOP_KIND:-other}" != other ]]; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if claude_desktop_installed; then
@@ -171,6 +213,7 @@ install_status_check() {
     fi
     local executable
     local -a executables=(claude codex openclaude opencode gemini agy)
+    # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
     if [[ "${DESKTOP_KIND:-other}" != other ]]; then
       executables+=(chatgpt)
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+2))
@@ -179,6 +222,7 @@ install_status_check() {
     fi
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if google_sdk_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}google-python-sdks"; fi
+    # Percorre os itens disponíveis, usando executable como o elemento corrente de cada iteração.
     for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if { [[ "$executable" == code ]] && vscode_installed; } || { [[ "$executable" != code ]] && dev_ai_command_exists "$executable"; }; then
@@ -188,6 +232,7 @@ install_status_check() {
       fi
     done
   fi
+  # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
   if [[ "${DESKTOP_KIND:-other}" == cinnamon ]] && cinnamon_session_ok; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if bash "$PROJECT_ROOT/scripts/atalhos-windows-cinnamon.sh" --verify >/dev/null 2>&1; then
@@ -204,6 +249,7 @@ install_status_check() {
       fi
     fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" dotnet; then
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   if dotnet10_available; then
@@ -212,8 +258,10 @@ install_status_check() {
     INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet10-executaveis"
   fi
   fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack; then
   local php_missing count=0
+  # Percorre registros linha por linha sem dividir caminhos ou valores por espaços.
   while IFS= read -r php_missing; do
     [[ -n "$php_missing" ]] || continue
     count=$((count+1))
@@ -230,27 +278,40 @@ install_status_check() {
       INSTALL_STATUS_MISSING+=",krema-executavel"
     fi
   fi
+  # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
   if [[ "$profile" != dev ]] && { [[ "${DESKTOP_KIND:-other}" != kde && "${DESKTOP_KIND:-other}" != cinnamon ]] || [[ "${VISUAL_SKIPPED:-0}" == 1 ]]; }; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}perfil-visual-incompativel"
   fi
   [[ -z "$INSTALL_STATUS_MISSING" ]]
 }
+# Lê uma chave do registro sem executar seu conteúdo como código.
 install_status_read() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local path="$1" field="$2"
+  # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
   [[ -f "$path" && ! -L "$path" ]] || return 0
   # Nunca execute ("source") os dados de estado.
   sed -n "s/^$field=//p" "$path" | head -1
 }
+# Persiste o resultado da etapa e seus extras no arquivo de estado.
 install_status_write() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local profile="$1" state="$2" extras="${3:-none}" origin="${4:-instalador}" details="${5:-}"
   local root file temp
+  # Seleciona a implementação aplicável ao valor de "$profile"; os demais casos seguem os seus
+  # próprios caminhos.
   case "$profile" in premium|dev|full) ;; *) return 2 ;; esac
+  # Seleciona a implementação aplicável ao valor de "$state"; os demais casos seguem os seus
+  # próprios caminhos.
   case "$state" in concluido|parcial|falhou) ;; *) return 2 ;; esac
   root="$(install_status_root)"
+  # Prepara os diretórios usados nesta etapa, sem sobrescrever o conteúdo existente.
   mkdir -p -m 700 "$root" || return 1
+  # Define as permissões/identidade do recurso conforme a finalidade da etapa.
   chmod 700 "$root" || return 1
   file="$root/$profile.state"
+  # Cria um destino temporário exclusivo para evitar colisões ou escrita em arquivo existente.
   temp="$(mktemp "$root/.status-$profile-XXXXXXXX")" || return 1
   {
     printf 'version=2\n'
@@ -263,13 +324,17 @@ install_status_write() {
     printf 'origin=%s\n' "$origin"
     printf 'missing=%s\n' "$details"
   } > "$temp" || { rm -f "$temp"; return 1; }
+  # Define as permissões/identidade do recurso conforme a finalidade da etapa.
   chmod 600 "$temp" || { rm -f "$temp"; return 1; }
+  # Move ou substitui o recurso no destino definido depois das verificações anteriores.
   mv -f -- "$temp" "$file"
 }
+# Mostra perfis registrados e verifica os pacotes atualmente presentes.
 install_status_display() {
   local name display_name file saved origin extras missing result total present
   local root="$(install_status_root)"
   printf '%-15s %-16s %-14s %-16s %s\n' 'PERFIL' 'REGISTRO' 'PACOTES' 'ORIGEM' 'DETALHES'
+  # Percorre os itens disponíveis, usando name como o elemento corrente de cada iteração.
   for name in premium dev full; do
     display_name="$name"
     [[ "$name" != dev ]] || display_name=dev-fullstack
@@ -299,9 +364,13 @@ install_status_display() {
   printf '\nOs registros representam execucoes do instalador, nao perfis visuais.\n'
   printf 'Sem registro = nenhuma conclusao comprovada pelo rastreador (mesmo se pacotes existirem).\n'
 }
+# Executa a auditoria de um perfil sem instalar ou alterar configurações.
 install_status_verify() {
+  # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local profile="$1" extras="${2:-none}" display_name="$1"
   [[ "$display_name" != dev ]] || display_name=dev-fullstack
+  # Seleciona a implementação aplicável ao valor de "$profile"; os demais casos seguem os seus
+  # próprios caminhos.
   case "$profile" in premium|dev|full) ;; *) return 2 ;; esac
   if install_status_check "$profile" "$extras"; then
     printf '[OK] %s: %s/%s pacotes presentes; executaveis basicos verificados.\n' \
