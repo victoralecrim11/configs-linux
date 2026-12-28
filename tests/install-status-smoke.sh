@@ -152,6 +152,18 @@ if bash "$PROJECT_ROOT/install.sh" --verify-profile full >/dev/null 2>&1; then
 fi
 echo '[OK] dependencia ausente invalida resultado anterior'
 
+# Distrobox/Podman obrigatorios apenas nos perfis de desenvolvimento.
+for missing in distrobox podman; do
+  export TEST_MISSING_PACKAGE="$missing"
+  for profile in dev full; do
+    if install_status_check "$profile" none; then exit 1; fi
+    [[ ",$INSTALL_STATUS_MISSING," == *",$missing,"* ]]
+  done
+  install_status_check premium none
+done
+export TEST_MISSING_PACKAGE=''
+echo '[OK] Distrobox e Podman no inventario Dev/Full, nao Premium'
+
 # .NET obrigatorio inclusive em Premium; flag historica nao duplica pacote.
 export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
 for profile in premium dev full; do
