@@ -50,7 +50,7 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 | Perfil | Comando | O que instala |
 |---|---|---|
 | **Premium** (`visual`) | `bash install.sh --profile premium` | Breeze Dark, Papirus, wallpaper e painel superior com dock Krema |
-| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, compiladores, Python, Java 21, Maven, PHP, Composer, Docker Engine/Compose/Buildx e utilitários |
+| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, compiladores, Python, Java 21, Maven, PHP, Composer, Docker Engine/Compose/Buildx, Distrobox/Podman e utilitários |
 | **Full** | `bash install.sh --profile full` | Premium + Dev Fullstack |
 
 Sem `--profile`, o instalador exibe uma seleção no terminal. A seleção de um perfil, por comando ou menu, autoriza automaticamente todas as suas etapas e os extras explicitamente solicitados, inclusive repositórios de terceiros documentados. `--yes` permanece compatível, mas não é necessário para perfis. Use `--interactive` para restaurar as perguntas de cada etapa ou `--dry-run` para conferir o plano. Não combine `--interactive` com `--yes`. APT usa debconf não interativo, preserva conffiles existentes e lista reinícios pendentes do needrestart; DNF/Zypper confirmam instalações após a simulação e o bloqueio de remoções. Pacman e AUR mantêm a revisão nativa de transações/PKGBUILD, sem `--noconfirm`. Senhas sudo e eventuais diálogos externos de segurança não são automatizados. Os modos isolados permanecem com as confirmações originais. **Nunca execute `sudo bash install.sh`.**
@@ -67,6 +67,10 @@ bash install.sh --verify-profile dev-fullstack
 ```
 
 O nome "Fullstack" é a identificação do perfil; Docker Engine, Compose e Buildx são padrão no Dev/Full. VS Code é padrão em desktops; Node.js da distro e Docker Desktop são opcionais.
+
+### Distrobox e Podman
+
+Dev Fullstack e Full incluem os pacotes nativos `distrobox` e `podman` (quando disponíveis nos repositórios configurados). Premium não os exige. A instalação não cria containers nem habilita sockets/serviços explicitamente, não instala o wrapper `podman-docker` e preserva o Docker existente. O inventário do perfil verifica ambos os pacotes; a disponibilidade e configuração rootless variam conforme a distribuição.
 
 ### Docker Engine e Docker Desktop
 

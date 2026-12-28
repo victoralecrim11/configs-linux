@@ -164,7 +164,7 @@ developer_packages() {
     fedora|dnf|zypper) printf '%s\n' gcc gcc-c++ make ;;
     *) printf '%s\n' build-essential ;;
   esac
-  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven gh
+  printf '%s\n' git curl wget ca-certificates unzip jq python3 python3-pip python3-venv pipx openjdk-21-jdk maven gh distrobox podman
 }
 setup_developer() {
   info "Preparando ferramentas Developer no $DISTRO_NAME"
