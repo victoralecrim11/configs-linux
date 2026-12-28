@@ -33,7 +33,8 @@ MOCK
 chmod +x "$tmp/mock/"*
 printf '%s\n' system:docker.service system:docker.socket system:containerd.service system:nix-daemon.service system:nix-daemon.socket system:touchegg.service system:NetworkManager.service system:cups.service system:bluetooth.service user:docker-desktop.service > "$UNIT_STATE"
 cp "$UNIT_STATE" "$tmp/before-units"
-printf '[Desktop Entry]\nName=Plank\nExec=plank --secret-token-test\n' > "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop"
+printf '[Desktop Entry]\nName=Linux Hybrid Plank\nExec=plank\nHidden=false\nX-GNOME-Autostart-enabled=true\n' > "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop"
+printf '[Desktop Entry]\nName=Plank\nExec=plank --secret-token-test\n' > "$XDG_CONFIG_HOME/autostart/plank.desktop"
 cp "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop" "$tmp/before-plank"
 printf '[Desktop Entry]\nName=CopyQ\nExec=copyq\n' > "$XDG_CONFIG_HOME/autostart/copyq.desktop"
 printf '[Desktop Entry]\nName=Touchégg\nExec=touchegg\n' > "$XDG_CONFIG_DIRS/autostart/touchegg.desktop"
@@ -43,7 +44,8 @@ printf '[Desktop Entry]\nName=Whatsie\nHidden=true\n' > "$XDG_CONFIG_HOME/autost
 cp -r "$XDG_CONFIG_HOME/autostart" "$tmp/before-dir"
 script="$ROOT/scripts/lean-startup.py"
 out="$(python3 "$script" plan)"
-grep -q 'linux-hybrid-plank.desktop' <<< "$out"
+if grep -q 'linux-hybrid-plank.desktop' <<< "$out"; then echo '[ERRO] Dock gerenciada em plano manual'; exit 1; fi
+grep -q 'plank.desktop' <<< "$out"
 grep -q 'vendor-claude.desktop' <<< "$out"
 grep -q 'containerd.service' <<< "$out"
 ! grep -q 'secret-token-test' <<< "$out"
@@ -69,7 +71,8 @@ PY
 out="$(run_apply apply)"
 backup="$(sed -n 's/^Backup: //p' <<< "$out")"
 [[ -f "$backup" ]]
-grep -Fxq 'Hidden=true' "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop"
+cmp "$tmp/before-plank" "$XDG_CONFIG_HOME/autostart/linux-hybrid-plank.desktop"
+grep -Fxq 'Hidden=true' "$XDG_CONFIG_HOME/autostart/plank.desktop"
 grep -Fxq 'Hidden=true' "$XDG_CONFIG_HOME/autostart/vendor-claude.desktop"
 cmp "$tmp/before-dir/copyq.desktop" "$XDG_CONFIG_HOME/autostart/copyq.desktop"
 cmp "$tmp/before-dir/unknown.desktop" "$XDG_CONFIG_HOME/autostart/unknown.desktop"
@@ -82,5 +85,5 @@ run_apply restore "$backup"
 diff -r "$tmp/before-dir" "$XDG_CONFIG_HOME/autostart"
 diff <(sort "$UNIT_STATE") <(sort "$tmp/before-units")
 ! grep -E ' (stop|mask|restart|start) ' "$CALLS"
-grep -q 'Hidden=true' "$ROOT/scripts/perfis-cinnamon.sh"
+grep -q 'Hidden=false' "$ROOT/scripts/perfis-cinnamon.sh"
 echo '[OK] inicio manual: simulacao, exclusoes, system/user, XDG, idempotencia e restauracao'

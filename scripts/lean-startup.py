@@ -25,7 +25,7 @@ USER_UNITS = (
 )
 # Exact desktop IDs and unlocalized application names, not broad substrings.
 APPS = {
-    "linux-hybrid-plank", "plank", "plank-reloaded",
+    "plank", "plank-reloaded",
     "docker-desktop", "com.docker.desktop", "claude", "claude-desktop",
     "claude-desktop-unofficial", "chatgpt", "chatgpt-desktop",
     "com.openai.chatgpt", "lm-studio", "linux-hybrid-lm-studio",
@@ -95,6 +95,11 @@ def app_plan():
             if path.name in seen:
                 continue
             seen.add(path.name)
+            # The explicit dock chosen by a visual profile is part of the
+            # desktop. Leave its managed entry alone (including an old
+            # disabled entry, which can be repaired explicitly).
+            if path.name == "linux-hybrid-plank.desktop":
+                continue
             data = entry(path)
             if data is None:
                 continue
@@ -120,7 +125,7 @@ def unit_plan():
 
 def show(apps, units):
     print("Inicializacao manual: somente aplicativos e servicos opcionais conhecidos.")
-    print("Preservados: CopyQ, Touchegg, desktop, rede, seguranca, atualizacoes e suporte a hardware.")
+    print("Preservados: dock gerenciada Cinnamon, CopyQ, Touchegg, desktop, rede, seguranca, atualizacoes e suporte a hardware.")
     for app in apps:
         print("  Login manual:", app["name"])
     for item in units:
