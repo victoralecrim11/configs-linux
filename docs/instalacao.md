@@ -273,13 +273,13 @@ Os perfis `dev-fullstack` e `full` incluem
 | Claude Desktop | APT oficial em beta ou pacote comunitario autorizado | `claude-desktop` (ou `claude-desktop-unofficial`) |
 | ChatGPT Desktop | Pacote oficial OpenAI para Debian/Ubuntu ou instalador oficial Arch | `chatgpt` |
 | Codex CLI | npm `@openai/codex` no Node LTS do NVM | `codex` |
-| OpenClaude CLI | npm `@gitlawb/openclaude` no Node LTS do NVM | `openclaude` |
+| OpenClaude CLI | npm `@twigpine/openclaude@latest` (Node >=24.22.1, 26 recomendado) | `openclaude` |
 | Desktop Commander | npm oficial `@wonderwhy-er/desktop-commander`, Node >=22.12; local e remoto | `~/.local/bin/desktop-commander-local` / `~/.local/bin/desktop-commander-remote` |
 | LM Studio | AppImage oficial com SHA-512, no usuario | `~/.local/opt/lm-studio/LM-Studio.AppImage` |
 
 O ChatGPT Desktop para Linux esta em previa. A OpenAI homologa Ubuntu 24.04/26.04, Debian 13, Fedora 43/44 e Arch atualizado. No CachyOS, o instalador oficial Arch e uma tentativa de compatibilidade com a derivada, mediante confirmacao. Ele configura o repositorio assinado OpenAI e executa uma atualizacao completa do Pacman. Em Mint/LMDE, o pacote Debian e uma tentativa sem homologacao oficial, mediante confirmacao e simulacao APT sem remocoes. No backend RPM, o script consulta apenas repositórios configurados; na ausência de pacote, informa a pendência.
 
-O Claude Code usa o instalador nativo oficial. Claude Desktop e distinto de Claude Code. O OpenClaude escolhido e o projeto de terceiros Gitlawb, com seu proprio modelo de configuracao. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
+O Claude Code usa o instalador nativo oficial. Claude Desktop e distinto de Claude Code. O OpenClaude de terceiros migrou do escopo npm `@gitlawb` para `@twigpine`. O instalador verifica o Node ativo no NVM, migra apenas o pacote global antigo, preserva `~/.openclaude` / `~/.openclaude.json`, sem `--force` e sem trocar a versão padrão do Node automaticamente. Se o Node for incompatível, use `nvm install 26` e `nvm alias default 26` antes de repetir `--with-ai`. Nenhuma chave ou conta e configurada automaticamente. Se necessario, adicione `~/.local/bin` ao PATH e reabra o terminal. O NVM precisa estar ativo para acessar os CLIs npm.
 
 Execute `bash install.sh --profile dev-fullstack --dry-run` para revisar o plano e `bash install.sh --profile dev-fullstack` para instalar. Use `bash install.sh --verify-profile dev-fullstack` para conferir a presenca das ferramentas. O instalador preserva comandos existentes e nao atualiza automaticamente CLIs ja encontrados.
 
