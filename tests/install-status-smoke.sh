@@ -315,3 +315,22 @@ install_status_check premium rider
 mv "$HOME/.local/bin/rider.disabled" "$HOME/.local/bin/rider"
 install_status_check dev rider
 echo "[OK] Rider no inventario opcional"
+
+# Theia novo: somente extras explicitamente gravados; registros antigos preservados.
+theia_installed() { [[ "${TEST_MISSING_TOOL:-}" != theia ]]; }
+export TEST_MISSING_TOOL=theia
+for profile in dev full; do
+  if install_status_check "$profile" theia; then exit 1; fi
+  [[ ",$INSTALL_STATUS_MISSING," == *",theia,"* ]]
+done
+install_status_check dev none
+install_status_check dev legacy-v1
+install_status_check dev all-tools
+install_status_check premium theia
+unset TEST_MISSING_TOOL
+install_status_check dev theia
+export TEST_MISSING_PACKAGE=openjdk-21-jdk
+if install_status_check dev theia; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *",openjdk-21-jdk,"* ]]
+unset TEST_MISSING_PACKAGE
+echo '[OK] Theia e JDK no inventario opcional'

@@ -107,6 +107,8 @@ WITH_DOTNET=0
 WITH_VSCODE=0
 # Inclui a IDE JetBrains Rider como extra, sem autostart.
 WITH_RIDER=0
+# IDE Eclipse Theia e toolchain Java opcionais.
+WITH_THEIA=0
 # Solicita Google Chrome.
 WITH_CHROME=0
 # Solicita Microsoft Edge.
@@ -150,7 +152,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-virtualbox   VirtualBox e drivers (opcional)
   --with-system-tools  Busca, hardware, diagnostico e Wine
   --with-whatsie      Whatsie via Flatpak
-  --with-all-tools    Conjunto amplo anterior (Nix continua opt-in)
+  --with-all-tools    Conjunto amplo anterior + Rider/Theia em desktop (Nix continua opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox
@@ -166,6 +168,7 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-dotnet       Usar .NET 10 nativo em vez do SDK no HOME
   --with-vscode       Incluir VS Code
   --with-rider        Incluir JetBrains Rider no HOME
+  --with-theia        Incluir Eclipse Theia (x86_64), JDK 21 e Maven
   --with-chrome       Google Chrome (opcional, Dev/Full)
   --with-edge         Microsoft Edge (opcional, Dev/Full)
   --browsers-only    Instalar somente os navegadores escolhidos, sem aplicar perfil
@@ -238,6 +241,7 @@ while (($#)); do
     --with-dotnet) WITH_DOTNET=1; shift ;;
     --with-vscode) WITH_VSCODE=1; shift ;;
     --with-rider) WITH_RIDER=1; shift ;;
+    --with-theia) WITH_THEIA=1; shift ;;
     --with-chrome) WITH_CHROME=1; shift ;;
     --with-edge) WITH_EDGE=1; shift ;;
     --browsers-only) BROWSERS_ONLY=1; shift ;;
@@ -250,7 +254,7 @@ done
 
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER )); then
+if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
@@ -572,7 +576,7 @@ case "$DESKTOP_KIND" in
 esac
 
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_RIDER || WITH_CHROME || WITH_EDGE || WITH_NIX || WITH_DOTNET11 || WITH_AI || WITH_VIRTUALBOX )); then
+if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DESKTOP || WITH_VSCODE || WITH_RIDER || WITH_THEIA || WITH_CHROME || WITH_EDGE || WITH_NIX || WITH_DOTNET11 || WITH_AI || WITH_VIRTUALBOX )); then
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
 # Serializa os módulos solicitados para evitar divergência entre plano, instalação e status.
@@ -641,6 +645,7 @@ if (( DRY_RUN )); then
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$REQUESTED_EXTRAS" vscode; then info "VS Code (opcional)."; fi
     if profile_has "$REQUESTED_EXTRAS" rider; then info "JetBrains Rider: tarball oficial no HOME, SHA-256, sem autostart."; fi
+    if profile_has "$REQUESTED_EXTRAS" theia; then info "Eclipse Theia: AppImage oficial x86_64 no HOME, SHA-512, JDK 21 e Maven, sem autostart."; fi
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$REQUESTED_EXTRAS" docker; then docker_plan; fi
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.

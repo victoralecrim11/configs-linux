@@ -362,3 +362,21 @@ bash install.sh --virtualbox-only
 ```
 
 LMDE 7 usa Debian 13 (trixie), LMDE 6 usa Debian 12 (bookworm); Linux Mint convencional usa o codename Ubuntu. O APT verifica a chave Oracle e a disponibilidade da suite antes de registrar o repositorio; escolhe a serie mais recente com candidato. Arch/CachyOS usam DKMS e headers do kernel ativo. Fedora/openSUSE dependem dos repositorios RPM existentes. O instalador nao remove VMs, nao inicia maquinas, nao desativa KVM/Secure Boot nem instala Extension Pack. Se `vboxdrv` faltar, revise headers e reinicie quando houver atualizacao do kernel; Secure Boot pode exigir assinatura. KVM e VirtualBox podem disputar a virtualizacao de hardware: nao descarregue modulos enquanto Docker Desktop ou outras VMs estiverem em uso.
+
+
+### Eclipse Theia para Java
+
+Em Dev Fullstack/Full, use `--with-theia` (também incluído nas novas instalações `--with-all-tools` em desktop x86_64). Eclipse clássico não é substituído. O módulo baixa a AppImage estável da Eclipse Foundation, valida SHA-512 pelo manifesto oficial e instala no HOME com atalho de menu e CLI. Não inicia a IDE, não cria serviço, não adiciona Snap e não desativa o sandbox. Se FUSE 2 não estiver disponível, o launcher usa a extração temporária da AppImage, que pode tornar a abertura mais lenta. A verificação inclui Theia, JDK 21 e Maven; se algum pacote estiver indisponível na distro, o perfil fica parcial. Atualizações da AppImage gerenciada são manuais.
+
+```bash
+bash install.sh --profile dev-fullstack --with-theia --dry-run
+bash install.sh --profile dev-fullstack --with-theia
+bash install.sh --verify-profile dev-fullstack
+java -version
+mvn -version
+~/.local/bin/theia
+```
+
+Na IDE, abra **View → Extensions** e confirme **Language Support for Java by Red Hat** (`redhat.java`); instale a versão compatível sugerida pelo Open VSX se necessário. Para depuração e Maven/Gradle, procure extensões compatíveis. O JDK 21 é para os projetos; a extensão pode trazer seu próprio runtime ou exigir um JDK mais novo, conforme a versão. Não são instaladas extensões à força nem alteradas configurações pessoais. Em versões restritivas de Ubuntu/Mint, se o Electron reclamar do sandbox, consulte a documentação oficial em vez de usar `--no-sandbox`.
+
+Fontes: [Theia IDE](https://theia-ide.org/), [extensões no Theia](https://theia-ide.org/docs/user_install_vscode_extensions/), [Java no Open VSX](https://open-vsx.org/extension/redhat/java).
