@@ -50,10 +50,11 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-dotnet11` | SDK .NET 11 adicional no HOME |
 | `--with-ai` / `--with-vscode` | CLIs IA, SDKs, apps Dev/IA ou VS Code |
 | `--with-docker` / `--with-docker-desktop` | Engine, Compose, Buildx ou também Desktop |
+| `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-virtualbox` | VirtualBox |
 | `--with-system-tools` / `--with-whatsie` | Diagnóstico, hardware, Wine ou Whatsie |
 | `--with-chrome` / `--with-edge` / `--with-node` | Navegadores ou Node nativo |
-| `--with-all-tools` | Módulos do conjunto amplo anterior; Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
+| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider em desktop; Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
 Exemplo: `bash install.sh --profile full --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e `bash install.sh --help` para a lista completa, regras e requisitos.
 
