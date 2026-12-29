@@ -105,6 +105,47 @@ setup_claude_code() {
   info "Claude Code instalado no usuario. Se necessario, inclua ~/.local/bin no PATH."
 }
 
+# Migra apenas o pacote npm global do Node padrão do NVM, sem tocar sessões/configurações.
+setup_openclaude_npm() {
+  local prefix="$1" old="$1/lib/node_modules/@gitlawb/openclaude/package.json" old_version=""
+  if [[ ! -f "$old" && -x "$prefix/bin/openclaude" ]]; then
+    info "OpenClaude ja disponivel; instalacao preservada."
+    return 0
+  fi
+  [[ "$prefix" == "$NVM_DIR" || "$prefix" == "$NVM_DIR/"* ]] || { warn "OpenClaude: prefixo npm fora do NVM; preservado."; return 1; }
+  node -e 'const [a,b,c]=process.versions.node.split(".").map(Number); process.exit(a>24||(a===24&&(b>22||(b===22&&c>=1)))?0:1)' ||
+    { warn "OpenClaude requer Node >=24.22.1 (26 recomendado). Atualize o Node padrao via NVM antes de repetir --with-ai."; return 1; }
+  if [[ -f "$old" ]]; then
+    confirm "Migrar OpenClaude de @gitlawb para @twigpine (preserva sessoes e configuracoes)?" || return 1
+    old_version="$(jq -er '.version' "$old")" || return 1
+    [[ "$old_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] || return 1
+    # Consulta antes da remoção; os pacotes compartilham o mesmo binário, sem --force.
+    npm view @twigpine/openclaude@latest version >/dev/null || return 1
+    npm uninstall -g @gitlawb/openclaude || return 1
+  fi
+  if npm_config_engine_strict=true npm install -g @twigpine/openclaude@latest && [[ -x "$prefix/bin/openclaude" ]]; then return 0; fi
+  # Se a migração falhar, tente restabelecer exatamente a versão anterior.
+  if [[ -n "$old_version" ]]; then
+    warn "Falha na migracao OpenClaude; tentando recuperar a versao anterior."
+    npm uninstall -g @twigpine/openclaude || return 1
+    npm install -g "@gitlawb/openclaude@$old_version" || warn "Recuperacao OpenClaude falhou; revise o log."
+  fi
+  return 1
+}
+
+# Detecta o pacote antigo no Node padrão sem lançar OpenClaude ou acessar a rede.
+openclaude_legacy_npm() (
+  set +u
+  export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  [[ -s "$NVM_DIR/nvm.sh" ]] || return 1
+  source "$NVM_DIR/nvm.sh" --no-use
+  nvm use default >/dev/null 2>&1 || return 1
+  local prefix
+  prefix="$(npm prefix -g)" || return 1
+  [[ -f "$prefix/lib/node_modules/@gitlawb/openclaude/package.json" ]]
+)
+
 # Instala apenas CLIs npm que faltam, usando Node/NVM compatível.
 setup_npm_ai_tools() (
   set +u
@@ -119,6 +160,7 @@ setup_npm_ai_tools() (
   nvm use default >/dev/null || die "Node padrao indisponivel."
   local executable package prefix failed=0
   prefix="$(npm prefix -g)" || die "Prefixo npm global indisponivel."
+  if ! setup_openclaude_npm "$prefix"; then warn "OpenClaude incompleto; perfil parcial."; failed=1; fi
   while read -r executable package; do
     if [[ -x "$prefix/bin/$executable" ]]; then
       info "$executable ja disponivel; instalacao preservada."
@@ -130,7 +172,6 @@ setup_npm_ai_tools() (
     fi
   done <<'PACKAGES'
 codex @openai/codex
-openclaude @gitlawb/openclaude
 opencode opencode-ai
 gemini @google/gemini-cli
 PACKAGES
