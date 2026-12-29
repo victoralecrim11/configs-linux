@@ -111,6 +111,7 @@ bash install.sh --profile full --with-node --with-docker --with-vscode
 - `--with-docker-desktop`: instala também o aplicativo gráfico quando compatível.
 - `--with-dotnet11`: inclui também o SDK .NET 11 STS no HOME em Dev/Full.
 - `--with-dotnet`: seleciona .NET 10 nativo em qualquer perfil, como alternativa à instalação no HOME.
+- `--with-rider`: instala a versão estável do JetBrains Rider pelo tarball oficial (x86_64/ARM64), valida SHA-256 e extrai em `~/.local/opt/configs-linux-rider`. Cria atalhos de menu/CLI no usuário, preserva instalações existentes e não inicia a IDE. Também incluído em `--with-all-tools` em desktop; não altera registros legados. Gratuito para uso não comercial; use a licença apropriada no trabalho. Se o SDK .NET isolado não for detectado, selecione o executável .NET nas configurações de Toolset do Rider. [Requisitos oficiais](https://www.jetbrains.com/help/rider/Installation_guide.html).
 - `--with-vscode`: instala VS Code em Dev/Full (inclusive headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
 
 Os extras **não** são instalados implicitamente no perfil Dev ou Full. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
