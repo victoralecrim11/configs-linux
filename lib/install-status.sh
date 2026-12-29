@@ -53,7 +53,7 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
+  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie warp all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
@@ -95,6 +95,10 @@ install_status_check() {
     install_status_packages "$profile" "$extras"
     if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
   )
+  if profile_has "$extras" warp; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if warp_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}cloudflare-warp"; fi
+  fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "$profile" != premium ]] && profile_has "$extras" virtualbox; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
