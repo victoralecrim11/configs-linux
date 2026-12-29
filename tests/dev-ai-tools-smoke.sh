@@ -20,9 +20,15 @@ cat > "$TMP/bin/npm" <<'SH'
 #!/usr/bin/env bash
 if [[ "$1" == prefix && "$2" == -g ]]; then echo "$NVM_DIR"; exit 0; fi
 printf 'npm %s\n' "$*" >> "$TEST_LOG"
+if [[ "$1" == view ]]; then echo 1.2.3; exit 0; fi
+if [[ "$1" == uninstall ]]; then
+  rm -f "$NVM_DIR/bin/openclaude"
+  rm -rf "$NVM_DIR/lib/node_modules/$3"
+  exit 0
+fi
 case "$3" in
   @openai/codex) name=codex ;;
-  @gitlawb/openclaude) name=openclaude ;;
+  @twigpine/openclaude@latest|@gitlawb/openclaude@*) name=openclaude ;;
   opencode-ai) name=opencode ;;
   @google/gemini-cli) name=gemini ;;
   @wonderwhy-er/desktop-commander) name=desktop-commander ;;
@@ -183,3 +189,19 @@ echo '[OK] ferramentas IA: instalacao simulada, idempotencia e bloqueio APT'
   if setup_claude_desktop >/dev/null 2>&1; then exit 1; fi
 )
 echo '[OK] Claude Desktop: assinatura, repositorio oficial, derivada Mint, idempotencia, AUR e RPM sem fontes'
+
+# Migração npm: não remove o pacote antigo com Node incompatível, não usa --force.
+mkdir -p "$NVM_DIR/lib/node_modules/@gitlawb/openclaude" "$HOME/.openclaude"
+printf '{"version":"1.2.3"}\n' > "$NVM_DIR/lib/node_modules/@gitlawb/openclaude/package.json"
+printf 'keep\n' > "$HOME/.openclaude/session"
+confirm(){ return 0; }
+: > "$TEST_LOG"
+if TEST_OLD_NODE=1 setup_npm_ai_tools; then exit 1; fi
+[[ -f "$NVM_DIR/lib/node_modules/@gitlawb/openclaude/package.json" ]]
+if grep -q 'npm uninstall' "$TEST_LOG"; then exit 1; fi
+setup_npm_ai_tools
+grep -Fxq 'npm uninstall -g @gitlawb/openclaude' "$TEST_LOG"
+grep -Fxq 'npm install -g @twigpine/openclaude@latest' "$TEST_LOG"
+[[ ! -f "$NVM_DIR/lib/node_modules/@gitlawb/openclaude/package.json" ]]
+grep -qx keep "$HOME/.openclaude/session"
+echo '[OK] OpenClaude: migração de escopo, Node compatível e sessões preservadas'

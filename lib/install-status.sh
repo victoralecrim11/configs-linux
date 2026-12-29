@@ -53,7 +53,7 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
+  for item in node docker vscode rider chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
@@ -165,6 +165,10 @@ install_status_check() {
       if nix_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nix"; fi
     fi
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+    if profile_has "$extras" rider; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if rider_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}rider"; fi
+    fi
     if profile_has "$extras" vscode; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
@@ -225,6 +229,10 @@ install_status_check() {
     # Percorre os itens disponíveis, usando executable como o elemento corrente de cada iteração.
     for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if [[ "$executable" == openclaude ]] && openclaude_legacy_npm; then
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}openclaude-legacy-npm"
+        continue
+      fi
       if { [[ "$executable" == code ]] && vscode_installed; } || { [[ "$executable" != code ]] && dev_ai_command_exists "$executable"; }; then
         INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
       else

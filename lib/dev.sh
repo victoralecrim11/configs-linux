@@ -220,6 +220,70 @@ setup_nvm() (
   fi
 )
 
+# Rider standalone oficial, no HOME (sem Toolbox, Snap, autostart ou sudo).
+rider_installed() {
+  command -v rider >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/rider" ]] ||
+    [[ -x "$HOME/.local/opt/configs-linux-rider/bin/rider.sh" ]]
+}
+
+# Seleciona a arquitetura e valida os URLs fornecidos pelo catálogo estável.
+rider_arch() {
+  case "$1" in x86_64) echo linux ;; aarch64|arm64) echo linuxARM64 ;; *) return 1 ;; esac
+}
+rider_fetch() {
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 2 --connect-timeout 20 "$1" -o "$2"
+}
+setup_rider() (
+  local arch root dest launcher desktop tmp url checksum digest="" actual app
+  root="$HOME/.local/opt"
+  dest="$root/configs-linux-rider"
+  launcher="$HOME/.local/bin/rider"
+  desktop="$HOME/.local/share/applications/configs-linux-rider.desktop"
+  if rider_installed; then info "JetBrains Rider ja disponivel; preservado."; return 0; fi
+  arch="$(rider_arch "$(uname -m)")" || { warn "Rider: arquitetura nao suportada."; return 1; }
+  # Não substitui arquivos/links ou uma instalação incompleta do usuário.
+  if [[ -e "$dest" || -L "$dest" || -e "$launcher" || -L "$launcher" || -e "$desktop" || -L "$desktop" ]]; then
+    warn "Rider: destino existente; preservado. Revise a instalacao manualmente."
+    return 1
+  fi
+  # O Exec do arquivo desktop não pode conter metacaracteres não escapados.
+  [[ "$HOME" != *\"* && "$HOME" != *\\* && "$HOME" != *'$'* && "$HOME" != *'`'* && "$HOME" != *%* && "$HOME" != *$'\n'* && "$HOME" != *$'\r'* ]] || { warn "Rider: caminho HOME nao suportado pelo atalho."; return 1; }
+  confirm "Baixar JetBrains Rider estavel oficial no HOME (IDE de varios GB)?" || return 1
+  mkdir -p "$root" "$HOME/.local/bin" "$(dirname "$desktop")" || return 1
+  tmp="$(mktemp -d "$root/.rider-XXXXXXXX")" || return 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  rider_fetch 'https://data.services.jetbrains.com/products/releases?code=RD&latest=true&type=release' "$tmp/releases.json" || return 1
+  url="$(jq -er --arg arch "$arch" '.RD[0].downloads[$arch].link' "$tmp/releases.json")" || return 1
+  checksum="$(jq -er --arg arch "$arch" '.RD[0].downloads[$arch].checksumLink' "$tmp/releases.json")" || return 1
+  # A URL e o checksum precisam apontar para a distribuição oficial, não para uma origem arbitrária.
+  [[ "$url" == https://download.jetbrains.com/rider/*.tar.gz && "$checksum" == "$url.sha256" ]] || { warn "Rider: URLs de release inesperados."; return 1; }
+  rider_fetch "$checksum" "$tmp/sha256" || return 1
+  read -r digest _ < "$tmp/sha256" || [[ -n "$digest" ]] || return 1
+  [[ "$digest" =~ ^[[:xdigit:]]{64}$ ]] || { warn "Rider: checksum invalido."; return 1; }
+  rider_fetch "$url" "$tmp/rider.tar.gz" || return 1
+  actual="$(sha256sum "$tmp/rider.tar.gz")" || return 1
+  [[ "${actual%% *}" == "${digest,,}" ]] || { warn "Rider: checksum divergente."; return 1; }
+  mkdir "$tmp/extract" || return 1
+  tar -xzf "$tmp/rider.tar.gz" --no-same-owner --no-same-permissions -C "$tmp/extract" || return 1
+  # Confirma o produto e binário da distribuição antes de movê-la para um diretório limpo.
+  local -a candidates=()
+  for app in "$tmp/extract"/*; do
+    [[ -d "$app" && ! -L "$app" && -x "$app/bin/rider.sh" ]] || continue
+    jq -e '.productCode == "RD"' "$app/product-info.json" >/dev/null 2>&1 || continue
+    candidates+=("$app")
+  done
+  (( ${#candidates[@]} == 1 )) || { warn "Rider: arquivo oficial sem produto esperado."; return 1; }
+  printf '[Desktop Entry]\nType=Application\nName=JetBrains Rider\nExec="%s" %%F\nIcon=%s/bin/rider.svg\nTerminal=false\nCategories=Development;IDE;\n' "$launcher" "$dest" > "$tmp/rider.desktop" || return 1
+  chmod 0644 "$tmp/rider.desktop" || return 1
+  # Publica sem sobrescrever nada, mesmo se outra execução criou os destinos.
+  mv -T --no-clobber -- "${candidates[0]}" "$dest" || return 1
+  [[ ! -e "${candidates[0]}" ]] || return 1
+  ln -s -- "$dest/bin/rider.sh" "$launcher" || return 1
+  (set -o noclobber; cat "$tmp/rider.desktop" > "$desktop") || { warn "Rider instalado, mas atalho de menu nao criado."; return 1; }
+  chmod 0644 "$desktop" || return 1
+  info "JetBrains Rider instalado. Abra pelo menu ou $launcher."
+)
+
 # Enumera os pacotes da base Dev e módulos opcionais requisitados pela política atual.
 developer_packages() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
@@ -270,5 +334,6 @@ setup_developer() {
   if profile_has "$extras" virtualbox; then (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" vscode; then (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."; fi
+  if profile_has "$extras" rider; then setup_rider || warn "JetBrains Rider incompleto; consulte --verify-profile."; fi
   info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }

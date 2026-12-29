@@ -10,7 +10,7 @@ bash install.sh --profile full --with-nix --with-vscode
 bash install.sh --verify-profile full
 ```
 
-`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-all-tools` recupera o conjunto amplo anterior (sem Nix, Node da distro, navegadores ou Docker Desktop não solicitados). Todos os demais comandos isolados continuam disponíveis.
+`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-rider` instala JetBrains Rider nativo no HOME, sem Toolbox, daemon ou autostart; `--with-all-tools` inclui Rider em desktop e recupera o conjunto amplo anterior (sem Nix, Node da distro, navegadores ou Docker Desktop não solicitados). Todos os demais comandos isolados continuam disponíveis.
 
 ## Mise (sem daemon nem sudo)
 

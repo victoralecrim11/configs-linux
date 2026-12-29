@@ -56,6 +56,7 @@ for sdk in antigravity-sdk adk; do
 done
 mkdir -p "$HOME/.local/bin"
 cp "$TMP/mock/krema" "$HOME/.local/bin/mise"
+cp "$TMP/mock/krema" "$HOME/.local/bin/rider"
 for mode in local remote; do cp "$PROJECT_ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-$mode"; chmod +x "$HOME/.local/bin/desktop-commander-$mode"; done
 cp "$TMP/mock/krema" "$TMP/mock/claude-desktop"
 cat > "$TMP/mock/php" <<'SH'
@@ -301,3 +302,16 @@ if install_status_check dev dotnet11; then exit 1; fi
 [[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-11,* ]]
 install_status_check dev none
 echo '[OK] SDK .NET 11 somente quando solicitado'
+
+# Rider e extra Dev/Full; nao retroage a perfis legados.
+mv "$HOME/.local/bin/rider" "$HOME/.local/bin/rider.disabled"
+for profile in dev full; do
+  if install_status_check "$profile" rider; then exit 1; fi
+  [[ ",$INSTALL_STATUS_MISSING," == *",rider,"* ]]
+done
+install_status_check dev none
+install_status_check dev legacy-v1
+install_status_check premium rider
+mv "$HOME/.local/bin/rider.disabled" "$HOME/.local/bin/rider"
+install_status_check dev rider
+echo "[OK] Rider no inventario opcional"
