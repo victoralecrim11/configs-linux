@@ -52,6 +52,7 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-docker` / `--with-docker-desktop` | Engine, Compose, Buildx ou também Desktop |
 | `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-theia` | Eclipse Theia IDE (x86_64), JDK 21 e Maven |
+| `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
 | `--with-system-tools` / `--with-whatsie` | Diagnóstico, hardware, Wine ou Whatsie |
 | `--with-chrome` / `--with-edge` / `--with-node` | Navegadores ou Node nativo |
