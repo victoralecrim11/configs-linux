@@ -229,6 +229,10 @@ install_status_check() {
     # Percorre os itens disponíveis, usando executable como o elemento corrente de cada iteração.
     for executable in "${executables[@]}"; do
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if [[ "$executable" == openclaude ]] && openclaude_legacy_npm; then
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}openclaude-legacy-npm"
+        continue
+      fi
       if { [[ "$executable" == code ]] && vscode_installed; } || { [[ "$executable" != code ]] && dev_ai_command_exists "$executable"; }; then
         INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
       else
