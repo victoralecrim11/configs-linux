@@ -15,6 +15,8 @@ profile_has() {
     native-stack|dotnet|ai|docker|virtualbox|system-tools|whatsie)
       # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
       [[ "$extras" == *,all-tools,* || "$extras" == *,legacy-v1,* ]] && return 0 ;;
+    rider)
+      [[ "${DESKTOP_KIND:-other}" != other && "$extras" == *,all-tools,* ]] && return 0 ;;
     vscode)
       [[ "${DESKTOP_KIND:-other}" != other ]] &&
         # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
