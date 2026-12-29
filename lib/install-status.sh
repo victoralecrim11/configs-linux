@@ -53,12 +53,16 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode rider chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
+  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done
   if (( ${WITH_DOCKER_DESKTOP:-0} )); then extras+=(docker-desktop); fi
+  # Materializa o novo extra nos registros atuais sem mudar o inventário de all-tools antigo.
+  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 && "${PROFILE:-}" != premium ]]; then
+    extras+=(theia)
+  fi
   if (( ${#extras[@]} )); then
     local IFS=,
     printf '%s\n' "${extras[*]}"
@@ -168,6 +172,10 @@ install_status_check() {
     if profile_has "$extras" rider; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if rider_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}rider"; fi
+    fi
+    if profile_has "$extras" theia; then
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if theia_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}theia"; fi
     fi
     if profile_has "$extras" vscode; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

@@ -284,6 +284,88 @@ setup_rider() (
   info "JetBrains Rider instalado. Abra pelo menu ou $launcher."
 )
 
+# Eclipse Theia IDE: distribuição estável oficial AppImage, sem serviço ou novo feed.
+theia_installed() {
+  local dest="$HOME/.local/opt/configs-linux-theia/TheiaIDE.AppImage"
+  local launcher="$HOME/.local/bin/theia"
+  local desktop="$HOME/.local/share/applications/configs-linux-theia.desktop"
+  # Uma instalação gerenciada parcial não é confundida com uma IDE pronta.
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    [[ -x "$dest" && -x "$launcher" && -f "$desktop" ]] && return 0
+    return 1
+  fi
+  command -v theia >/dev/null 2>&1 || command -v theia-ide >/dev/null 2>&1 ||
+    [[ -x "$launcher" ]]
+}
+
+theia_fetch() {
+  local url="$1" dest="$2" filename
+  local -a opts=(--proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 2 --connect-timeout 20)
+  curl "${opts[@]}" "$url" -o "$dest" && return 0
+  # Fallback para o seletor oficial de mirrors, como no botão de download do projeto.
+  filename="${url##*/}"
+  case "$filename" in TheiaIDE.AppImage|latest-linux.yml) ;; *) return 1 ;; esac
+  curl "${opts[@]}" "https://www.eclipse.org/downloads/download.php?file=/theia/ide/latest/linux/$filename&r=1" -o "$dest"
+}
+
+setup_theia() (
+  local root="$HOME/.local/opt" launcher="$HOME/.local/bin/theia"
+  local desktop="$HOME/.local/share/applications/configs-linux-theia.desktop"
+  local dest="$root/configs-linux-theia" tmp digest actual path
+  local base='https://download.eclipse.org/theia/ide/latest/linux'
+  if theia_installed; then info "Eclipse Theia ja disponivel; preservado."; return 0; fi
+  [[ "$(uname -m)" == x86_64 ]] || { warn "Theia: AppImage Linux x86_64; arquitetura nao suportada."; return 1; }
+  # Não sobrescreve instalações manuais, atalhos ou links de terceiros.
+  for path in "$dest" "$launcher" "$desktop"; do
+    if [[ -e "$path" || -L "$path" ]]; then warn "Theia: destino existente; preservado: $path"; return 1; fi
+  done
+  [[ "$HOME" != *\"* && "$HOME" != *\\* && "$HOME" != *'$'* && "$HOME" != *'`'* && "$HOME" != *%* && "$HOME" != *$'\n'* && "$HOME" != *$'\r'* ]] ||
+    { warn "Theia: caminho HOME nao suportado pelo atalho."; return 1; }
+  confirm "Baixar Eclipse Theia IDE estavel oficial (~400 MB) no HOME?" || return 1
+  mkdir -p "$root" "$(dirname "$launcher")" "$(dirname "$desktop")" || return 1
+  tmp="$(mktemp -d "$root/.theia-XXXXXXXX")" || return 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  # Electron Builder publica o SHA-512 em base64 no manifesto oficial da mesma release.
+  theia_fetch "$base/latest-linux.yml" "$tmp/latest-linux.yml" || return 1
+  path="$(awk '/^path: / {print $2}' "$tmp/latest-linux.yml")"
+  digest="$(awk '/^sha512: / {print $2}' "$tmp/latest-linux.yml")"
+  [[ "$path" == TheiaIDE.AppImage && "$digest" =~ ^[A-Za-z0-9+/]{86}==$ ]] ||
+    { warn "Theia: manifesto oficial inesperado."; return 1; }
+  mkdir "$tmp/app" || return 1
+  theia_fetch "$base/TheiaIDE.AppImage" "$tmp/app/TheiaIDE.AppImage" || return 1
+  actual="$(sha512sum "$tmp/app/TheiaIDE.AppImage")" || return 1
+  actual="$(python3 -c 'import base64, sys; print(base64.b64encode(bytes.fromhex(sys.argv[1])).decode())' "${actual%% *}")" || return 1
+  [[ "$actual" == "$digest" ]] || { warn "Theia: checksum SHA-512 divergente."; return 1; }
+  # Confere assinatura ELF e marcador AppImage tipo 2, antes de marcar executável.
+  [[ "$(od -An -tx1 -N4 "$tmp/app/TheiaIDE.AppImage" | tr -d ' \n')" == 7f454c46 &&
+     "$(od -An -tx1 -j8 -N3 "$tmp/app/TheiaIDE.AppImage" | tr -d ' \n')" == 414902 ]] ||
+    { warn "Theia: download nao e AppImage tipo 2."; return 1; }
+  chmod 0755 "$tmp/app/TheiaIDE.AppImage" || return 1
+  # O fallback do AppImage evita instalar FUSE 2 se o sistema não o tiver.
+  # Nenhuma opção que desative o sandbox do Electron é utilizada.
+  {
+    printf '#!/usr/bin/env bash\napp=%q\n' "$dest/TheiaIDE.AppImage"
+    cat <<'LAUNCHER'
+if [[ ! -r /dev/fuse || ! -w /dev/fuse ]] || ! (ldconfig -p 2>/dev/null | grep -F 'libfuse.so.2' >/dev/null); then
+  export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+exec "$app" "$@"
+LAUNCHER
+  } > "$tmp/theia" || return 1
+  chmod 0755 "$tmp/theia" || return 1
+  printf '[Desktop Entry]\nType=Application\nName=Eclipse Theia IDE\nExec="%s" %%F\nIcon=applications-development\nTerminal=false\nCategories=Development;IDE;\n' "$launcher" > "$tmp/theia.desktop" || return 1
+  chmod 0644 "$tmp/theia.desktop" || return 1
+  # Publicação sem clobber; downloads inválidos nunca chegam ao destino final.
+  mv -T --no-clobber -- "$tmp/app" "$dest" || return 1
+  [[ ! -e "$tmp/app" ]] || return 1
+  (set -o noclobber; cat "$tmp/theia" > "$launcher") || return 1
+  chmod 0755 "$launcher" || return 1
+  (set -o noclobber; cat "$tmp/theia.desktop" > "$desktop") || return 1
+  chmod 0644 "$desktop" || return 1
+  info "Eclipse Theia instalado. Abra pelo menu ou $launcher; confira a extensao Java no Open VSX."
+)
+
+
 # Enumera os pacotes da base Dev e módulos opcionais requisitados pela política atual.
 developer_packages() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
@@ -298,6 +380,9 @@ developer_packages() {
       *) printf '%s\n' build-essential ;;
     esac
     printf '%s\n' openjdk-21-jdk maven pipx
+  elif profile_has "$extras" theia; then
+    # Somente Java/Maven; não ativa PHP, compiladores ou a stack nativa inteira.
+    printf '%s\n' openjdk-21-jdk maven
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack || profile_has "$extras" ai; then
@@ -335,5 +420,6 @@ setup_developer() {
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" vscode; then (setup_vscode) || warn "VS Code incompleto; consulte --verify-profile."; fi
   if profile_has "$extras" rider; then setup_rider || warn "JetBrains Rider incompleto; consulte --verify-profile."; fi
+  if profile_has "$extras" theia; then setup_theia || warn "Eclipse Theia incompleto; consulte --verify-profile."; fi
   info "Ambiente Developer processado (pacotes indisponiveis foram reportados)."
 }
