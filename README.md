@@ -29,7 +29,7 @@ Se já possui o clone, confira alterações locais antes de atualizar: `git stat
 | Perfil | Conteúdo | Comando |
 | --- | --- | --- |
 | **Premium** | Visual, fontes, Flatpak e recursos comuns | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git/gh, Python 3, NVM/Node LTS, Mise, .NET 10 no HOME, Distrobox + Podman | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git/gh, Python 3, NVM/Node LTS, Mise, .NET 10 no HOME, Distrobox no HOME (Docker opcional) | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 ```bash
