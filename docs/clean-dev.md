@@ -1,6 +1,6 @@
 # Linux clean: desenvolvimento isolado por projeto
 
-A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Distrobox e Podman; **Full** combina os dois. Fontes, integração Flatpak, atalhos/gestos e a dock visual escolhida continuam. A dock gerenciada Cinnamon inicia no login X11; outros opcionais continuam manuais. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
+A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Distrobox no HOME (sem Podman; Docker opcional); **Full** combina os dois. Fontes, integração Flatpak, atalhos/gestos e a dock visual escolhida continuam. A dock gerenciada Cinnamon inicia no login X11; outros opcionais continuam manuais. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
 
 ## Instalação
 
