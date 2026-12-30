@@ -22,6 +22,7 @@ cat > "$TMP/mock/flatpak" <<'SH'
 #!/usr/bin/env bash
 [[ "$1" == info ]] || exit 1
 case "${@: -1}" in
+  com.usebottles.bottles|net.lutris.Lutris|com.heroicgameslauncher.hgl) [[ "${TEST_MISSING_TOOL:-}" != "${@: -1}" ]] ;;
   com.ktechpit.whatsie) [[ "${TEST_MISSING_TOOL:-}" != whatsie ]] ;;
   md.obsidian.Obsidian) [[ "${TEST_MISSING_TOOL:-}" != obsidian ]] ;;
   *) exit 0 ;;
@@ -106,6 +107,7 @@ source "$PROJECT_ROOT/lib/dev-ai-tools.sh"
 source "$PROJECT_ROOT/lib/lm-studio.sh"
 source "$PROJECT_ROOT/lib/google-dev.sh"
 source "$PROJECT_ROOT/lib/system-tools.sh"
+source "$PROJECT_ROOT/lib/windows-compat.sh"
 source "$PROJECT_ROOT/lib/install-status.sh"
 DISTRO_BACKEND=debian
 DISTRO_ID=debian
@@ -334,3 +336,23 @@ if install_status_check dev theia; then exit 1; fi
 [[ ",$INSTALL_STATUS_MISSING," == *",openjdk-21-jdk,"* ]]
 unset TEST_MISSING_PACKAGE
 echo '[OK] Theia e JDK no inventario opcional'
+
+
+# Extras Windows independentes; registros antigos continuam sem requisitos novos.
+export TEST_MISSING_TOOL=com.usebottles.bottles
+for profile in premium dev full; do
+  if install_status_check "$profile" windows-apps; then exit 1; fi
+  [[ ",$INSTALL_STATUS_MISSING," == *",com.usebottles.bottles,"* ]]
+  install_status_check "$profile" all-tools
+done
+unset TEST_MISSING_TOOL
+export TEST_MISSING_PACKAGE=winetricks
+if install_status_check dev windows-apps; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *",winetricks,"* ]]
+unset TEST_MISSING_PACKAGE
+export TEST_MISSING_TOOL=net.lutris.Lutris
+if install_status_check full windows-games; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *",net.lutris.Lutris,"* ]]
+unset TEST_MISSING_TOOL
+install_status_check full windows-apps,windows-games
+echo '[OK] inventario Windows, componentes ausentes e all-tools legado'
