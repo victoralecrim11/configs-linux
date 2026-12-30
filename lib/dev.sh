@@ -366,11 +366,65 @@ LAUNCHER
 )
 
 
+# Distrobox no HOME: os pacotes nativos podem instalar Podman como dependencia
+# (por exemplo Debian/LMDE). Fixamos a revisao oficial e nunca instalamos um motor aqui.
+distrobox_installed() {
+  local executable
+  executable="$(command -v distrobox 2>/dev/null || true)"
+  [[ -n "$executable" ]] || executable="$HOME/.local/bin/distrobox"
+  [[ -x "$executable" ]] && "$executable" --version >/dev/null 2>&1
+}
+setup_distrobox() (
+  if distrobox_installed; then info "Distrobox ja instalado; preservado."; return 0; fi
+  local root="$HOME/.local/opt" bin="$HOME/.local/bin" dest="$HOME/.local/opt/configs-linux-distrobox"
+  local work name entry revision=75eb465644f6d7278925c2d17107eea599532026
+  local -a links=()
+  if command -v distrobox >/dev/null 2>&1 || [[ -e "$dest" || -L "$dest" ]]; then
+    warn "Distrobox anterior/incompleto; preservado."; return 1
+  fi
+  command -v git >/dev/null || { warn "Git indisponivel para Distrobox."; return 1; }
+  confirm "Instalar Distrobox oficial no HOME, sem motor de containers?" || return 1
+  mkdir -p "$root" "$bin" || return 1
+  work="$(mktemp -d "$root/.distrobox.XXXXXX")" || return 1
+  trap 'rm -rf -- "$work"' EXIT
+  # Clone superficial do tag de release; a revisao deve coincidir com o commit auditado.
+  git clone --depth 1 --branch 1.8.2.6 -- https://github.com/89luca89/distrobox.git "$work/source" || return 1
+  [[ "$(git -C "$work/source" rev-parse HEAD)" == "$revision" ]] || { warn "Revisao Distrobox inesperada."; return 1; }
+  # O install oficial opera offline quando os arquivos da release estao presentes.
+  [[ -f "$work/source/distrobox-enter" ]] || return 1
+  sh "$work/source/install" --prefix "$work/prefix" || return 1
+  [[ -x "$work/prefix/bin/distrobox" && -x "$work/prefix/bin/distrobox-enter" ]] || return 1
+  "$work/prefix/bin/distrobox" --version >/dev/null || return 1
+  for entry in "$work/prefix/bin"/distrobox*; do
+    [[ -f "$entry" && -x "$entry" ]] || return 1
+    name="${entry##*/}"
+    if [[ -e "$bin/$name" || -L "$bin/$name" ]]; then
+      warn "Distrobox: $bin/$name ja existe; preservado."; return 1
+    fi
+    links+=("$name")
+  done
+  mv -T --no-clobber -- "$work/prefix" "$dest" || return 1
+  [[ ! -e "$work/prefix" ]] || return 1
+  # Links locais para todos os comandos oficiais; sem sobrescrever executaveis do usuario.
+  local -a created=()
+  for name in "${links[@]}"; do
+    if ! ln -s -- "$dest/bin/$name" "$bin/$name"; then
+      for entry in "${created[@]}"; do
+        [[ "$(readlink "$bin/$entry")" == "$dest/bin/$entry" ]] && rm -- "$bin/$entry"
+      done
+      warn "Links Distrobox incompletos; revise $dest."; return 1
+    fi
+    created+=("$name")
+  done
+  distrobox_installed || return 1
+  info "Distrobox instalado no HOME. Use Docker (extra --with-docker), sem sudo, quando precisar de containers."
+)
+
 # Enumera os pacotes da base Dev e módulos opcionais requisitados pela política atual.
 developer_packages() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local extras="${1:-none}"
-  printf '%s\n' git curl wget ca-certificates unzip jq python3 gh distrobox podman
+  printf '%s\n' git curl wget ca-certificates unzip jq python3 gh
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack; then
     # Seleciona a implementação aplicável ao valor de "${DISTRO_BACKEND:-}"; os demais casos seguem
@@ -415,6 +469,7 @@ setup_developer() {
   if profile_has "$extras" node; then package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" docker; then (setup_docker) || warn "Docker incompleto; consulte --verify-profile."; fi
+  setup_distrobox || warn "Distrobox incompleto; consulte --verify-profile."
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" virtualbox; then (setup_virtualbox) || warn "VirtualBox incompleto; consulte --verify-profile."; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
