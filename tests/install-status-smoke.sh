@@ -57,6 +57,11 @@ for sdk in antigravity-sdk adk; do
 done
 mkdir -p "$HOME/.local/bin"
 cp "$TMP/mock/krema" "$HOME/.local/bin/mise"
+cat > "$TMP/mock/distrobox" <<'SH'
+#!/usr/bin/env bash
+[[ "${TEST_MISSING_TOOL:-}" != distrobox ]] && echo "distrobox: mock"
+SH
+chmod +x "$TMP/mock/distrobox"
 cp "$TMP/mock/krema" "$HOME/.local/bin/rider"
 for mode in local remote; do cp "$PROJECT_ROOT/scripts/desktop-commander-launcher.sh" "$HOME/.local/bin/desktop-commander-$mode"; chmod +x "$HOME/.local/bin/desktop-commander-$mode"; done
 cp "$TMP/mock/krema" "$TMP/mock/claude-desktop"
@@ -158,17 +163,17 @@ if bash "$PROJECT_ROOT/install.sh" --verify-profile full >/dev/null 2>&1; then
 fi
 echo '[OK] dependencia ausente invalida resultado anterior'
 
-# Distrobox/Podman obrigatorios apenas nos perfis de desenvolvimento.
-for missing in distrobox podman; do
-  export TEST_MISSING_PACKAGE="$missing"
-  for profile in dev full; do
-    if install_status_check "$profile" all-tools; then exit 1; fi
-    [[ ",$INSTALL_STATUS_MISSING," == *",$missing,"* ]]
-  done
-  install_status_check premium all-tools
+# O executavel Distrobox integra Dev/Full; pacote Podman nunca e exigido.
+export TEST_MISSING_PACKAGE=podman
+for profile in dev full premium; do install_status_check "$profile" all-tools; done
+export TEST_MISSING_TOOL=distrobox
+for profile in dev full; do
+  if install_status_check "$profile" all-tools; then exit 1; fi
+  [[ ",$INSTALL_STATUS_MISSING," == *",distrobox,"* ]]
 done
-export TEST_MISSING_PACKAGE=''
-echo '[OK] Distrobox e Podman no inventario Dev/Full, nao Premium'
+install_status_check premium all-tools
+export TEST_MISSING_TOOL='' TEST_MISSING_PACKAGE=''
+echo '[OK] Distrobox no inventario Dev/Full, sem exigir Podman'
 
 # .NET exigido quando conjunto amplo selecionado; flag explicita nao duplica pacote.
 export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
