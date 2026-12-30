@@ -16,15 +16,15 @@ for fixture in mint-22.3 lmde-7 debian-13 ubuntu-26.04 fedora-45 cachyos arch op
     out="$(bash "$ROOT/install.sh" --profile full "${args[@]}")"
     grep -Fq 'Mise no HOME' <<< "$out"
     grep -Fq 'SDK .NET 10 LTS no HOME' <<< "$out"
-    grep -Fq 'Distrobox + Podman:' <<< "$out"
+    grep -Fq 'Distrobox: release oficial' <<< "$out"
     if grep -Eq 'VirtualBox:|Docker Engine \+|Nix: instalador|SDK 10, .NET Runtime|PHP CLI, Composer|Ferramentas de sistema:|Ferramentas: Claude Code|Whatsie \(' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
-    if grep -Eq 'Catalogo Developer:.*(openjdk|maven|pipx|build-essential)' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
+    if grep -Eq 'Catalogo Developer:.*(distrobox|podman|openjdk|maven|pipx|build-essential)' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
     out="$(bash "$ROOT/install.sh" --profile full --with-all-tools --with-nix "${args[@]}")"
     for expected in 'Mise no HOME' 'Docker Engine + Docker CLI' 'Nix: instalador' 'VirtualBox:' '.NET SDK 10' 'PHP CLI, Composer' 'Ferramentas de sistema:' 'Ferramentas: Claude Code' 'Whatsie ('; do
       grep -Fq "$expected" <<< "$out"
     done
     out="$(bash "$ROOT/install.sh" --profile premium "${args[@]}")"
-    if grep -Eq 'Mise no HOME|SDK .NET 10 LTS no HOME|Distrobox \+ Podman:|SDK 10, .NET Runtime|PHP CLI, Composer|Nix: instalador' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
+    if grep -Eq 'Mise no HOME|SDK .NET 10 LTS no HOME|Distrobox: release oficial|SDK 10, .NET Runtime|PHP CLI, Composer|Nix: instalador' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
   done
 done
 for mode in --status --detect --tools-only --docker-only --lean-startup --virtualbox-only; do
