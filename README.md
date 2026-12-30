@@ -55,10 +55,12 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
 | `--with-system-tools` / `--with-whatsie` | Diagnóstico, hardware, Wine ou Whatsie |
+| `--with-windows-apps` | Wine, Winetricks e Bottles |
+| `--with-windows-games` | Lutris e Heroic (jogos Windows, opcional) |
 | `--with-chrome` / `--with-edge` / `--with-node` | Navegadores ou Node nativo |
-| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider e Theia (x86_64) em desktop; Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
+| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
-Exemplo: `bash install.sh --profile full --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e `bash install.sh --help` para a lista completa, regras e requisitos.
+Exemplo: `bash install.sh --profile full --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
 
 ## Compatibilidade visual
 

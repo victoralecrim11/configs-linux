@@ -397,3 +397,21 @@ mvn -version
 Na IDE, abra **View → Extensions** e confirme **Language Support for Java by Red Hat** (`redhat.java`); instale a versão compatível sugerida pelo Open VSX se necessário. Para depuração e Maven/Gradle, procure extensões compatíveis. O JDK 21 é para os projetos; a extensão pode trazer seu próprio runtime ou exigir um JDK mais novo, conforme a versão. Não são instaladas extensões à força nem alteradas configurações pessoais. Em versões restritivas de Ubuntu/Mint, se o Electron reclamar do sandbox, consulte a documentação oficial em vez de usar `--no-sandbox`.
 
 Fontes: [Theia IDE](https://theia-ide.org/), [extensões no Theia](https://theia-ide.org/docs/user_install_vscode_extensions/), [Java no Open VSX](https://open-vsx.org/extension/redhat/java).
+
+
+### Aplicativos e jogos Windows
+
+Extras para desktops reconhecidos x86_64 (Mint/LMDE, Debian, Ubuntu, Fedora, Arch/CachyOS e openSUSE, conforme disponibilidade local):
+
+- `--with-windows-apps`: Wine e Winetricks dos repositórios nativos configurados, mais [Bottles](https://usebottles.com/) via Flathub. Crie uma garrafa e selecione um executável confiável; escolha runners/dependências dentro do Bottles.
+- `--with-windows-games`: [Lutris](https://lutris.net/downloads/) e [Heroic Games Launcher](https://heroicgameslauncher.com/) via Flathub. Cada launcher gerencia seus runners, incluindo variantes Wine/Proton conforme suporte; não instala Steam nem jogos automaticamente.
+- Novas instalações `--with-all-tools` incluem o módulo de aplicativos em desktop x86_64; jogos continuam opt-in. Perfis clean, registros antigos e o Wine de `--with-system-tools` permanecem inalterados.
+
+```bash
+bash install.sh --profile full --with-windows-apps --dry-run
+bash install.sh --profile full --with-windows-apps
+# Acrescente --with-windows-games se também quiser os launchers de jogos.
+bash install.sh --verify-profile full
+```
+
+A instalação reutiliza Flathub no escopo existente, não inicia aplicativos, não cria prefixos, não baixa DLLs/runners extras, não altera permissões Flatpak e não habilita i386/multilib nem repositórios adicionais. A disponibilidade do Wine/Winetricks e o suporte a programas 32-bit variam; se um pacote ou Flatpak não estiver disponível, o inventário acusa o componente ausente. Para ambientes isolados, o Bottles fornece suas próprias dependências; não é uma garantia de compatibilidade. Somente execute instaladores confiáveis; Wine não é uma máquina virtual nem um isolamento de segurança. Aplicativos dependentes de drivers Windows, .NET Framework, DRM ou anti-cheat podem não funcionar; considere uma VM Windows com licença quando necessário. Fontes: [Winetricks](https://github.com/Winetricks/winetricks), [Bottles no Flathub](https://flathub.org/apps/com.usebottles.bottles), [Heroic Linux Quick Start](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki/Linux-Quick-Start-Guide).

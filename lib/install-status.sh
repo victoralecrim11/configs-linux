@@ -20,6 +20,7 @@ install_status_packages() {
   if profile_has "$extras" native-stack; then php_dev_packages; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" system-tools; then system_tools_packages; fi
+  if profile_has "$extras" windows-apps; then windows_compat_packages; fi
   if [[ "$profile" == dev || "$profile" == full ]]; then developer_packages "$extras"; fi
   if [[ "$profile" == premium || "$profile" == full ]]; then
     # Seleciona a implementação aplicável ao valor de "${DESKTOP_KIND:-other}"; os demais casos
@@ -53,7 +54,7 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools whatsie warp all-tools; do
+  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools windows-apps windows-games whatsie warp all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
@@ -62,6 +63,10 @@ install_status_requested_extras() {
   # Materializa o novo extra nos registros atuais sem mudar o inventário de all-tools antigo.
   if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 && "${PROFILE:-}" != premium ]]; then
     extras+=(theia)
+  fi
+  # Materializa apenas no novo registro; all-tools e legacy-v1 antigos não exigem Bottles.
+  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_WINDOWS_APPS:-0} )) && windows_compat_supported; then
+    extras+=(windows-apps)
   fi
   if (( ${#extras[@]} )); then
     local IFS=,
@@ -185,6 +190,18 @@ install_status_check() {
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
       if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
     fi
+  fi
+  # Verifica apps Flatpak explicitamente solicitados, em qualquer escopo, sem executá-los.
+  if profile_has "$extras" windows-apps || profile_has "$extras" windows-games; then
+    local app_id
+    while IFS= read -r app_id; do
+      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+      if windows_compat_flatpak_installed "$app_id"; then
+        INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+      else
+        INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}$app_id"
+      fi
+    done < <(windows_compat_flatpak_ids "$extras")
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if [[ "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" whatsie; then

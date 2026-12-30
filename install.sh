@@ -50,6 +50,8 @@ source "$PROJECT_ROOT/lib/common-desktop.sh"
 source "$PROJECT_ROOT/lib/kde-dark.sh"
 # Carrega funções/variáveis do módulo indicado no Bash desta execução.
 source "$PROJECT_ROOT/lib/system-tools.sh"
+# Compatibilidade Windows em módulos opcionais, sem iniciar aplicações.
+source "$PROJECT_ROOT/lib/windows-compat.sh"
 # Carrega funções/variáveis do módulo indicado no Bash desta execução.
 source "$PROJECT_ROOT/lib/xfce-magic-lamp.sh"
 
@@ -77,6 +79,9 @@ WITH_AI=0
 WITH_VIRTUALBOX=0
 # Inclui ferramentas de busca, hardware, Wine e diagnóstico.
 WITH_SYSTEM_TOOLS=0
+# Wine, Winetricks e Bottles; jogos ficam separados.
+WITH_WINDOWS_APPS=0
+WITH_WINDOWS_GAMES=0
 # Inclui Whatsie via Flatpak.
 WITH_WHATSIE=0
 # WARP altera a rede apenas quando o usuário conecta; nunca integra a base/all-tools.
@@ -156,10 +161,12 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-ai           CLIs IA, Desktop Commander, SDKs Google e apps Dev/IA
   --with-virtualbox   VirtualBox e drivers (opcional)
   --with-system-tools  Busca, hardware, diagnostico e Wine
+  --with-windows-apps  Wine, Winetricks e Bottles (desktop x86_64)
+  --with-windows-games  Lutris e Heroic via Flatpak (desktop x86_64)
   --with-whatsie      Whatsie via Flatpak
   --with-warp         Cloudflare WARP oficial (opt-in, todos os perfis)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
-  --with-all-tools    Conjunto amplo anterior + Rider/Theia em desktop (Nix continua opt-in)
+  --with-all-tools    Conjunto amplo anterior + Rider/Theia e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox
@@ -215,6 +222,8 @@ while (($#)); do
     --with-ai) WITH_AI=1; shift ;;
     --with-virtualbox) WITH_VIRTUALBOX=1; shift ;;
     --with-system-tools) WITH_SYSTEM_TOOLS=1; shift ;;
+    --with-windows-apps) WITH_WINDOWS_APPS=1; shift ;;
+    --with-windows-games) WITH_WINDOWS_GAMES=1; shift ;;
     --with-whatsie) WITH_WHATSIE=1; shift ;;
     --with-warp) WITH_WARP=1; shift ;;
     --warp-only) WARP_ONLY=1; shift ;;
@@ -263,12 +272,12 @@ done
 
 if (( WARP_ONLY )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
-    (( !WITH_WARP && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
+    (( !WITH_WARP && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
 fi
 
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WARP )); then
+if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WARP || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
@@ -603,6 +612,9 @@ if [[ "$PROFILE" == premium ]] && (( WITH_NODE || WITH_DOCKER || WITH_DOCKER_DES
   die "Extras de desenvolvimento exigem --profile dev-fullstack ou --profile full."
 fi
 # Serializa os módulos solicitados para evitar divergência entre plano, instalação e status.
+if (( WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )) && ! windows_compat_supported; then
+  die "Compatibilidade Windows: requer desktop reconhecido e arquitetura x86_64."
+fi
 REQUESTED_EXTRAS="$(install_status_requested_extras)"
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
 if [[ "$PROFILE" == dev ]] && (( WITH_VISUAL_PRESETS )); then
@@ -680,6 +692,7 @@ if (( DRY_RUN )); then
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$REQUESTED_EXTRAS" warp; then warp_plan; fi
   if profile_has "$REQUESTED_EXTRAS" system-tools; then system_tools_plan; fi
+  windows_compat_plan "$REQUESTED_EXTRAS"
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$REQUESTED_EXTRAS" native-stack; then info "PHP CLI, Composer e extensoes Laravel (stack nativa opcional)."; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
@@ -855,6 +868,10 @@ setup_common_desktop "$REQUESTED_EXTRAS"
 if profile_has "$REQUESTED_EXTRAS" warp; then setup_warp || warn "Cloudflare WARP incompleto; consulte --verify-profile."; fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
 if profile_has "$REQUESTED_EXTRAS" system-tools; then setup_system_tools; fi
+# Flatpak/Flathub já foi preparado pelo módulo comum. Falhas são auditadas no inventário.
+if profile_has "$REQUESTED_EXTRAS" windows-apps || profile_has "$REQUESTED_EXTRAS" windows-games; then
+  setup_windows_compat "$REQUESTED_EXTRAS" || warn "Compatibilidade Windows incompleta; confira --verify-profile e o log."
+fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
 if profile_has "$REQUESTED_EXTRAS" dotnet; then setup_dotnet10; fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
