@@ -146,10 +146,10 @@ for fixture in ubuntu-26.04 debian-13 lmde-7 mint-22.3 cachyos; do
     out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     ! grep -Fq '.NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10' <<< "$out"
     if [[ "$profile" == premium ]]; then
-      if grep -q "Distrobox + Podman:" <<< "$out"; then exit 1; fi
+      if grep -q "Distrobox: release oficial" <<< "$out"; then exit 1; fi
     else
-      grep -q "Distrobox + Podman:" <<< "$out"
-      grep -q "Catalogo Developer:.*distrobox podman" <<< "$out"
+      grep -q "Distrobox: release oficial" <<< "$out"
+      if grep -Eq "Catalogo Developer:.*(distrobox|podman)" <<< "$out"; then exit 1; fi
     fi
   done
 done
@@ -178,6 +178,7 @@ bash "$ROOT/tests/php-dev-smoke.sh"
 bash "$ROOT/tests/adaptive-smoke.sh"
 bash "$ROOT/tests/profile-auto-smoke.sh"
 bash "$ROOT/tests/docker-smoke.sh"
+bash "$ROOT/tests/distrobox-smoke.sh"
 bash "$ROOT/tests/warp-smoke.sh"
 bash "$ROOT/tests/virtualbox-smoke.sh"
 bash "$ROOT/tests/system-tools-smoke.sh"
