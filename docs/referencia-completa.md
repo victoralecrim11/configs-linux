@@ -148,14 +148,14 @@ Escolha **apenas o perfil que deseja instalar**:
 | Perfil | O que instala | Comando |
 | --- | --- | --- |
 | **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3, Distrobox no HOME; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
+| **Dev Fullstack** | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
 | **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
 
 **Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
 
 O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Premium/Full exigem KDE Plasma 6/Wayland ou Cinnamon/X11 para aplicar a parte visual; outras sessões mantêm os recursos comuns e registram o visual como parcial.
 
-**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME e Distrobox no HOME. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (dock gerenciada do Cinnamon, CopyQ, Touchégg e serviços essenciais preservados).
+**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME; Docker é opcional. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (dock gerenciada do Cinnamon, CopyQ, Touchégg e serviços essenciais preservados).
 
 ```bash
 # Base clean + Nix + VS Code, exemplo recomendado
@@ -533,18 +533,6 @@ bash scripts/perfis-kde.sh aplicar garuda-dr460nized
 
 Recursos obtidos dos projetos upstream Sweet e [BeautyLine](https://gitlab.com/garuda-linux/themes-and-settings/artwork/beautyline), [Garuda Wallpapers](https://gitlab.com/garuda-linux/themes-and-settings/artwork/garuda-wallpapers). A instalacao registra o preset sem ativar a sessao. Valide em uma VM antes do uso definitivo.
 
-
-### Distrobox no HOME
-
-Os perfis `dev-fullstack` e `full` instalam Distrobox oficial no HOME (release 1.8.2.6, commit fixado), sem pacote nativo que possa puxar Podman. Instalações existentes são preservadas. Docker continua opcional, sem criação automática de containers.
-
-```bash
-bash install.sh --docker-only
-distrobox --version
-docker --version
-```
-
-Após configurar Docker para funcionar sem sudo, use `DBX_CONTAINER_MANAGER=docker distrobox create --name dev-fedora --image registry.fedoraproject.org/fedora:latest` e depois `DBX_CONTAINER_MANAGER=docker distrobox enter dev-fedora`. A criação só acontece quando solicitada. O script não remove Podman nem containers já existentes.
 
 ### NVM e Node.js
 
