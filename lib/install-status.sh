@@ -157,8 +157,6 @@ install_status_check() {
     fi
   fi
   if [[ "$profile" != premium ]]; then
-    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-    if distrobox_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}distrobox"; fi
     # Version 1 records predate Mise; checking them must not invent a new requirement.
     if [[ ",$extras," != *,legacy-v1,* ]]; then
       INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

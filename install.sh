@@ -144,7 +144,7 @@ help_text() {
 Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --profile premium   KDE + Krema ou Cinnamon + Plank (alias: visual)
-  --profile dev-fullstack  NVM, Mise, SDK .NET 10 no HOME, Git, Python 3 e Distrobox no HOME (alias: dev)
+  --profile dev-fullstack  NVM, Mise, SDK .NET 10 no HOME, Git e Python 3 (alias: dev)
   --profile full      Premium + Dev Fullstack
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
   --detect            Detectar a distro sem instalar
@@ -685,7 +685,6 @@ if (( DRY_RUN )); then
     if profile_has "$REQUESTED_EXTRAS" docker; then docker_plan; fi
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$REQUESTED_EXTRAS" virtualbox; then virtualbox_plan; fi
-    info "Distrobox: release oficial no HOME, sem instalar motor; Docker opcional (--with-docker)."
     browser_plan
     info "Catalogo Developer: $(developer_packages "$REQUESTED_EXTRAS" | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi

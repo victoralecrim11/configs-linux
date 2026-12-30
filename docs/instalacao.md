@@ -50,7 +50,7 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 | Perfil | Comando | O que instala |
 |---|---|---|
 | **Premium** (`visual`) | `bash install.sh --profile premium` | Breeze Dark, Papirus, wallpaper e painel superior com dock Krema |
-| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3, Distrobox no HOME; linguagens e apps por módulos |
+| **Dev Fullstack** | `bash install.sh --profile dev-fullstack` | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3; linguagens e apps por módulos |
 | **Full** | `bash install.sh --profile full` | Premium + Dev Fullstack |
 
 Sem `--profile`, o instalador exibe uma seleção no terminal. A seleção de um perfil, por comando ou menu, autoriza automaticamente todas as suas etapas e os extras explicitamente solicitados, inclusive repositórios de terceiros documentados. `--yes` permanece compatível, mas não é necessário para perfis. Use `--interactive` para restaurar as perguntas de cada etapa ou `--dry-run` para conferir o plano. Não combine `--interactive` com `--yes`. APT usa debconf não interativo, preserva conffiles existentes e lista reinícios pendentes do needrestart; DNF/Zypper confirmam instalações após a simulação e o bloqueio de remoções. Pacman e AUR mantêm a revisão nativa de transações/PKGBUILD, sem `--noconfirm`. Senhas sudo e eventuais diálogos externos de segurança não são automatizados. Os modos isolados permanecem com as confirmações originais. **Nunca execute `sudo bash install.sh`.**
@@ -69,10 +69,6 @@ bash install.sh --verify-profile dev-fullstack
 ```
 
 O nome "Fullstack" identifica o perfil clean. Mise, NVM e SDK .NET 10 ficam no HOME (ou reutilizam SDK compatível); Nix é opcional (`--with-nix`). Docker, VirtualBox, VS Code, stacks nativas e IA são módulos opt-in. Consulte [o guia clean](clean-dev.md). `--with-all-tools` recupera o conjunto anterior sem remover nada.
-
-### Distrobox no HOME
-
-Dev Fullstack e Full instalam Distrobox oficial no HOME (release 1.8.2.6, commit fixado), sem instalar Podman nem outro motor automaticamente. Premium não o exige. A instalação preserva clientes existentes, não cria containers nem habilita serviços. Para usar, instale Docker com `--with-docker` ou `--docker-only` e configure o acesso do seu usuário sem sudo. O inventário verifica o executável Distrobox, não o motor.
 
 ### Cloudflare WARP
 
