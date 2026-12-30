@@ -74,6 +74,23 @@ O nome "Fullstack" identifica o perfil clean. Mise, NVM e SDK .NET 10 ficam no H
 
 Dev Fullstack e Full incluem os pacotes nativos `distrobox` e `podman` (quando disponíveis nos repositórios configurados). Premium não os exige. A instalação não cria containers nem habilita sockets/serviços explicitamente, não instala o wrapper `podman-docker` e preserva o Docker existente. O inventário do perfil verifica ambos os pacotes; a disponibilidade e configuração rootless variam conforme a distribuição.
 
+### Cloudflare WARP
+
+`--with-warp` em qualquer perfil ou `--warp-only` instala o cliente oficial `cloudflare-warp` (GUI, CLI e daemon), sem registrar ou conectar automaticamente. Usa GA APT com chave dedicada Signed-By ou o repo DNF oficial com GPG; preserva fontes, instalações e inscrições existentes. Debian 12/13, Ubuntu 22.04/24.04/26.04, Mint/LMDE com base correspondente (derivados sem homologação independente), Fedora 43/44 e RHEL 9/10 (EPEL deve estar previamente configurado), x86_64/ARM64. Outras distros/versões recebem aviso; não instala AUR nem substitui Cloudflare Mesh. Em uma instalação nova sem estado anterior, o daemon fica em início manual e entradas de login do warp-taskbar fornecidas pelo sistema são ocultadas para este usuário. Se houver inscrição anterior, preserva seu serviço e autostart. A instalação requer systemd e pode iniciar temporariamente o daemon no postinst do fornecedor.
+
+```bash
+bash install.sh --warp-only --dry-run
+bash install.sh --warp-only
+sudo systemctl start warp-svc.service
+warp-cli registration new  # somente se ainda não cadastrado; uso pessoal
+warp-cli connect
+warp-cli status
+warp-cli disconnect
+sudo systemctl stop warp-svc.service
+```
+
+Para uso corporativo, siga o cadastro Zero Trust da organização, não o cadastro pessoal. Para iniciar o daemon no boot por escolha explícita: `sudo systemctl enable warp-svc.service`. [Documentação oficial](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/linux-package-repository/).
+
 ### Docker Engine e Docker Desktop
 
 - Dev Fullstack e Full: Engine nativo, CLI, Compose moderno (`docker compose`) e Buildx com `--with-docker` ou `--with-all-tools`. Premium não instala Docker.

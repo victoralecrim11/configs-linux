@@ -28,6 +28,8 @@ source "$PROJECT_ROOT/lib/premium.sh"
 source "$PROJECT_ROOT/lib/full-visual.sh"
 # shellcheck source=lib/docker.sh
 source "$PROJECT_ROOT/lib/docker.sh"
+# Módulo de VPN Cloudflare, somente sob solicitação.
+source "$PROJECT_ROOT/lib/warp.sh"
 # shellcheck source=lib/virtualbox.sh
 source "$PROJECT_ROOT/lib/virtualbox.sh"
 # shellcheck source=lib/dev.sh
@@ -82,6 +84,9 @@ WITH_WINDOWS_APPS=0
 WITH_WINDOWS_GAMES=0
 # Inclui Whatsie via Flatpak.
 WITH_WHATSIE=0
+# WARP altera a rede apenas quando o usuário conecta; nunca integra a base/all-tools.
+WITH_WARP=0
+WARP_ONLY=0
 # Ativa o conjunto amplo de extras legados; Nix continua opt-in.
 WITH_ALL_TOOLS=0
 # Seleciona Engine, Compose e Buildx.
@@ -159,7 +164,9 @@ Uso: bash install.sh [--profile premium|dev-fullstack|full] [opcoes]
   --with-windows-apps  Wine, Winetricks e Bottles (desktop x86_64)
   --with-windows-games  Lutris e Heroic via Flatpak (desktop x86_64)
   --with-whatsie      Whatsie via Flatpak
-  --with-all-tools    Conjunto amplo anterior + Rider/Theia e compatibilidade Windows em desktop (jogos e Nix opt-in)
+  --with-warp         Cloudflare WARP oficial (opt-in, todos os perfis)
+  --warp-only         Instalar apenas WARP, sem aplicar perfil
+  --with-all-tools    Conjunto amplo anterior + Rider/Theia e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar somente Docker; combine com --with-docker-desktop
   --virtualbox-only   Instalar somente VirtualBox
@@ -218,6 +225,8 @@ while (($#)); do
     --with-windows-apps) WITH_WINDOWS_APPS=1; shift ;;
     --with-windows-games) WITH_WINDOWS_GAMES=1; shift ;;
     --with-whatsie) WITH_WHATSIE=1; shift ;;
+    --with-warp) WITH_WARP=1; shift ;;
+    --warp-only) WARP_ONLY=1; shift ;;
     --with-all-tools) WITH_ALL_TOOLS=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
@@ -261,9 +270,14 @@ while (($#)); do
   esac
 done
 
+if (( WARP_ONLY )); then
+  [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
+    (( !WITH_WARP && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_VISUAL_PRESETS && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
+fi
+
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
+if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WARP || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
@@ -504,6 +518,15 @@ fi
 # Verifica a expressão numérica antes de entrar nas próximas etapas.
 (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido; este instalador requer APT, Pacman, DNF ou Zypper."
 
+if (( WARP_ONLY )); then
+  warp_plan
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  require_cmd sudo
+  setup_warp
+  exit $?
+fi
+
 # Seleciona exclusivamente o módulo Docker, com plano e confirmação.
 if (( DOCKER_ONLY )); then
   # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
@@ -667,6 +690,7 @@ if (( DRY_RUN )); then
     info "Catalogo Developer: $(developer_packages "$REQUESTED_EXTRAS" | while IFS= read -r pkg; do package_resolve "$pkg"; done | paste -sd ' ' -)"
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+  if profile_has "$REQUESTED_EXTRAS" warp; then warp_plan; fi
   if profile_has "$REQUESTED_EXTRAS" system-tools; then system_tools_plan; fi
   windows_compat_plan "$REQUESTED_EXTRAS"
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
@@ -841,6 +865,7 @@ fi
 ACTIVE_STEP="$REQUESTED_INSTALL"
 # Executa recursos comuns após Dev/Premium e antes de validar o resultado final.
 setup_common_desktop "$REQUESTED_EXTRAS"
+if profile_has "$REQUESTED_EXTRAS" warp; then setup_warp || warn "Cloudflare WARP incompleto; consulte --verify-profile."; fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
 if profile_has "$REQUESTED_EXTRAS" system-tools; then setup_system_tools; fi
 # Flatpak/Flathub já foi preparado pelo módulo comum. Falhas são auditadas no inventário.

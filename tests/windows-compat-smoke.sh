@@ -28,9 +28,13 @@ if [[ "$(uname -m)" == x86_64 ]]; then
     out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --profile full "${args[@]}")"
     if grep -Eq 'Windows (apps|games):' <<< "$out"; then exit 1; fi
   done
+  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile full --with-warp --with-windows-apps --with-windows-games --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+  grep -Fq "Cloudflare WARP:" <<< "$out"
+  grep -Fq "Windows apps:" <<< "$out"
+  grep -Fq "Windows games:" <<< "$out"
 fi
 if XDG_CURRENT_DESKTOP= bash "$ROOT/install.sh" --profile full --with-windows-apps --dry-run >/dev/null 2>&1; then exit 1; fi
-for mode in --status --detect --tools-only --docker-only --lean-startup; do
+for mode in --status --detect --tools-only --docker-only --lean-startup --warp-only; do
   if bash "$ROOT/install.sh" "$mode" --with-windows-apps --dry-run >/dev/null 2>&1; then exit 1; fi
   if bash "$ROOT/install.sh" "$mode" --with-windows-games --dry-run >/dev/null 2>&1; then exit 1; fi
 done
