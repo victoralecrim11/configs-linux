@@ -1,6 +1,6 @@
 # Linux clean: desenvolvimento isolado por projeto
 
-A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Distrobox no HOME (sem Podman; Docker opcional); **Full** combina os dois. Fontes, integração Flatpak, atalhos/gestos e a dock visual escolhida continuam. A dock gerenciada Cinnamon inicia no login X11; outros opcionais continuam manuais. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
+A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME; Docker é opcional; **Full** combina os dois. Fontes, integração Flatpak, atalhos/gestos e a dock visual escolhida continuam. A dock gerenciada Cinnamon inicia no login X11; outros opcionais continuam manuais. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
 
 ## Instalação
 
@@ -58,6 +58,6 @@ nix develop
 - O novo perfil não desinstala dependências de execuções antigas, não troca o desktop, não força remoção de pacotes, não modifica a política de assinatura e não desativa serviços essenciais.
 - Novas instalações não puxam grandes conjuntos desnecessários; sistemas existentes precisam de inventário e revisão individual antes de remover qualquer item. Use `--diagnose-ram` para avaliar processos/boot e `--lean-startup --dry-run` para revisar opcionais.
 - O status registra somente módulos solicitados; registros v1 preservam as regras antigas até uma nova execução. A presença do gerenciador não prova execução de runtimes ou containers.
-- No Distrobox, instale dependências dentro do container quando necessário; ele integra o HOME e não é uma fronteira de segurança para código não confiável.
+- Para containers, use o Docker opcional. Nenhum motor é instalado na base clean; instalações e dados anteriores são preservados.
 
 Sem promessa de consumo de RAM fixo: hardware, sessão, drivers, cache e apps influenciam o resultado.
