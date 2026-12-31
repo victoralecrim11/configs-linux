@@ -61,16 +61,19 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 
 Exemplo: `bash install.sh --profile dev-fullstack --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
 
-## Instalar uma ferramenta sem aplicar o perfil
+## Instalar uma ou várias ferramentas sem aplicar o perfil
 
 ```bash
 bash install.sh --list-tools
 bash install.sh --vscode-only --dry-run
 bash install.sh --vscode-only --yes
-# Alternativa: bash install.sh --install-only vscode --yes
+# Várias ferramentas (simule antes):
+bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --dry-run
+bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --yes
+# Alternativa: bash install.sh --install-only vscode --install-only obsidian --yes
 ```
 
-Os modos isolados instalam apenas a ferramenta escolhida e suas dependências necessárias. Ex.: `--chrome-only`, `--codex-only`, `--docker-desktop-only`, `--obsidian-only`, `--wine-only`. Consulte o [catálogo e limites](docs/instalacao-isolada.md). O perfil, visual, política global de startup e registro Dev permanecem intactos.
+Os modos isolados instalam apenas as ferramentas escolhidas e suas dependências necessárias, em sequência. Duplicatas explícitas são ignoradas; na primeira falha, o lote para e preserva as instalações já concluídas. Ex.: `--chrome-only`, `--codex-only`, `--docker-desktop-only`, `--obsidian-only`, `--wine-only`. Consulte o [catálogo e limites](docs/instalacao-isolada.md). O perfil, visual, política global de startup e registro Dev permanecem intactos.
 
 ## Instalar somente o Video Downloader Studio
 

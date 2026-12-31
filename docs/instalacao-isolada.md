@@ -1,6 +1,6 @@
 # Instalação isolada de ferramentas
 
-Sem especificar um modo isolado, `install.sh` aplica o perfil Dev Fullstack. Para instalar **uma ferramenta e suas dependências necessárias**, use `--install-only NOME` ou o atalho `--NOME-only`.
+Sem especificar um modo isolado, `install.sh` aplica o perfil Dev Fullstack. Para instalar **uma ou várias ferramentas e suas dependências necessárias**, use `--install-only NOME` ou o atalho `--NOME-only`.
 
 ```bash
 cd ~/configs-linux
@@ -10,9 +10,23 @@ bash install.sh --vscode-only --dry-run
 bash install.sh --vscode-only --yes
 # Equivalente:
 bash install.sh --install-only vscode --yes
+
+# Lote (simule antes de instalar):
+bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --dry-run
+bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --yes
+# A opção genérica pode ser repetida ou misturada com atalhos:
+bash install.sh --install-only obsidian --install-only ai --dotnet-only --rider-only --yes
 ```
 
-Os atalhos e a lista são gerados a partir do catálogo fechado em `lib/only-tools.sh`. Não é possível passar um pacote ou URL arbitrário. Uma ferramenta por execução: não combine o modo isolado com `--with-*`, `--profile`, consultas ou outros modos. A exceção é a interface legada documentada: `--browsers-only --with-chrome --with-edge --with-firefox` e `--docker-only --with-docker-desktop`. O último instala Engine + Desktop; `--docker-desktop-only` solicita apenas o Desktop (e dependências do fornecedor).
+Os atalhos e a lista são gerados a partir do catálogo fechado em `lib/only-tools.sh`. Não é possível passar um pacote ou URL arbitrário. Você pode repetir `--install-only NOME`, combinar atalhos `--NOME-only` e misturar ambas as formas. Não combine o lote com `--profile`, consultas ou comandos de manutenção, nem com extras `--with-*` do perfil. As exceções legadas continuam funcionando sozinhas ou no lote: `--browsers-only --with-chrome --with-edge --with-firefox` e `--docker-only --with-docker-desktop`. O último instala Engine + Desktop; `--docker-desktop-only` solicita apenas o Desktop (e dependências do fornecedor).
+
+## Comportamento do lote
+
+- Valida todos os nomes e combinações antes de iniciar a instalação; `--dry-run` mostra a fila inteira sem modificar o sistema.
+- Executa sequencialmente na ordem informada. Seletores legados de navegadores expandem Chrome, Edge e Firefox nessa ordem; Docker Desktop é acrescentado após Engine quando solicitado por `--with-docker-desktop`.
+- Elimina duplicatas explícitas, inclusive aliases. Grupos como `--ai-only` ainda verificam suas dependências e membros; aplicativos já instalados, como Obsidian via Flatpak, são reaproveitados.
+- Se uma ferramenta falhar, interrompe o lote com seu código de saída. As anteriores não sofrem rollback; corrija a falha e repita o comando ou instale as restantes. `--yes` confirma a instalação do lote, mas senha sudo e prompts externos podem ser necessários.
+- A barra invertida só é necessária para quebrar o comando em linhas: use `\` no fim da linha, sem espaços depois dela, ou escreva tudo em uma linha.
 
 ## Principais ferramentas
 

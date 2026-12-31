@@ -31,8 +31,7 @@ if [[ "$(uname -m)" == x86_64 ]]; then
   grep -Fq '(dnf, x86_64)' <<< "$out"
 fi
 # Nenhuma combinacao ambigua deve acionar outro modo ou perfil.
-for mode in --detect --status --list-profiles --check-session --docker-only --warp-only \
-    --virtualbox-only --tools-only --browsers-only --lean-startup --fix-window-buttons \
+for mode in --detect --status --list-profiles --check-session --lean-startup --fix-window-buttons \
     --restore-desktop --diagnose-ram --optimize-ram --interactive \
     '--profile dev-fullstack' '--verify-profile dev-fullstack' '--xfce-taskbar status' '--xfce-magic-lamp status' \
     --with-downloader-studio --with-docker --with-docker-desktop --with-warp --with-all-tools \
