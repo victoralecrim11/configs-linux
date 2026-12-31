@@ -124,6 +124,7 @@ for fixture in lmde-7 mint-22.3; do
   for profile in dev-fullstack; do
     out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     grep -q 'Mint Software Manager' <<< "$out"
+    grep -q 'dev-fullstack-wallpaper.png' <<< "$out"
     if grep -qE 'Krema|Discover' <<< "$out"; then echo "[ERRO] backend Cinnamon usou KDE" >&2; exit 1; fi
   done
 done
@@ -153,6 +154,8 @@ echo "[OK] .NET opcional e Windows 11 KDE"
 echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
 bash "$ROOT/tests/cinnamon-themes-smoke.sh"
 bash "$ROOT/tests/cinnamon-layout-smoke.sh"
+bash "$ROOT/tests/wallpaper-dev-smoke.sh"
+bash "$ROOT/tests/centralizar-barra-cinnamon-smoke.sh"
 bash "$ROOT/tests/plank-login-smoke.sh"
 bash "$ROOT/tests/cinnamon-shortcuts-smoke.sh"
 bash "$ROOT/tests/botoes-cinnamon-smoke.sh"

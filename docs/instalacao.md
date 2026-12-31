@@ -49,7 +49,7 @@ O último comando deve ser executado **antes de personalizar**, quando o painel 
 
 ### Instalar Dev Fullstack
 
-`bash install.sh` executa o perfil único Dev Fullstack; `--profile dev-fullstack` continua aceito. Premium, Full e o alias visual foram aposentados. A execução confirma automaticamente as etapas e extras solicitados. Use `--interactive` para revisar cada etapa ou `--dry-run` para simular. Nunca execute com sudo bash. Temas, wallpaper, ícones e dock são gerenciados separadamente.
+`bash install.sh` executa o perfil único Dev Fullstack; `--profile dev-fullstack` continua aceito. Premium, Full e o alias visual foram aposentados. A execução confirma automaticamente as etapas e extras solicitados. Use `--interactive` para revisar cada etapa ou `--dry-run` para simular. Nunca execute com sudo bash. O wallpaper padrão local é aplicado em Cinnamon X11, KDE Plasma Wayland ou XFCE compatíveis. Temas, ícones, dock e centralização de barra são gerenciados separadamente.
 
 ### Alias de compatibilidade do Dev Fullstack
 

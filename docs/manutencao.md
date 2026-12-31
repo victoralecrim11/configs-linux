@@ -49,6 +49,8 @@ bash tests/smoke.sh
 bash tests/perfis-kde-smoke.sh
 bash tests/sweet-barra-smoke.sh
 bash tests/browsers-smoke.sh
+bash tests/wallpaper-dev-smoke.sh
+bash tests/centralizar-barra-cinnamon-smoke.sh
 ```
 
 Para alterações em um módulo, rode também seu smoke isolado (por exemplo, `bash tests/desktop-restore-smoke.sh` e `bash tests/xfce-taskbar-smoke.sh` para rollback visual). A CI executa a suíte agregada; os testes simulados não instalam pacotes nem modificam a sessão real. Após aprovação, valide em uma VM com snapshot e confira `--verify-profile`.

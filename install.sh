@@ -202,7 +202,7 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   -h, --help          Ajuda
 
 Backends: APT, Pacman, DNF e Zypper. Versoes novas usam os repositorios nativos.
-Temas, wallpapers, icones e docks sao gerenciados separadamente pelos scripts visuais.
+Wallpaper Dev Fullstack padrao; temas, icones e docks opcionais sao gerenciados separadamente.
 Compatibilidade de pacotes e feeds externos e verificada separadamente.
 Os extras dev sao opcionais para evitar adicionar repositorios sem necessidade.
 Sem --profile, Dev Fullstack e o padrao; use --dry-run para revisar.
@@ -776,6 +776,9 @@ fi
 # Se a simulação estiver ativa, mantém a operação sem escrita; não avance para a instalação real.
 if (( DRY_RUN )); then
   info "SIMULACAO: nenhuma alteracao sera aplicada."
+  if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon || "$DESKTOP_KIND" == xfce ]]; then
+    bash "$PROJECT_ROOT/scripts/wallpaper-dev.sh" --dry-run
+  fi
   # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
   if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
   info "Inicializacao manual: aplicativos opcionais, Docker/containerd, Nix e servicos dev conhecidos; dock gerenciada Cinnamon, CopyQ, Touchegg e servicos essenciais preservados."
@@ -898,6 +901,10 @@ trap 'install_failure_record "$?"' EXIT
 setup_developer "$REQUESTED_EXTRAS"
 # Prepara Flathub antes dos aplicativos graficos.
 setup_common_desktop "$REQUESTED_EXTRAS"
+# Ajuste visual do perfil completo; os modos isolados ja encerraram a execucao.
+if [[ "$DESKTOP_KIND" == cinnamon || "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == xfce ]]; then
+  bash "$PROJECT_ROOT/scripts/wallpaper-dev.sh" --apply || warn "Wallpaper nao aplicado; execute scripts/wallpaper-dev.sh na sessao grafica."
+fi
 (setup_requested_browsers) || warn "Navegadores opcionais incompletos; consulte --verify-profile."
 if profile_has "$REQUESTED_EXTRAS" vscode-flatpak; then flatpak_install_app com.visualstudio.code || warn "VS Code Flatpak incompleto; consulte --verify-profile."; fi
 if profile_has "$REQUESTED_EXTRAS" downloader-studio; then setup_downloader_studio || warn "Video Downloader Studio incompleto; consulte --verify-profile."; fi

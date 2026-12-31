@@ -2,7 +2,7 @@
 
 **Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha uma ou várias ferramentas com `--NOME-only` ou repita `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
 
-**Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. Temas, ícones, wallpaper e docks permanecem separados. A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
+**Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. O wallpaper Dev Fullstack é aplicado por padrão em Cinnamon X11, KDE Plasma Wayland e XFCE compatíveis; temas, ícones, docks e centralização do painel permanecem independentes. Consulte o [README](../README.md#wallpaper-e-centralização-da-barra). A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
 
 ## Instalação
 

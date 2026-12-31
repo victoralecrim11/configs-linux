@@ -32,7 +32,7 @@ Ou inclua as opções no perfil `dev-fullstack`. Chrome, Edge e Firefox são ins
 
 ## Linux Mint / LMDE (Cinnamon)
 
-Dev Fullstack é o único perfil de instalação; preserva layout, wallpaper e ícones e aplica o modo escuro em sessão compatível. Plank e Magic Lamp são independentes. A loja é mintinstall.
+Dev Fullstack é o único perfil de instalação; preserva layout e ícones e aplica o wallpaper padrão local e o modo escuro em sessão compatível. Plank e Magic Lamp são independentes. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
