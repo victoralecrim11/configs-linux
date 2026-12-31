@@ -24,7 +24,7 @@ for fixture in lmde-7 debian-13 mint-27 ubuntu-26.04 fedora-45 cachyos arch open
   out="$(bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
   ! grep -Fq 'VirtualBox: virtualizacao' <<< "$out"
 done
-for conflict in '--profile dev-fullstack' '--docker-only' '--tools-only' '--browsers-only --with-chrome' '--detect' '--status' '--diagnose-ram'; do
+for conflict in '--profile dev-fullstack' '--browsers-only' '--detect' '--status' '--diagnose-ram'; do
   read -ra args <<< "$conflict"
   ! bash "$ROOT/install.sh" --virtualbox-only --dry-run "${args[@]}" >/dev/null 2>&1
 done

@@ -87,7 +87,8 @@ WITH_WARP=0
 WITH_DOWNLOADER_STUDIO=0
 # Modo isolado: instala somente o Studio, sem aplicar perfil.
 DOWNLOADER_STUDIO_ONLY=0
-ONLY_TOOL=""
+# Fila na ordem da linha de comando (modos legados tambem podem entrar no lote).
+ONLY_TOOLS=()
 ONLY_LIST=0
 WARP_ONLY=0
 # Ativa o conjunto amplo de extras legados; Nix continua opt-in.
@@ -169,14 +170,15 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --with-whatsie      Whatsie via Flatpak
   --with-downloader-studio  Video Downloader Studio (desktop x86_64, repositorio assinado)
   --downloader-studio-only  Instalar somente o Studio e dependencias obrigatorias, sem aplicar perfil
-  --install-only NOME  Instalar uma ferramenta do catalogo, sem aplicar perfil
-  --NOME-only        Atalho equivalente (ex.: --vscode-only, --obsidian-only)
+  --install-only NOME  Instalar ferramenta do catalogo; pode repetir, sem aplicar perfil
+  --NOME-only        Atalho equivalente; combine varios (ex.: --obsidian-only --rider-only)
+                     Lote em ordem, sem repetir nomes; pare na primeira falha
   --list-tools       Listar ferramentas e grupos disponiveis no modo isolado
   --with-warp         Cloudflare WARP oficial (opt-in)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
   --with-all-tools    Conjunto amplo anterior + Rider/Theia, Studio e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
-  --docker-only       Instalar somente Docker; combine com --with-docker-desktop
+  --docker-only       Instalar Docker; combine com --with-docker-desktop ou --docker-desktop-only
   --virtualbox-only   Instalar somente VirtualBox
   --tools-only        Instalar somente ferramentas de busca/hardware/diagnostico
   --xfce-taskbar icons|labels|restore|status  Configurar rotulos da barra de tarefas XFCE
@@ -209,6 +211,16 @@ Senha sudo, conflitos Pacman, revisao AUR e dialogos externos de seguranca podem
 HELP
 }
 
+# Valida nomes genericos antes de entrar na fila; somente o parser legado
+# pode inserir o marcador especial de navegadores.
+only_select() {
+  local name
+  [[ -n "$1" ]] || die "Falta ferramenta para --install-only."
+  name="$(only_canonical "$1")"
+  only_lookup "$name" >/dev/null || die "Ferramenta desconhecida: $1. Use --list-tools."
+  ONLY_TOOLS+=("$name")
+}
+
 # Consome as opções, verifica argumentos e avança com shift sem instalar nada.
 while (($#)); do
   # Seleciona a implementação aplicável ao valor de "$1"; os demais casos seguem os seus próprios
@@ -236,14 +248,14 @@ while (($#)); do
     --with-whatsie) WITH_WHATSIE=1; shift ;;
     --with-warp) WITH_WARP=1; shift ;;
     --with-downloader-studio) WITH_DOWNLOADER_STUDIO=1; shift ;;
-    --downloader-studio-only) DOWNLOADER_STUDIO_ONLY=1; shift ;;
-    --warp-only) WARP_ONLY=1; shift ;;
+    --downloader-studio-only) DOWNLOADER_STUDIO_ONLY=1; ONLY_TOOLS+=("downloader-studio"); shift ;;
+    --warp-only) WARP_ONLY=1; ONLY_TOOLS+=("warp"); shift ;;
     --with-all-tools) WITH_ALL_TOOLS=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
     --with-docker-desktop) WITH_DOCKER_DESKTOP=1; shift ;;
-    --docker-only) DOCKER_ONLY=1; shift ;;
-    --virtualbox-only) VIRTUALBOX_ONLY=1; shift ;;
-    --tools-only) TOOLS_ONLY=1; shift ;;
+    --docker-only) DOCKER_ONLY=1; ONLY_TOOLS+=("docker"); shift ;;
+    --virtualbox-only) VIRTUALBOX_ONLY=1; ONLY_TOOLS+=("virtualbox"); shift ;;
+    --tools-only) TOOLS_ONLY=1; ONLY_TOOLS+=("system-tools"); shift ;;
     --lean-startup) LEAN_STARTUP_ONLY=1; shift ;;
     --fix-window-buttons) FIX_WINDOW_BUTTONS=1; shift ;;
     --restore-desktop) RESTORE_DESKTOP=1; shift ;;
@@ -275,19 +287,15 @@ while (($#)); do
     --with-edge) WITH_EDGE=1; shift ;;
     --with-firefox) WITH_FIREFOX=1; shift ;;
     --with-vscode-flatpak) WITH_VSCODE_FLATPAK=1; shift ;;
-    --browsers-only) BROWSERS_ONLY=1; shift ;;
+    --browsers-only) BROWSERS_ONLY=1; ONLY_TOOLS+=("--browsers-only"); shift ;;
     --with-visual-presets) die "Presets visuais sao independentes: use scripts/perfis-kde.sh ou scripts/perfis-cinnamon.sh." ;;
     --os-release) (($#>=2)) || die "Falta caminho."; OS_RELEASE_FILE="$2"; shift 2 ;;
     --install-only)
       (($#>=2)) || die "Falta ferramenta para --install-only."
-      [[ -z "$ONLY_TOOL" ]] || die "Escolha apenas uma ferramenta isolada."
-      ONLY_TOOL="$2"
-      [[ -n "$ONLY_TOOL" ]] || die "Falta ferramenta para --install-only."
-      shift 2 ;;
+      only_select "$2"; shift 2 ;;
     --list-tools) ONLY_LIST=1; shift ;;
     --*-only)
-      [[ -z "$ONLY_TOOL" ]] || die "Escolha apenas uma ferramenta isolada."
-      ONLY_TOOL="${1#--}"; ONLY_TOOL="${ONLY_TOOL%-only}"; shift ;;
+      name="${1#--}"; only_select "${name%-only}"; shift ;;
     -h|--help) help_text; exit 0 ;;
     *) die "Argumento desconhecido: $1. Execute --help." ;;
   esac
@@ -299,27 +307,67 @@ case "$VERIFY_PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido em --
 
 (( !WITH_VSCODE || !WITH_VSCODE_FLATPAK )) || die "Escolha --with-vscode ou --with-vscode-flatpak, nao ambos."
 
-# A selecao generica e a listagem sao mutuamente exclusivas com qualquer
-# perfil, extra ou outro modo. Validar antes de qualquer operacao.
-if [[ -n "$ONLY_TOOL" ]] || (( ONLY_LIST )); then
+# Mantem o caminho legado para uma unica flag antiga (mensagens, confirmacoes e
+# seletores --with-* documentados). Com duas ou mais selecoes, tudo entra na
+# mesma fila do catalogo, inclusive os modos legados.
+if (( ${#ONLY_TOOLS[@]} == 1 && !ONLY_LIST &&
+      (DOWNLOADER_STUDIO_ONLY || WARP_ONLY || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY) )); then
+  ONLY_TOOLS=()
+fi
+
+# Valida TODAS as selecoes e os conflitos antes de qualquer operacao.
+# Os unicos --with-* admitidos no lote sao os seletores legados acompanhados
+# de sua flag --docker-only ou --browsers-only.
+if (( ${#ONLY_TOOLS[@]} || ONLY_LIST )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
-    (( !DOWNLOADER_STUDIO_ONLY && !WARP_ONLY && !WITH_DOWNLOADER_STUDIO && !WITH_WARP &&
+    (( !WITH_DOWNLOADER_STUDIO && !WITH_WARP &&
        !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
-       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY &&
        !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP &&
-       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET &&
-       !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOTNET &&
+       !WITH_VSCODE && !WITH_VSCODE_FLATPAK &&
+       (!WITH_DOCKER_DESKTOP || DOCKER_ONLY) &&
+       (!(WITH_CHROME || WITH_EDGE || WITH_FIREFOX) || BROWSERS_ONLY) &&
        !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI &&
        !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS &&
        !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
        !INTERACTIVE )) || die "Modo isolado nao aceita perfil, outros extras ou modos."
   if (( ONLY_LIST )); then
-    [[ -z "$ONLY_TOOL" ]] || die "--list-tools e uma consulta isolada."
+    (( ${#ONLY_TOOLS[@]} == 0 )) || die "--list-tools e uma consulta isolada."
     only_list
     exit 0
   fi
-  ONLY_TOOL="$(only_canonical "$ONLY_TOOL")"
-  only_lookup "$ONLY_TOOL" >/dev/null || die "Ferramenta desconhecida: $ONLY_TOOL. Use --list-tools."
+
+  # Expande os seletores legados sem instalar ferramentas implicitamente.
+  # Normaliza aliases antes e elimina apenas duplicatas da fila explicita.
+  selected_tools=()
+  add_unique_tool() {
+    local existing
+    for existing in "${selected_tools[@]}"; do
+      [[ "$existing" != "$1" ]] || return 0
+    done
+    selected_tools+=("$1")
+  }
+  for name in "${ONLY_TOOLS[@]}"; do
+    case "$name" in
+      --browsers-only)
+        (( WITH_CHROME || WITH_EDGE || WITH_FIREFOX )) || die "--browsers-only exige --with-chrome, --with-edge ou --with-firefox."
+        if (( WITH_CHROME )); then add_unique_tool chrome; fi
+        if (( WITH_EDGE )); then add_unique_tool edge; fi
+        if (( WITH_FIREFOX )); then add_unique_tool firefox; fi
+        ;;
+      docker)
+        add_unique_tool docker
+        if (( WITH_DOCKER_DESKTOP )); then add_unique_tool docker-desktop; fi
+        ;;
+      *) add_unique_tool "$name" ;;
+    esac
+  done
+  ONLY_TOOLS=("${selected_tools[@]}")
+
+  # O lote tem um unico despachante. Nao deixa flags legadas conduzirem ao
+  # perfil, aos caminhos antigos ou incluirem extras duas vezes.
+  DOWNLOADER_STUDIO_ONLY=0 WARP_ONLY=0 TOOLS_ONLY=0 DOCKER_ONLY=0 VIRTUALBOX_ONLY=0 BROWSERS_ONLY=0
+  WITH_DOCKER_DESKTOP=0 WITH_CHROME=0 WITH_EDGE=0 WITH_FIREFOX=0
 fi
 
 # O modo Studio isolado aceita apenas --dry-run, --yes e a fixture de simulacao.
@@ -500,14 +548,28 @@ info "Desktop: $DESKTOP_KIND"
 info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
 
 # Despacho do catalogo isolado, antes de qualquer caminho de perfil.
-if [[ -n "$ONLY_TOOL" ]]; then
+if (( ${#ONLY_TOOLS[@]} )); then
   (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
-  only_plan "$ONLY_TOOL"
+  info "Ferramentas selecionadas (${#ONLY_TOOLS[@]}): ${ONLY_TOOLS[*]}"
+  for name in "${ONLY_TOOLS[@]}"; do
+    only_plan "$name"
+  done
   (( !DRY_RUN )) || exit 0
   [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
-  confirm "Instalar somente $ONLY_TOOL e suas dependencias necessarias?" || die "Instalacao cancelada."
-  only_run "$ONLY_TOOL"
-  exit $?
+  confirm "Instalar somente ${ONLY_TOOLS[*]} e suas dependencias necessarias?" || die "Instalacao cancelada."
+  for name in "${ONLY_TOOLS[@]}"; do
+    info "Instalando: $name"
+    # Subshell por ferramenta: isola variaveis/traps/cwd dos instaladores.
+    # Sem if/|| no comando, preservando errexit e o codigo da primeira falha.
+    (
+      readonly batch_tool="$name"
+      trap 'rc=$?; if (( rc )); then warn "Falha em $batch_tool (codigo $rc). Lote interrompido."; fi' EXIT
+      only_run "$batch_tool"
+    )
+    info "Concluido: $name"
+  done
+  info "Instalacao isolada concluida (${#ONLY_TOOLS[@]} ferramenta(s)/grupo(s))."
+  exit 0
 fi
 
 # Reutiliza o instalador assinado do Studio antes de qualquer etapa do perfil.

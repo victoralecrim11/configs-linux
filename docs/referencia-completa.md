@@ -1,6 +1,6 @@
 # Referência completa do instalador
 
-**Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha `--NOME-only` ou `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
+**Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha uma ou várias ferramentas com `--NOME-only` ou repita `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
 
 Esta página conserva os procedimentos detalhados antes apresentados no README. Para começar, consulte o [README principal](../README.md); para código e testes, veja o [guia de manutenção](manutencao.md).
 
@@ -363,7 +363,7 @@ bash install.sh --with-downloader-studio
 bash install.sh --verify-profile dev-fullstack
 ```
 
-Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso (no modo isolado, retorna erro sem instalar); nenhum pacote de outra distro é forçado. O modo isolado aceita `--yes` para confirmar a instalação e `--dry-run` para simular, sem combinar com outros extras ou perfis. Em Arch/CachyOS, a atualização completa obrigatória do Pacman pode atualizar outros pacotes já instalados. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
+Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso (no modo isolado, retorna erro sem instalar); nenhum pacote de outra distro é forçado. O modo isolado aceita `--yes` para confirmar a instalação e `--dry-run` para simular, sem combinar com extras de perfil; outros seletores isolados podem entrar no mesmo lote. Em Arch/CachyOS, a atualização completa obrigatória do Pacman pode atualizar outros pacotes já instalados. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
 
 ## Atalhos do Windows no KDE
 
