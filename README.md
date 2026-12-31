@@ -49,7 +49,7 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-docker` / `--with-docker-desktop` | Engine, Compose, Buildx ou também Desktop |
 | `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-theia` | Eclipse Theia IDE (x86_64), JDK 21 e Maven |
-| `--with-downloader-studio` | Video Downloader Studio via repo assinado em desktop x86_64 compatível |
+| `--with-downloader-studio` / `--downloader-studio-only` | Video Downloader Studio via repo assinado, junto ao perfil ou isoladamente (desktop x86_64 compatível) |
 | `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
 | `--with-system-tools` / `--with-whatsie` | Diagnóstico, CPU-X via Flatpak, Wine ou Whatsie |
@@ -60,6 +60,15 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia, Studio e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
 Exemplo: `bash install.sh --profile dev-fullstack --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
+
+## Instalar somente o Video Downloader Studio
+
+```bash
+bash install.sh --downloader-studio-only --dry-run
+bash install.sh --downloader-studio-only
+```
+
+Não aplica o perfil Dev Fullstack nem instala os demais extras. Veja [requisitos e canais do Studio](docs/clean-dev.md#video-downloader-studio).
 
 ## Aplicativos isolados (Flatpak)
 

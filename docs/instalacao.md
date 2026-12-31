@@ -63,15 +63,18 @@ O nome "Fullstack" identifica o perfil clean. Mise, NVM e SDK .NET 10 ficam no H
 
 ### Video Downloader Studio
 
-O módulo `--with-downloader-studio` instala o pacote nativo do [Video Downloader Studio](https://github.com/victoralecrim11/video-downloader-studio) pelo repositório assinado do projeto (fingerprint `A082E68B63055EDF5AAA062957FFA837E15AB2FA`). É incluído em novas execuções de `--with-all-tools` em desktop x86_64 compatível. Não faz parte da base clean.
+O módulo `--with-downloader-studio` instala o pacote nativo do [Video Downloader Studio](https://github.com/victoralecrim11/video-downloader-studio) pelo repositório assinado do projeto (fingerprint `A082E68B63055EDF5AAA062957FFA837E15AB2FA`). É incluído em novas execuções de `--with-all-tools` em desktop x86_64 compatível. Não faz parte da base clean. A opção `--with-downloader-studio` executa o perfil Dev Fullstack junto com o Studio; `--downloader-studio-only` instala apenas o aplicativo e as dependências necessárias, sem aplicar perfil, ajustes visuais, inicialização ou registro Dev.
 
 ```bash
-bash install.sh --with-downloader-studio --dry-run
+# Somente Studio (sem aplicar Dev Fullstack):
+bash install.sh --downloader-studio-only --dry-run
+bash install.sh --downloader-studio-only
+# Perfil Dev Fullstack com Studio:
 bash install.sh --with-downloader-studio
 bash install.sh --verify-profile dev-fullstack
 ```
 
-Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso; nenhum pacote de outra distro é forçado. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
+Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso (no modo isolado, retorna erro sem instalar); nenhum pacote de outra distro é forçado. O modo isolado aceita `--yes` para confirmar a instalação e `--dry-run` para simular, sem combinar com outros extras ou perfis. Em Arch/CachyOS, a atualização completa obrigatória do Pacman pode atualizar outros pacotes já instalados. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
 
 ### Cloudflare WARP
 

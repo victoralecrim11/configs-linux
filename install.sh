@@ -83,6 +83,8 @@ WITH_WHATSIE=0
 # WARP altera a rede apenas quando o usuário conecta; nunca integra a base/all-tools.
 WITH_WARP=0
 WITH_DOWNLOADER_STUDIO=0
+# Modo isolado: instala somente o Studio, sem aplicar perfil.
+DOWNLOADER_STUDIO_ONLY=0
 WARP_ONLY=0
 # Ativa o conjunto amplo de extras legados; Nix continua opt-in.
 WITH_ALL_TOOLS=0
@@ -162,6 +164,7 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --with-windows-games  Lutris e Heroic via Flatpak (desktop x86_64)
   --with-whatsie      Whatsie via Flatpak
   --with-downloader-studio  Video Downloader Studio (desktop x86_64, repositorio assinado)
+  --downloader-studio-only  Instalar somente o Studio e dependencias obrigatorias, sem aplicar perfil
   --with-warp         Cloudflare WARP oficial (opt-in)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
   --with-all-tools    Conjunto amplo anterior + Rider/Theia, Studio e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
@@ -226,6 +229,7 @@ while (($#)); do
     --with-whatsie) WITH_WHATSIE=1; shift ;;
     --with-warp) WITH_WARP=1; shift ;;
     --with-downloader-studio) WITH_DOWNLOADER_STUDIO=1; shift ;;
+    --downloader-studio-only) DOWNLOADER_STUDIO_ONLY=1; shift ;;
     --warp-only) WARP_ONLY=1; shift ;;
     --with-all-tools) WITH_ALL_TOOLS=1; shift ;;
     --with-docker) WITH_DOCKER=1; shift ;;
@@ -277,6 +281,22 @@ case "$PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido: $PROFILE. U
 case "$VERIFY_PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido em --verify-profile: use dev-fullstack." ;; esac
 
 (( !WITH_VSCODE || !WITH_VSCODE_FLATPAK )) || die "Escolha --with-vscode ou --with-vscode-flatpak, nao ambos."
+
+# O modo Studio isolado aceita apenas --dry-run, --yes e a fixture de simulacao.
+# Rejeita combinacoes antes de qualquer comando de manutencao ou instalacao.
+if (( DOWNLOADER_STUDIO_ONLY )); then
+  [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
+    (( !WITH_DOWNLOADER_STUDIO && !WARP_ONLY && !WITH_WARP &&
+       !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
+       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY &&
+       !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET &&
+       !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX &&
+       !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI &&
+       !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS &&
+       !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
+       !INTERACTIVE )) || die "--downloader-studio-only deve ser usado isoladamente."
+fi
 
 if (( WARP_ONLY )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
@@ -425,6 +445,22 @@ info "Backend: ${DISTRO_BACKEND:-indisponivel}"
 DESKTOP_KIND="$(detect_desktop)"
 info "Desktop: $DESKTOP_KIND"
 info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
+
+# Reutiliza o instalador assinado do Studio antes de qualquer etapa do perfil.
+# Nenhum registro Dev, backup visual, autostart ou outro extra e aplicado.
+if (( DOWNLOADER_STUDIO_ONLY )); then
+  (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
+  info "Modo isolado: somente Video Downloader Studio e dependencias necessarias; sem perfil."
+  studio_plan
+  studio_backend >/dev/null || die "Video Downloader Studio indisponivel para esta plataforma."
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  # A propria rotina confirma a configuracao do repositorio, verifica a
+  # assinatura e solicita sudo quando necessario. Propaga falhas ao chamador.
+  if ! studio_installed; then require_cmd sudo; fi
+  setup_downloader_studio
+  exit $?
+fi
 
 # Separa o relatório de RAM da instalação isolada de ferramentas.
 if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
