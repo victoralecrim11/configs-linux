@@ -1,5 +1,7 @@
 # Guia de instalação e manutenção
 
+**Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha `--NOME-only` ou `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
+
 Documentação ampliada dos perfis de instalação. Consulte também [Status de instalação](status-instalacao.md), [Problemas comuns](solucao-de-problemas.md) e o [README principal](../README.md).
 
 ## LMDE / Mint — Cinnamon

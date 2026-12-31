@@ -208,6 +208,8 @@ setup_nvm() (
     nvm use default || die "Falha ao ativar Node padrao."
   fi
   node --version && npm --version || die "Node/npm indisponiveis."
+  # O modo isolado nao edita arquivos de inicializacao do shell.
+  [[ "${1:-}" != --no-shell-config ]] || return 0
   local rc
   # Percorre os itens disponíveis, usando rc como o elemento corrente de cada iteração.
   for rc in "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do

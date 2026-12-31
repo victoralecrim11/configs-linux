@@ -1,0 +1,51 @@
+# Instalação isolada de ferramentas
+
+Sem especificar um modo isolado, `install.sh` aplica o perfil Dev Fullstack. Para instalar **uma ferramenta e suas dependências necessárias**, use `--install-only NOME` ou o atalho `--NOME-only`.
+
+```bash
+cd ~/configs-linux
+git pull --ff-only
+bash install.sh --list-tools
+bash install.sh --vscode-only --dry-run
+bash install.sh --vscode-only --yes
+# Equivalente:
+bash install.sh --install-only vscode --yes
+```
+
+Os atalhos e a lista são gerados a partir do catálogo fechado em `lib/only-tools.sh`. Não é possível passar um pacote ou URL arbitrário. Uma ferramenta por execução: não combine o modo isolado com `--with-*`, `--profile`, consultas ou outros modos. A exceção é a interface legada documentada: `--browsers-only --with-chrome --with-edge --with-firefox` e `--docker-only --with-docker-desktop`. O último instala Engine + Desktop; `--docker-desktop-only` solicita apenas o Desktop (e dependências do fornecedor).
+
+## Principais ferramentas
+
+Use cada nome com `--NOME-only` ou `--install-only NOME`. Consulte `--list-tools` para a lista completa, incluindo utilitários menores e fontes.
+
+| Categoria | Nomes |
+| --- | --- |
+| Navegadores (Flatpak) | chrome, edge, firefox |
+| IDEs | vscode, vscode-flatpak, rider, theia, eclipse, antigravity |
+| Linguagens e runtimes | git, gh, python, pip, pipx, node (nativo), nvm (NVM + Node LTS no HOME), mise, nix, java, maven, php (PHP + Composer/extensões), composer, dotnet (.NET 10 nativo), dotnet10 (HOME), dotnet11 (HOME) |
+| IA e MCP | claude-code, claude-desktop, chatgpt-desktop, codex, openclaude, opencode, gemini, desktop-commander, agy, google-sdks, lm-studio |
+| Apps | downloader-studio, obsidian, whatsie |
+| Contêineres, VMs e rede | docker, docker-desktop, virtualbox, warp |
+| Windows / jogos | wine, winetricks, bottles, lutris, heroic |
+| Diagnóstico | cpu-x, plocate, ripgrep, inxi, lshw, smartmontools, nvme-cli, lm-sensors, htop, btop, smem, powertop, fio, gsmartcontrol, gnome-disk-utility |
+| Integração e fontes | flatpak, copyq, touchegg, xdotool, gnome-system-monitor, dconf-cli, fira-code, jetbrains-mono, inter, fonts |
+
+```bash
+bash install.sh --chrome-only --yes
+bash install.sh --obsidian-only --yes
+bash install.sh --codex-only --yes
+bash install.sh --docker-desktop-only --yes
+bash install.sh --downloader-studio-only --yes
+```
+
+## Grupos opcionais
+
+Os grupos `--ai-only`, `--native-stack-only`, `--system-tools-only` (alias legado `--tools-only`), `--windows-apps-only`, `--windows-games-only` e `--fonts-only` instalam o conjunto da categoria, não o perfil inteiro. Para uma única ferramenta membro, selecione o nome individual. `--with-all-tools` continua sendo opção do perfil e não é ferramenta isolada.
+
+## O que muda e o que fica intacto
+
+- Nenhuma aplicação do perfil, temas, ícones, papel de parede, atalhos, dock ou política global de inicialização; nenhum registro Dev Fullstack é criado/alterado. Os modos legados Docker e VirtualBox também não chamam mais a política global de startup.
+- Apps Flatpak usam Flathub no escopo existente, sem fallback nativo e sem instalar a loja. As CLIs npm individuais usam NVM/Node quando necessário e instalam apenas o pacote solicitado (não o grupo de IA). O módulo NVM não edita o bashrc/zshrc no modo isolado. Caso necessário, carregue manualmente `~/.nvm/nvm.sh` ou use `nvm use default` na sessão.
+- O instalador pode instalar dependências obrigatórias, criar lançadores específicos, preparar repositórios e serviços do aplicativo solicitado. Instaladores oficiais podem alterar a configuração própria, inclusive shell no caso de Nix; o pacote nativo pode iniciar seu serviço durante postinst. Em Arch/CachyOS, Pacman exige upgrade completo. A instalação não é um sandbox nem promete zero mudanças do sistema.
+- Antes de usar `--yes`, revise `--dry-run`. A simulação não baixa pacotes nem confirma disponibilidade em tempo real. A execução reutiliza as validações de arquitetura, distribuição, assinatura e hardware de cada módulo. Falhas são propagadas; apps parcialmente instalados podem exigir reparo manual. Não execute `sudo bash install.sh`.
+- Consulte o app pelo menu, pelo comando ou por `flatpak list --app`. `--verify-profile` continua verificando os extras registrados pelo perfil, não a instalação isolada.

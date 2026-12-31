@@ -181,7 +181,9 @@ bash "$ROOT/tests/xfce-magic-lamp-smoke.sh"
 bash "$ROOT/tests/xfce-taskbar-smoke.sh"
 bash "$ROOT/tests/desktop-restore-smoke.sh"
 bash "$ROOT/tests/clean-profile-smoke.sh"
-echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."
 
 
 bash "$ROOT/tests/downloader-studio-smoke.sh"
+
+bash "$ROOT/tests/only-tools-smoke.sh"
+echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."

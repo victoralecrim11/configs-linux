@@ -1,5 +1,7 @@
 # Referência completa do instalador
 
+**Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha `--NOME-only` ou `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
+
 Esta página conserva os procedimentos detalhados antes apresentados no README. Para começar, consulte o [README principal](../README.md); para código e testes, veja o [guia de manutenção](manutencao.md).
 
 Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plasma 6 e Cinnamon, com barra de tarefas só com ícones e Magic Lamp opcional para XFCE. O instalador v4 seleciona automaticamente **APT, Pacman, DNF ou Zypper** pela distribuição/família, sem bloquear lançamentos novos por número de versão. Os perfis e os backups existentes são preservados.
