@@ -165,10 +165,11 @@ bash install.sh --profile dev-fullstack --with-all-tools --with-nix --dry-run
 | `--with-virtualbox` | VirtualBox e drivers |
 | `--with-ai` | CLIs IA, SDKs Google, Desktop Commander e apps Dev/IA |
 | `--with-vscode` / `--with-vscode-flatpak` | VS Code nativo ou Flatpak (alternativas) |
+| `--with-dbeaver` / `--dbeaver-only` | DBeaver Community via Flathub, no perfil ou isoladamente |
 | `--with-system-tools` | Hardware, busca, RAM, Wine e diagnóstico |
 | `--with-whatsie` | Whatsie |
 | `--with-downloader-studio` / `--downloader-studio-only` | Studio via repositório assinado, junto ao perfil ou isoladamente |
-| `--with-all-tools` | Conjunto amplo anterior; Nix, Docker Desktop, Node da distro e navegadores continuam opt-in |
+| `--with-all-tools` | Conjunto amplo anterior + DBeaver em desktop; Nix, Docker Desktop, Node da distro e navegadores continuam opt-in |
 | `--with-node` | Node/npm nativos |
 | `--with-chrome`, `--with-edge`, `--with-firefox` | Navegadores Flatpak opcionais |
 

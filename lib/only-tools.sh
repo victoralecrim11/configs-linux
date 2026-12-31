@@ -8,6 +8,7 @@ edge|flatpak|com.microsoft.Edge
 firefox|flatpak|org.mozilla.firefox
 vscode-flatpak|flatpak|com.visualstudio.code
 obsidian|flatpak|md.obsidian.Obsidian
+dbeaver|flatpak|io.dbeaver.DBeaverCommunity
 eclipse|flatpak|org.eclipse.Java
 whatsie|flatpak|com.ktechpit.whatsie
 cpu-x|flatpak|io.github.thetumultuousunicornofdarkness.cpu-x

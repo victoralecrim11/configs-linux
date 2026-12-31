@@ -22,7 +22,7 @@ cat > "$TMP/mock/flatpak" <<'SH'
 #!/usr/bin/env bash
 [[ "$1" == info ]] || exit 1
 case "${@: -1}" in
-  com.google.Chrome|com.microsoft.Edge|org.mozilla.firefox|com.visualstudio.code|io.github.thetumultuousunicornofdarkness.cpu-x|com.usebottles.bottles|net.lutris.Lutris|com.heroicgameslauncher.hgl) [[ "${TEST_MISSING_TOOL:-}" != "${@: -1}" ]] ;;
+  com.google.Chrome|com.microsoft.Edge|org.mozilla.firefox|com.visualstudio.code|io.dbeaver.DBeaverCommunity|io.github.thetumultuousunicornofdarkness.cpu-x|com.usebottles.bottles|net.lutris.Lutris|com.heroicgameslauncher.hgl) [[ "${TEST_MISSING_TOOL:-}" != "${@: -1}" ]] ;;
   com.ktechpit.whatsie) [[ "${TEST_MISSING_TOOL:-}" != whatsie ]] ;;
   md.obsidian.Obsidian) [[ "${TEST_MISSING_TOOL:-}" != obsidian ]] ;;
   *) exit 0 ;;
@@ -358,9 +358,9 @@ install_status_check dev downloader-studio
 echo '[OK] Studio: inventario apenas quando registrado'
 
 # Novos registros verificam IDs Flatpak; os antigos mantem os pacotes nativos.
-install_status_check dev chrome-flatpak,edge-flatpak,firefox-flatpak,vscode-flatpak
-for id in com.google.Chrome com.microsoft.Edge org.mozilla.firefox com.visualstudio.code; do
-  if TEST_MISSING_TOOL="$id" install_status_check dev chrome-flatpak,edge-flatpak,firefox-flatpak,vscode-flatpak; then exit 1; fi
+install_status_check dev chrome-flatpak,edge-flatpak,firefox-flatpak,vscode-flatpak,dbeaver
+for id in com.google.Chrome com.microsoft.Edge org.mozilla.firefox com.visualstudio.code io.dbeaver.DBeaverCommunity; do
+  if TEST_MISSING_TOOL="$id" install_status_check dev chrome-flatpak,edge-flatpak,firefox-flatpak,vscode-flatpak,dbeaver; then exit 1; fi
   grep -Fq "$id" <<< "$INSTALL_STATUS_MISSING"
 done
 install_status_check dev system-tools,system-tools-flatpak
@@ -368,4 +368,6 @@ if TEST_MISSING_TOOL=io.github.thetumultuousunicornofdarkness.cpu-x install_stat
 grep -Fq io.github.thetumultuousunicornofdarkness.cpu-x <<< "$INSTALL_STATUS_MISSING"
 TEST_MISSING_TOOL=io.github.thetumultuousunicornofdarkness.cpu-x install_status_check dev system-tools
 TEST_MISSING_TOOL=com.google.Chrome install_status_check dev chrome,edge
+TEST_MISSING_TOOL=io.dbeaver.DBeaverCommunity install_status_check dev all-tools
+TEST_MISSING_TOOL=io.dbeaver.DBeaverCommunity install_status_check dev legacy-v1
 echo '[OK] inventario Flatpak novo e compatibilidade nativa legada'

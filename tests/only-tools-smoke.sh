@@ -23,14 +23,14 @@ while IFS='|' read -r name kind target; do
   esac
   count=$((count+1))
 done < <(only_catalog)
-[[ "$count" -ge 80 ]]
+[[ "$count" -ge 82 ]]
 for pair in 'github-cli gh' 'python3 python' 'nodejs node' 'dotnet-home dotnet10' 'antigravity-ide antigravity'; do
   read -r alias name <<< "$pair"
   out="$(bash "$ROOT/install.sh" "--$alias-only" --dry-run --os-release "$fixture")"
   grep -Fq "Modo isolado: $name" <<< "$out"
 done
 for conflict in '--profile dev-fullstack' --status --detect --list-tools --interactive --restore-desktop \
-    --browsers-only --with-all-tools --with-ai --with-chrome --with-vscode --with-docker-desktop; do
+    --browsers-only --with-all-tools --with-ai --with-chrome --with-vscode --with-docker-desktop --with-dbeaver; do
   read -ra args <<< "$conflict"
   if bash "$ROOT/install.sh" --vscode-only "${args[@]}" --dry-run >/dev/null 2>&1; then exit 1; fi
   if bash "$ROOT/install.sh" "${args[@]}" --vscode-only --dry-run >/dev/null 2>&1; then exit 1; fi
@@ -47,6 +47,9 @@ out="$(plan --obsidian-only --ai-only --dotnet-only --rider-only --yes)"
 grep -Fxq '[INFO] Ferramentas selecionadas (4): obsidian ai dotnet rider' <<< "$out"
 [[ "$(grep -c 'Modo isolado:' <<< "$out")" == 4 ]]
 if grep -Eq 'Perfil:|Catalogo Developer:|Modulos solicitados:|Inicializacao manual:' <<< "$out"; then exit 1; fi
+out="$(plan --dbeaver-only --obsidian-only)"
+grep -Fxq '[INFO] Ferramentas selecionadas (2): dbeaver obsidian' <<< "$out"
+grep -Fq 'io.dbeaver.DBeaverCommunity' <<< "$out"
 out="$(plan --install-only github-cli --gh-only --install-only obsidian --obsidian-only --rider-only)"
 grep -Fxq '[INFO] Ferramentas selecionadas (3): gh obsidian rider' <<< "$out"
 out="$(plan --docker-only --virtualbox-only --tools-only --warp-only --obsidian-only)"
@@ -77,6 +80,9 @@ package_install_safe() { shift; printf 'native %s\n' "$@" >> "$calls"; }
 flatpak_install_app() { printf 'flatpak %s\n' "$1" >> "$calls"; }
 only_run chrome
 [[ "$(cat "$calls")" == 'flatpak com.google.Chrome' ]]
+: > "$calls"
+only_run dbeaver
+[[ "$(cat "$calls")" == 'flatpak io.dbeaver.DBeaverCommunity' ]]
 : > "$calls"
 only_run wine
 only_run wine

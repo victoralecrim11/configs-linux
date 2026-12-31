@@ -46,7 +46,7 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode vscode-flatpak rider theia dotnet dotnet11 nix native-stack ai virtualbox system-tools windows-apps windows-games whatsie warp downloader-studio all-tools; do
+  for item in node docker vscode vscode-flatpak rider theia dbeaver dotnet dotnet11 nix native-stack ai virtualbox system-tools windows-apps windows-games whatsie warp downloader-studio all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
@@ -55,6 +55,10 @@ install_status_requested_extras() {
   if (( ${WITH_CHROME:-0} )); then extras+=(chrome-flatpak); fi
   if (( ${WITH_EDGE:-0} )); then extras+=(edge-flatpak); fi
   if (( ${WITH_FIREFOX:-0} )); then extras+=(firefox-flatpak); fi
+  # DBeaver entra em novas execucoes all-tools com desktop, nunca nos registros legados.
+  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_DBEAVER:-0} )) && [[ "${DESKTOP_KIND:-other}" != other ]]; then
+    extras+=(dbeaver)
+  fi
   # Materializa o novo extra nos registros atuais sem mudar o inventário de all-tools antigo.
   if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 ]]; then
     extras+=(theia)
