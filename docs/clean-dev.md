@@ -12,6 +12,38 @@ bash install.sh --verify-profile dev-fullstack
 
 `--with-native-stack` instala PHP/Composer e .NET nativos; em Dev Fullstack também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-rider` instala JetBrains Rider nativo no HOME, sem Toolbox, daemon ou autostart; `--with-theia` instala Eclipse Theia IDE via AppImage oficial x86_64 e acrescenta JDK 21/Maven, sem ativar toda a stack nativa; consulte [uso e extensões Java](instalacao.md#eclipse-theia-para-java). `--with-windows-apps` instala Wine, Winetricks e Bottles em desktop x86_64; `--with-windows-games` adiciona Lutris e Heroic separadamente. [Detalhes](instalacao.md#aplicativos-e-jogos-windows). `--with-all-tools` inclui Rider, Theia e o módulo de aplicativos Windows em desktop conforme arquitetura e recupera o conjunto amplo anterior (sem jogos, Nix, Node da distro, navegadores ou Docker Desktop não solicitados). `--with-warp` instala a VPN Cloudflare WARP apenas quando solicitado; `--warp-only` instala somente o cliente. Não integra `--with-all-tools` nem registra/conecta automaticamente. Todos os demais comandos isolados continuam disponíveis.
 
+## Aplicativos isolados (Flatpak-first)
+
+A meta é reduzir dependências APT/Pacman/DNF/Zypper específicas de aplicativos, sem quebrar o ambiente de desenvolvimento. Flatpak ainda precisa do motor, dos portais e dos runtimes; usa espaço em disco e não garante menor RAM.
+
+| Aplicativos | Canal no instalador |
+| --- | --- |
+| Chrome, Edge, Firefox | Flathub (`com.google.Chrome`, `com.microsoft.Edge`, `org.mozilla.firefox`) |
+| CPU-X | Flathub (`io.github.thetumultuousunicornofdarkness.cpu-x`) com `--with-system-tools` ou `--tools-only`; recursos privilegiados podem ser limitados |
+| VS Code | `--with-vscode-flatpak` (`com.visualstudio.code`), alternativa ao `--with-vscode` nativo |
+| Obsidian, Eclipse Java, Whatsie, Bottles, Lutris, Heroic | Já usam Flatpak; extras existentes |
+| Rider, Theia, LM Studio, NVM, Mise e SDK .NET da base | Distribuições próprias no HOME, sem adicionar feeds APT |
+| CopyQ, Touchégg, Wine/Winetricks, Docker, VirtualBox, WARP, GSmartControl, Discos GNOME e CLIs de hardware | Nativos: integração com sessão, dispositivos, kernel, rede, privilégios ou CLI |
+| Claude Desktop, ChatGPT Desktop e Video Downloader Studio | Distribuições nativas previstas pelos projetos; sem trocar por clientes comunitários não equivalentes |
+
+```bash
+# Somente navegadores, sem aplicar perfil ou modificar a inicializacao:
+bash install.sh --browsers-only --with-chrome --with-edge --with-firefox --dry-run
+bash install.sh --browsers-only --with-chrome --with-edge --with-firefox
+# Perfil clean com os extras escolhidos:
+bash install.sh --with-chrome --with-edge --with-firefox --with-whatsie --with-vscode-flatpak
+flatpak list --app
+flatpak update
+```
+
+O instalador reutiliza Flathub no escopo de usuário ou sistema, dando preferência ao usuário quando ambos existem. Se Flatpak estiver ausente, instala apenas o motor no modo de navegadores; não instala loja gráfica nesse modo. Não há fallback APT/AUR/RPM para esses apps, não há remoção de versões nativas, importação automática de perfis, mudança de navegador padrão ou overrides de sandbox. Chrome, Edge e VS Code são empacotamentos comunitários não verificados pelos fornecedores; Firefox é verificado pela Mozilla. Revise os detalhes nos links oficiais do Flathub antes de usar.
+
+**VS Code:** a alternativa comunitária pode exigir SDKs/extensões de runtime e configuração do terminal para acessar ferramentas do host. Não substitui automaticamente as configurações, extensões, integração MCP ou backup do VS Code nativo. As flags das duas variantes são mutuamente exclusivas; `--with-all-tools --with-vscode-flatpak` escolhe a variante Flatpak sem instalar o Code nativo. Para o menor acoplamento, evite `--with-all-tools` e selecione apenas extras necessários.
+
+**Video Downloader Studio:** os navegadores Flatpak mantêm os perfis em `~/.var/app/<ID>/` e têm restrições de sandbox. A integração de captura/perfis do Studio não foi validada com essas variantes; mantenha seu navegador nativo para automação, se necessário. Não desabilitamos sandbox nem copiamos cookies/perfis.
+
+Referências: [Chrome](https://flathub.org/apps/com.google.Chrome), [Edge](https://flathub.org/apps/com.microsoft.Edge), [Firefox](https://flathub.org/apps/org.mozilla.firefox), [VS Code e limitações](https://github.com/flathub/com.visualstudio.code#usage), [CPU-X](https://flathub.org/apps/io.github.thetumultuousunicornofdarkness.cpu-x).
+
 ### Video Downloader Studio
 
 O módulo `--with-downloader-studio` instala o pacote nativo do [Video Downloader Studio](https://github.com/victoralecrim11/video-downloader-studio) pelo repositório assinado do projeto (fingerprint `A082E68B63055EDF5AAA062957FFA837E15AB2FA`). É incluído em novas execuções de `--with-all-tools` em desktop x86_64 compatível. Não faz parte da base clean.

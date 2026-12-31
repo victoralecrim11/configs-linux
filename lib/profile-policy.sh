@@ -8,6 +8,8 @@ profile_has() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local extras=",${1:-none}," group="$2"
   # Retorna cedo se a condição não permite continuar ou se o resultado já está disponível.
+  # A opcao Flatpak substitui somente VS Code nativo inclusive em all-tools.
+  if [[ "$group" == vscode && "$extras" == *,vscode-flatpak,* ]]; then return 1; fi
   [[ "$extras" == *",$group,"* ]] && return 0
   # Seleciona a implementação aplicável ao valor de "$group"; os demais casos seguem os seus
   # próprios caminhos.

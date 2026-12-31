@@ -19,14 +19,14 @@ Scripts para preparar ambientes Linux de desenvolvimento e personalizar KDE Plas
 
 ## Navegadores opcionais
 
-Instale somente Chrome e Edge, sem repetir todo o perfil de desenvolvimento:
+Instale somente Chrome e Edge (ou inclua `--with-firefox`), sem repetir todo o perfil de desenvolvimento:
 
 ```bash
 bash install.sh --browsers-only --with-chrome --with-edge --dry-run
 bash install.sh --browsers-only --with-chrome --with-edge
 ```
 
-Ou inclua as opções no perfil `dev-fullstack`. O APT tenta primeiro os repositórios configurados; no amd64 pode obter o DEB oficial por índice APT assinado com chave de fingerprint fixado. Pacman usa o pacote disponível ou AUR mediante confirmação; DNF/Zypper usam somente repositórios já configurados. Não altera o navegador padrão, o Firefox ou perfis de navegação. `--browsers-only` não registra um perfil Dev Fullstack como concluído.
+Ou inclua as opções no perfil `dev-fullstack`. Chrome, Edge e Firefox são instalados via Flatpak/Flathub no escopo existente, sem feed APT, RPM ou AUR. Não altera o navegador padrão, as cópias nativas ou perfis de navegação. `--browsers-only` não instala a loja, não aplica política de startup e não registra o perfil Dev Fullstack. Saiba mais em [Flatpak-first](clean-dev.md#aplicativos-isolados-flatpak-first).
 
 ## Linux Mint / LMDE (Cinnamon)
 
@@ -162,12 +162,13 @@ bash install.sh --profile dev-fullstack --with-all-tools --with-nix --dry-run
 | `--with-docker` / `--with-docker-desktop` | Docker Engine/Compose/Buildx e, na segunda opção, Desktop |
 | `--with-virtualbox` | VirtualBox e drivers |
 | `--with-ai` | CLIs IA, SDKs Google, Desktop Commander e apps Dev/IA |
-| `--with-vscode` | VS Code |
+| `--with-vscode` / `--with-vscode-flatpak` | VS Code nativo ou Flatpak (alternativas) |
 | `--with-system-tools` | Hardware, busca, RAM, Wine e diagnóstico |
 | `--with-whatsie` | Whatsie |
 | `--with-downloader-studio` | Studio via repositório assinado do projeto |
 | `--with-all-tools` | Conjunto amplo anterior; Nix, Docker Desktop, Node da distro e navegadores continuam opt-in |
-| `--with-node`, `--with-chrome`, `--with-edge` | Node/npm nativos ou navegadores opcionais |
+| `--with-node` | Node/npm nativos |
+| `--with-chrome`, `--with-edge`, `--with-firefox` | Navegadores Flatpak opcionais |
 
 Consulte [o guia clean e ambientes isolados](clean-dev.md) e [o guia de instalação](instalacao.md).
 
@@ -628,8 +629,8 @@ Não instala servidores de banco, Apache ou Nginx, nem inicia serviços. Use ban
 
 ## Busca, hardware e memória (LMDE 7 e demais distros)
 
-Os três perfis incluem ferramentas nativas de busca e diagnóstico, usando os
-repositórios já configurados. Em desktop, também incluem Wine e utilitários gráficos.
+O módulo opcional `--with-system-tools` inclui ferramentas nativas de busca e diagnóstico, usando os
+repositórios já configurados. Em desktop, também inclui Wine, CPU-X via Flatpak e utilitários gráficos nativos.
 O instalador informa os pacotes indisponíveis no backend e a verificação do perfil
 os identifica como ausentes. Não habilita AUR, multilib ou i386 automaticamente.
 
@@ -638,7 +639,7 @@ os identifica como ausentes. Não habilita AUR, multilib ou i386 automaticamente
 | plocate (`locate`) | Busca rápida por nomes de arquivos; o índice é atualizado periodicamente pelo pacote. |
 | ripgrep (`rg`) | Busca de texto em projetos, respeitando .gitignore. |
 | Wine | Executar aplicações Windows compatíveis; em Debian/LMDE, aplicativos 32-bit podem exigir Wine com WoW64 ou arquitetura i386, conforme a versão. |
-| CPU-X, inxi, lshw | CPU, RAM, placa-mãe, GPU e inventário de hardware. |
+| CPU-X, inxi, lshw | CPU, RAM, placa-mãe, GPU e inventário de hardware; CPU-X em Flatpak pode limitar dados privilegiados, inxi/lshw permanecem nativos. |
 | GSmartControl, smartmontools, nvme-cli | Saúde SMART de SSDs/HDDs e NVMe (alternativas ao CrystalDiskInfo). |
 | Discos GNOME, fio | Informações e benchmarks de discos sob demanda; não execute testes de escrita em discos com dados. |
 | lm-sensors, PowerTOP | Temperatura e consumo energético (sem aplicar ajustes de energia automaticamente). |
