@@ -8,10 +8,10 @@ O projeto tem **dois tipos diferentes de perfil**:
 
 | Tipo | Exemplo | Serve para |
 | --- | --- | --- |
-| **Instalação** | `premium`, `dev-fullstack`, `full` | Instalar programas e preparar a distribuição com `install.sh`. |
+| **Instalação** | `dev-fullstack` | Instalar programas e preparar a distribuição com `install.sh`. |
 | **Aparência** | `hybrid-premium`, `sweet`, `kde-padrao-centralizado` | Salvar/trocar tema, ícones, barra, widgets e Krema com `scripts/perfis-kde.sh`. |
 
-**Uma instalação Premium não é um perfil visual salvo.** Alterar a aparência não reinstala programas; instalar ferramentas Dev Fullstack preserva o layout e aplica o esquema escuro. A ativação de qualquer preset usa esquema escuro; restauração explícita conserva o snapshot original.
+**Instalação e aparência são independentes.** Alterar a aparência não reinstala programas; instalar ferramentas Dev Fullstack preserva o layout e aplica o esquema escuro. A ativação de qualquer preset usa esquema escuro; restauração explícita conserva o snapshot original.
 
 ### Instalar ou atualizar o repositório
 
@@ -65,7 +65,7 @@ bash scripts/perfis-kde.sh aplicar sweet-kde-videoyt
 bash scripts/perfis-kde.sh atual
 ```
 
-O registro é opcional, requer sessão KDE e pode baixar recursos externos. A aplicação de presets com dock ligada exige Krema instalada e Wayland. Premium/Full também podem registrar os presets com `--with-visual-presets`; Dev Fullstack não aceita essa flag. Não confunda `install.sh --list-profiles` (perfis de instalação) com `scripts/perfis-kde.sh listar` (perfis visuais).
+O registro é opcional, requer sessão KDE e pode baixar recursos externos. A aplicação de presets com dock ligada exige Krema instalada e Wayland.
 
 ### Criar um novo perfil visual
 
@@ -292,7 +292,7 @@ bash scripts/perfis-kde.sh aplicar kubuntu-painel-padrao      # Kubuntu original
 
 O **`scripts/perfis-kde.sh`** permite salvar, listar, inspecionar e aplicar **vários perfis de aparência com nomes diferentes**, sem sobrescrever a configuração anterior. É independente dos perfis de **instalação** do `install.sh`:
 
-- **Premium / Dev Fullstack / Full:** instalam programas e preparam o sistema.
+- **Dev Fullstack:** instala programas e prepara o sistema.
 - **Original / hybrid-premium / sweet / outros:** são **fotografias locais da aparência do KDE**. Alternar entre elas **não** reinstala programas.
 
 Os snapshots pessoais ficam **somente no computador**, em `${XDG_DATA_HOME:-$HOME/.local/share}/linux-hybrid/profiles/`. Não são adicionados ao Git automaticamente e podem conter preferências pessoais, wallpapers ou fontes que você não deve publicar.
@@ -338,11 +338,12 @@ Isso guarda os painéis, widgets, preferências visuais e a indicação de dock 
 
 ### Passo 3 — Configurar e salvar o Hybrid Premium
 
-No Kubuntu 26.04 ou Debian 13, instale os componentes do nosso visual usando o instalador principal (preferencialmente teste primeiro numa VM):
+Use os presets visuais independentes. Instale Krema e demais dependências compatíveis separadamente quando necessário. Exemplo:
 
 ```bash
-bash install.sh --profile premium --dry-run
-bash install.sh --profile premium
+bash scripts/perfis-kde.sh instalar-preset breeze-escuro-dock --dry-run
+bash scripts/perfis-kde.sh instalar-preset breeze-escuro-dock
+bash scripts/perfis-kde.sh aplicar breeze-escuro-dock
 ```
 
 Depois que terminar, faça logout/login se necessário, confirme que o painel superior e o Krema estão como deseja e **salve um perfil separado**:

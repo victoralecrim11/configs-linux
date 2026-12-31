@@ -26,19 +26,19 @@ bash install.sh --browsers-only --with-chrome --with-edge --dry-run
 bash install.sh --browsers-only --with-chrome --with-edge
 ```
 
-Ou inclua as opções no perfil `dev-fullstack` ou `full`. O APT tenta primeiro os repositórios configurados; no amd64 pode obter o DEB oficial por índice APT assinado com chave de fingerprint fixado. Pacman usa o pacote disponível ou AUR mediante confirmação; DNF/Zypper usam somente repositórios já configurados. Não altera o navegador padrão, o Firefox ou perfis de navegação. `--browsers-only` não registra um perfil Dev/Full como concluído.
+Ou inclua as opções no perfil `dev-fullstack`. O APT tenta primeiro os repositórios configurados; no amd64 pode obter o DEB oficial por índice APT assinado com chave de fingerprint fixado. Pacman usa o pacote disponível ou AUR mediante confirmação; DNF/Zypper usam somente repositórios já configurados. Não altera o navegador padrão, o Firefox ou perfis de navegação. `--browsers-only` não registra um perfil Dev Fullstack como concluído.
 
 ## Linux Mint / LMDE (Cinnamon)
 
-Os três perfis de instalação são selecionáveis: `dev-fullstack`, `premium` e `full`. Premium/Full usam Plank animado e Magic Lamp via Cinnamon Spices em Cinnamon X11, não Krema. Dev preserva o layout e aplica o modo escuro por padrao. A loja é mintinstall.
+Dev Fullstack é o único perfil de instalação; preserva layout, wallpaper e ícones e aplica o modo escuro em sessão compatível. Plank e Magic Lamp são independentes. A loja é mintinstall.
 
 ```bash
 sudo apt update && sudo apt install -y git
 git clone https://github.com/victoralecrim11/configs-linux.git
 cd configs-linux
 bash install.sh --detect
-bash install.sh --profile premium --dry-run
-bash install.sh --profile premium
+bash install.sh --profile dev-fullstack --dry-run
+bash install.sh --profile dev-fullstack
 bash scripts/perfis-cinnamon.sh listar
 ```
 
@@ -66,7 +66,7 @@ O modo identifica o desktop ativo. Cinnamon: restaura o primeiro snapshot visual
 
 ## XFCE — barra de tarefas só com ícones
 
-Premium, Dev Fullstack e Full ocultam os nomes das janelas abertas no painel nativo XFCE, preservando os ícones, agrupamento configurado, atalhos fixados e posição do painel. A mudança não depende de Compiz e não instala outra dock. Para aplicar sem reinstalar o perfil, abra um terminal na sessão gráfica XFCE:
+Dev Fullstack oculta os nomes das janelas abertas no painel nativo XFCE, preservando os ícones, agrupamento configurado, atalhos fixados e posição do painel. A mudança não depende de Compiz e não instala outra dock. Para aplicar sem reinstalar o perfil, abra um terminal na sessão gráfica XFCE:
 
 ```bash
 bash install.sh --xfce-taskbar icons --dry-run
@@ -79,7 +79,7 @@ O modo `icons` guarda os valores originais em `~/.local/state/linux-hybrid-v2/xf
 
 ## Linux Mint XFCE — Magic Lamp (opcional)
 
-O XFCE usa Xfwm4 por padrão; o efeito de lâmpada mágica é oferecido pelo Compiz. O instalador não troca o gerenciador de janelas automaticamente em Premium, Dev ou Full. Para habilitar explicitamente em uma sessão Mint XFCE **X11**, sem reinstalar ferramentas:
+O XFCE usa Xfwm4 por padrão; o efeito de lâmpada mágica é oferecido pelo Compiz. O instalador não troca o gerenciador de janelas automaticamente em Dev Fullstack. Para habilitar explicitamente em uma sessão Mint XFCE **X11**, sem reinstalar ferramentas:
 
 ```bash
 bash install.sh --xfce-magic-lamp on --dry-run
@@ -140,43 +140,32 @@ Em qualquer uma das distribuições suportadas, confira a detecção e faça uma
 ```bash
 bash install.sh --detect
 bash install.sh --check-session
-bash install.sh --profile full --dry-run
+bash install.sh --profile dev-fullstack --dry-run
 ```
 
-Escolha **apenas o perfil que deseja instalar**:
-
-| Perfil | O que instala | Comando |
-| --- | --- | --- |
-| **Premium** | Visual KDE, Papirus, Breeze Dark e dock Krema | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git, NVM/Node LTS, Mise, SDK .NET 10 no HOME, Python 3; demais módulos opcionais | `bash install.sh --profile dev-fullstack` |
-| **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
-
-**Instalação automática por perfil (padrão):** ao selecionar Premium, Dev Fullstack ou Full (por comando ou menu), o instalador confirma as etapas do perfil e os extras solicitados automaticamente, inclusive os repositórios de terceiros documentados. Não é necessário repetir S/N nem acrescentar `--yes`. Para revisar cada etapa, use `bash install.sh --profile full --interactive`; para visualizar o plano sem alterar nada, use `--dry-run`. No APT, diálogos debconf/dpkg usam padrões e preservam arquivos de configuração locais; o needrestart apenas lista serviços que precisam ser reiniciados. A senha do sudo, a revisão de transações Pacman/PKGBUILD no AUR, conflitos e diálogos de segurança de instaladores externos continuam independentes. Modos isolados não mudam (inclusive otimização de RAM).
-
-O instalador solicita `sudo` quando necessário. **Nunca execute `sudo bash install.sh`**. Premium/Full exigem KDE Plasma 6/Wayland ou Cinnamon/X11 para aplicar a parte visual; outras sessões mantêm os recursos comuns e registram o visual como parcial.
-
-**Política clean (padrão):** o perfil visual não instala linguagens, SDKs nem utilitários pesados. Dev/Full instalam Git, GitHub CLI, Python 3, NVM/Node LTS, Mise e SDK .NET 10 no HOME; Docker é opcional. Nix é opt-in por criar /nix, usuários de build e daemon. Não instalamos automaticamente runtimes de projeto via Mise ou pacotes Nix. As ferramentas anteriores continuam disponíveis por módulos. Nada já instalado é removido; o início manual de opcionais é mantido (dock gerenciada do Cinnamon, CopyQ, Touchégg e serviços essenciais preservados).
+O único perfil é `dev-fullstack` (também padrão sem `--profile`). Os perfis Premium e Full foram aposentados; os presets visuais e backups continuam independentes. `--interactive` permite revisar as etapas. Os extras não são instalados automaticamente na base clean. Execute como usuário normal, nunca com sudo bash.
 
 ```bash
 # Base clean + Nix + VS Code, exemplo recomendado
-bash install.sh --profile full --with-nix --with-vscode --dry-run
-bash install.sh --profile full --with-nix --with-vscode
+bash install.sh --profile dev-fullstack --with-nix --with-vscode --dry-run
+bash install.sh --profile dev-fullstack --with-nix --with-vscode
 # Conjunto amplo anterior (todos os módulos legados, Nix explicitamente)
-bash install.sh --profile full --with-all-tools --with-nix --dry-run
+bash install.sh --profile dev-fullstack --with-all-tools --with-nix --dry-run
 ```
 
 | Opção | Módulo |
 | --- | --- |
 | `--with-nix` | Nix oficial multiusuário, flakes e daemon em início manual após reboot |
-| `--with-native-stack` | PHP/Composer + .NET; Dev/Full também Java/Maven e compiladores/pip |
+| `--with-native-stack` | PHP/Composer + .NET; Dev Fullstack também Java/Maven e compiladores/pip |
 | `--with-dotnet11` | SDK .NET 11 STS e runtimes no HOME, adicional ao 10 LTS |
-| `--with-dotnet` | Alternativa nativa ao SDK no HOME, inclusive Premium |
+| `--with-dotnet` | Alternativa nativa ao SDK no HOME |
 | `--with-docker` / `--with-docker-desktop` | Docker Engine/Compose/Buildx e, na segunda opção, Desktop |
 | `--with-virtualbox` | VirtualBox e drivers |
 | `--with-ai` | CLIs IA, SDKs Google, Desktop Commander e apps Dev/IA |
 | `--with-vscode` | VS Code |
 | `--with-system-tools` | Hardware, busca, RAM, Wine e diagnóstico |
 | `--with-whatsie` | Whatsie |
+| `--with-downloader-studio` | Studio via repositório assinado do projeto |
 | `--with-all-tools` | Conjunto amplo anterior; Nix, Docker Desktop, Node da distro e navegadores continuam opt-in |
 | `--with-node`, `--with-chrome`, `--with-edge` | Node/npm nativos ou navegadores opcionais |
 
@@ -197,35 +186,18 @@ bash install.sh --detect
 
 A saída deve mostrar `Familia: pacman` e `Backend: cachyos`. Se aparecer `indisponivel`, o gerenciador não foi reconhecido; **não prossiga**.
 
-**3. Confira a sessão KDE e simule o perfil desejado.**
+**3. Simule e instale Dev Fullstack.**
 
 ```bash
-bash install.sh --check-session
-bash install.sh --profile dev-fullstack --dry-run
-# Para conferir os dois perfis juntos:
-bash install.sh --profile full --dry-run
+bash install.sh --dry-run
+bash install.sh
 ```
 
-O `--dry-run` apenas exibe o plano: não instala pacotes e não modifica o KDE. Os perfis Premium/Full requerem **Wayland**; o Dev Fullstack pode ser instalado sem esses ajustes visuais.
-
-**4. Instale um perfil (escolha uma opção).**
-
-```bash
-# Somente ferramentas de desenvolvimento (recomendado como primeiro teste na VM)
-bash install.sh --profile dev-fullstack
-
-# OU somente personalização KDE + Krema
-# bash install.sh --profile premium
-
-# OU os dois conjuntos de recursos
-# bash install.sh --profile full
-```
-
-As duas alternativas comentadas são comandos opcionais: **remova o `#` apenas da opção escolhida**. O backend usa Pacman, com atualização completa na primeira transação necessária. Leia e confirme as operações do gerenciador de pacotes.
+A instalação não exige Wayland e não instala Krema nem aplica presets. A primeira transação Pacman faz upgrade completo.
 
 **Oracle VirtualBox.**
 
-Opcional em Dev Fullstack e Full via `--with-virtualbox` ou `--with-all-tools`. No LMDE 7 usa o repositorio Oracle assinado para Debian 13 (`trixie`, amd64); Mint convencional usa a base Ubuntu, e Arch/CachyOS usam VirtualBox com DKMS e headers do kernel. Fedora/openSUSE usam os pacotes RPM dos repositorios ja configurados, quando disponiveis.
+Opcional em Dev Fullstack via `--with-virtualbox` ou `--with-all-tools`. No LMDE 7 usa o repositorio Oracle assinado para Debian 13 (`trixie`, amd64); Mint convencional usa a base Ubuntu, e Arch/CachyOS usam VirtualBox com DKMS e headers do kernel. Fedora/openSUSE usam os pacotes RPM dos repositorios ja configurados, quando disponiveis.
 
 ```bash
 bash install.sh --virtualbox-only --dry-run
@@ -236,7 +208,7 @@ O instalador preserva instalacoes existentes e VMs, verifica o modulo `vboxdrv` 
 
 **Docker Engine e Docker Desktop.**
 
-Docker Engine, CLI, Compose e Buildx são módulos opcionais de Dev Fullstack e Full (`--with-docker` ou `--with-all-tools`). Para instalar também o aplicativo gráfico, use `--with-docker-desktop`; para instalar apenas Docker sem reaplicar o perfil:
+Docker Engine, CLI, Compose e Buildx são módulos opcionais de Dev Fullstack (`--with-docker` ou `--with-all-tools`). Para instalar também o aplicativo gráfico, use `--with-docker-desktop`; para instalar apenas Docker sem reaplicar o perfil:
 
 ```bash
 bash install.sh --docker-only --with-docker-desktop --dry-run
@@ -245,7 +217,7 @@ bash install.sh --docker-only --with-docker-desktop
 
 Docker Desktop exige x86_64, systemd, KVM e pelo menos 4 GB de RAM; Mint/LMDE e Arch/CachyOS não têm homologação independente. O Desktop não é iniciado pelo instalador. Consulte [compatibilidade e uso](instalacao.md#docker-engine-e-docker-desktop).
 
-**5. Extras opcionais (somente Dev Fullstack/Full).**
+**5. Extras opcionais (somente Dev Fullstack).**
 
 ```bash
 # Simulação com Node da distro e Docker Desktop
@@ -255,7 +227,7 @@ bash install.sh --profile dev-fullstack --with-node --with-docker-desktop --dry-
 bash install.sh --profile dev-fullstack --with-node --with-docker-desktop
 ```
 
-O VS Code da Microsoft utiliza `visual-studio-code-bin` no **AUR**. A dock Krema, necessária para Premium/Full, também depende do AUR. Se `paru`/`yay` não estiver disponível, o instalador oferece instalar `paru` pelo repositório configurado; o uso do AUR exige **autorização adicional** e revisão do PKGBUILD. Não aceite instruções ou pacotes de terceiros sem conferir a origem.
+O VS Code da Microsoft utiliza `visual-studio-code-bin` no **AUR**. A dock Krema é independente do instalador e pode depender do AUR. Se `paru`/`yay` não estiver disponível, o instalador oferece instalar `paru` pelo repositório configurado; o uso do AUR exige **autorização adicional** e revisão do PKGBUILD. Não aceite instruções ou pacotes de terceiros sem conferir a origem.
 
 **6. Verifique o resultado e explore os perfis visuais.**
 
@@ -266,27 +238,23 @@ bash scripts/perfis-kde.sh listar
 bash scripts/catalogo-visual-kde.sh listar
 ```
 
-Para conferir outro perfil, substitua `dev-fullstack` por `premium` ou `full` em `--verify-profile`. Os sete presets visuais são **opcionais** e não são ativados automaticamente:
+Os sete presets visuais são independentes, não são ativados automaticamente:
 
 ```bash
-# Somente Premium/Full: simule e registre os presets sem aplicá-los
-bash install.sh --profile premium --with-visual-presets --dry-run
-bash install.sh --profile premium --with-visual-presets
-
-# Depois, escolha um visual explicitamente
+bash scripts/perfis-kde.sh instalar-presets --dry-run
+bash scripts/perfis-kde.sh instalar-presets
 bash scripts/perfis-kde.sh aplicar layan-minimalist-modern --dry-run
-bash scripts/perfis-kde.sh aplicar layan-minimalist-modern
 ```
 
-**Dica para VirtualBox:** crie um snapshot da VM antes dos perfis Premium/Full. A instalação real pode alterar painéis, decoração, efeitos e wallpaper. Os testes automatizados não substituem a validação visual na sua versão do Plasma.
+Faça snapshot antes de aplicar alterações visuais.
 
 ### Flatpak, Flathub e loja da distribuição
 
-**Todos os perfis de instalação** tentam instalar Flatpak e a loja compatível com o desktop e a distro, quando disponível. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. Em desktops, os três perfis podem instalar opcionalmente (`--with-whatsie` ou `--with-all-tools`) o [Whatsie](https://flathub.org/apps/com.ktechpit.whatsie), cliente não oficial do WhatsApp Web (`com.ktechpit.whatsie`); Dev/Full podem incluir outros aplicativos do Flathub com `--with-ai`. Whatsie não é iniciado nem configurado para iniciar com o sistema. O vínculo da conta por QR Code é manual. Para instalar apenas o Whatsie em um sistema com Flathub configurado: `flatpak install flathub com.ktechpit.whatsie`.
+**Todos os perfis de instalação** tentam instalar Flatpak e a loja compatível com o desktop e a distro, quando disponível. No Debian/Kubuntu, os pacotes são `flatpak`, `plasma-discover`, `plasma-discover-backend-flatpak`, `kde-config-flatpak`; no CachyOS, `flatpak` e `cachyos-packageinstaller`. O Discover existente não é removido. O instalador adiciona **Flathub para o usuário atual**, se ainda não existir como remoto de usuário ou sistema, sem sobrescrever nem duplicar configurações. No CachyOS, use uma versão do Package Installer com suporte Flatpak (2.0 ou posterior) e habilite a opção nas configurações, se necessário. Caso a versão instalada seja antiga, atualize com `sudo pacman -Syu`. Em desktops, o perfil pode instalar opcionalmente (`--with-whatsie` ou `--with-all-tools`) o [Whatsie](https://flathub.org/apps/com.ktechpit.whatsie), cliente não oficial do WhatsApp Web (`com.ktechpit.whatsie`); Dev Fullstack pode incluir outros aplicativos do Flathub com `--with-ai`. Whatsie não é iniciado nem configurado para iniciar com o sistema. O vínculo da conta por QR Code é manual. Para instalar apenas o Whatsie em um sistema com Flathub configurado: `flatpak install flathub com.ktechpit.whatsie`.
 
 ```bash
 # Conferir os pacotes e a fonte Flathub depois de instalar
-bash install.sh --verify-profile full
+bash install.sh --verify-profile dev-fullstack
 flatpak remotes --show-details
 ```
 
@@ -303,12 +271,12 @@ No CachyOS, o script mapeia nomes de pacotes APT para equivalentes Pacman, integ
 Perfis de **instalação** e de **aparência** são coisas diferentes.
 
 ```bash
-# Instalação: lista premium, dev-fullstack e full; mostra registro e pacotes atuais
+# Instalação: lista dev-fullstack; mostra registro e pacotes atuais
 bash install.sh --status
 
 # Verifica dependências presentes sem instalar
 bash install.sh --verify-profile dev-fullstack
-bash install.sh --verify-profile full
+bash install.sh --verify-profile dev-fullstack
 ```
 
 O nome oficial é `dev-fullstack`; `--profile dev` e `--verify-profile dev` continuam aceitos por compatibilidade. O histórico local permanece no arquivo `dev.state`, sem necessidade de migração.
@@ -370,20 +338,30 @@ bash scripts/perfis-kde.sh aplicar catppuccin-mocha-videoyt
 bash scripts/perfis-kde.sh atual
 ```
 
-**Os sete presets não são registrados automaticamente por padrão**. Para incluí-los na execução de Premium ou Full, use o opt-in:
+**Os sete presets não são registrados pelo instalador**. Registre-os separadamente:
 
 ```bash
-bash install.sh --profile full --with-visual-presets --dry-run
-bash install.sh --profile full --with-visual-presets
+bash scripts/perfis-kde.sh instalar-presets --dry-run
+bash scripts/perfis-kde.sh instalar-presets
 ```
-
-O instalador confirma automaticamente (ou pede confirmação com `--interactive`): registra os sete perfis **sem aplicar nenhum**, preserva perfis existentes e instala recursos dos temas Sweet/Layan a partir de projetos de terceiros (inclusive executando o instalador do Layan como usuário comum). Também é possível registrar os perfis separadamente pelo catálogo. O perfil `dev` não instala presets visuais, mesmo com Flatpak e a loja gráfica disponíveis.
 
 O perfil `catppuccin-mocha-videoyt` segue o vídeo [COMO DEIXAR SEU LINUX LINDO!](https://youtu.be/usXZBNjo8gI): Catppuccin Mocha Mauve, painel KDE superior sempre visível e dock Krema inferior em ocultação automática. O wallpaper japonês do trem e os widgets/calendário do vídeo não são distribuídos pelo preset, pois sua origem e licença ainda não foram confirmadas. O perfil novo é registrado sem aplicar a sessão.\n\nA instalação dos temas de terceiros exige Git e internet; a dock Krema precisa estar instalada separadamente. O catálogo não publica snapshots pessoais e não garante reprodução pixel a pixel. Consulte [perfis KDE](perfis-visuais.md) e [recursos visuais](recursos-visuais.md) para detalhes e limitações.
 
+### Video Downloader Studio
+
+O módulo `--with-downloader-studio` instala o pacote nativo do [Video Downloader Studio](https://github.com/victoralecrim11/video-downloader-studio) pelo repositório assinado do projeto (fingerprint `A082E68B63055EDF5AAA062957FFA837E15AB2FA`). É incluído em novas execuções de `--with-all-tools` em desktop x86_64 compatível. Não faz parte da base clean.
+
+```bash
+bash install.sh --with-downloader-studio --dry-run
+bash install.sh --with-downloader-studio
+bash install.sh --verify-profile dev-fullstack
+```
+
+Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso; nenhum pacote de outra distro é forçado. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
+
 ## Atalhos do Windows no KDE
 
-Os perfis de instalação `premium`, `dev` e `full` aplicam o mapa comum de atalhos **quando executados em sessão KDE**. A troca dos perfis visuais também tenta reaplicá-lo. Faça uma simulação antes:
+O perfil `dev-fullstack` aplica o mapa comum de atalhos **quando executados em sessão KDE**. A troca dos perfis visuais também tenta reaplicá-lo. Faça uma simulação antes:
 
 ```bash
 bash scripts/atalhos-windows-kde.sh --dry-run
@@ -420,9 +398,9 @@ Esses testes não precisam de `sudo` e não devem modificar o KDE em execução.
 **Licenciamento:** consulte as licenças e condições dos programas, temas, ícones e componentes de terceiros instalados.
 
 
-### Visual do perfil Full (KDE Plasma)
+### Ajustes visuais KDE independentes
 
-O instalador `bash install.sh --profile full` configura a decoração **Plastik**,
+O script `bash scripts/aplicar-visual-full.sh` configura a decoração **Plastik**,
 localiza o wallpaper original **Nuvole** pelo metadata.json (inclusive no diretório padrão **/usr/share/wallpapers/Next/**) e ativa a ocultação
 automática do painel KDE. Se Nuvole não estiver disponível, preserva o
 papel de parede atual e avisa (não substitui por uma imagem diferente).
@@ -460,9 +438,9 @@ qualquer perfil de instalação, o gerenciador da distribuição instala os paco
 Os atalhos de lançadores no Plasma 6 Wayland exigem confirmação visual
 em Configurações do Sistema → Atalhos, possivelmente após novo login.
 
-### Efeito Lâmpada Mágica no Premium / Full
+### Efeito Lâmpada Mágica opcional
 
-O perfil `premium` (incluído também no `full`) ativa o efeito **Magic Lamp**
+O script de efeito opcional ativa o efeito **Magic Lamp**
 nativo do KWin ao minimizar janelas. O instalador grava
 `[Plugins] magiclampEnabled=true` em `~/.config/kwinrc`, desativa o efeito
 concorrente `squash`, cria backup e solicita carregamento ao KWin sem
@@ -489,7 +467,7 @@ minimiza essa janela. Ao clicar novamente, ela restaura ou coloca em foco.
 Isso também funciona para aplicativos com várias janelas abertas: apenas a
 janela ativa do grupo é minimizada.
 
-O instalador aplica a opção em **premium**, **dev** e **full** quando executado
+O instalador aplica a opção em **dev-fullstack** quando executado
 em uma sessão KDE. O gerenciador `scripts/perfis-kde.sh` também reaplica
 o comportamento após restaurar qualquer perfil visual, evitando que snapshots
 antigos reponham o clique padrão. O script altera somente as chaves
@@ -536,7 +514,7 @@ Recursos obtidos dos projetos upstream Sweet e [BeautyLine](https://gitlab.com/g
 
 ### NVM e Node.js
 
-Os perfis `dev-fullstack` e `full` instalam o NVM oficial v0.40.3 e Node.js LTS no usuário, sem sudo. Instalações existentes e aliases padrão válidos são preservados. A opção `--with-node` continua instalando adicionalmente os pacotes da distribuição, mas não é necessária para usar Node.js.
+O perfil `dev-fullstack` instala o NVM oficial v0.40.3 e Node.js LTS no usuário, sem sudo. Instalações existentes e aliases padrão válidos são preservados. A opção `--with-node` continua instalando adicionalmente os pacotes da distribuição, mas não é necessária para usar Node.js.
 
 Abra um novo terminal Bash ou Zsh e confira:
 
@@ -630,7 +608,7 @@ Tema escuro nativo, barra inferior com menu e tarefas centrais, bandeja à direi
 
 ## Ferramentas de IA e notas
 
-Com `--with-ai` ou `--with-all-tools`, os perfis `dev-fullstack` e `full` instalam Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, OpenCode, Gemini CLI, GitHub CLI, VS Code, Antigravity CLI/IDE, SDKs Google, Eclipse Java (Flatpak) e Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
+Com `--with-ai` ou `--with-all-tools`, o perfil `dev-fullstack` instala Obsidian (Flatpak), Claude Code, Claude Desktop (beta), ChatGPT Desktop, Codex CLI, OpenClaude CLI, OpenCode, Gemini CLI, GitHub CLI, VS Code, Antigravity CLI/IDE, SDKs Google, Eclipse Java (Flatpak) e Desktop Commander (MCP local e Remote) e LM Studio, conforme compatibilidade da distribuição. O perfil `premium` permanece visual e nao inclui essas ferramentas. O Desktop Commander Remote precisa de pareamento manual; execute `~/.local/bin/desktop-commander-remote` ou abra o atalho no menu. Consulte [instalacao](instalacao.md#ferramentas-de-ia-e-notas) para fontes, compatibilidade e verificacao.
 
 
 ## Desenvolvimento PHP (módulo opcional em todos os perfis)
@@ -726,7 +704,7 @@ segurança, áudio, gestos, sessão gráfica ou serviços essenciais.
 
 ### Inicialização enxuta (manual por padrão)
 
-Premium, Dev Fullstack e Full mantêm os aplicativos instalados, mas configuram os
+Dev Fullstack mantém os aplicativos instalados, mas configuram os
 opcionais conhecidos para início manual após a instalação. CopyQ (Win+V), Touchégg,
 desktop, serviços de rede, segurança, atualizações, hardware e timers são preservados.
 A dock gerenciada Plank é uma exceção: em perfis Cinnamon com dock, inicia automaticamente a cada login X11.
@@ -776,8 +754,7 @@ abrir apps pesados. Não existe garantia de atingir 700 MB em qualquer máquina.
 
 ### Botões de janela e tema escuro por padrão
 
-Nos desktops suportados (Cinnamon X11 e KDE Plasma 6), Premium, Dev Fullstack,
-Full e a ativação normal dos presets visuais adotam cores escuras. No Cinnamon,
+Nos desktops suportados (Cinnamon X11 e KDE Plasma 6), Dev Fullstack e a ativação normal dos presets visuais adotam cores escuras. No Cinnamon,
 mantemos Sweet/Mocha ou uma variante escura instalada (Mint-Y-Dark, preservando a
 cor de destaque quando possível) e sincronizamos a preferência de cor com GTK e
 o portal XApp/GNOME quando as chaves existem. No KDE, um esquema escuro instalado

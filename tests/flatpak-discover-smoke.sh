@@ -80,16 +80,13 @@ out="$(export TEST_MISSING_PACKAGE=kde-config-flatpak; setup_flatpak_discover 2>
 grep -q 'pacote ausente: kde-config-flatpak' <<< "$out"
 echo '[OK] Flatpak: pacote faltante reportado sem bloquear demais recursos'
 
-out="$(bash "$ROOT/install.sh" --profile full --with-visual-presets --dry-run \
+out="$(bash "$ROOT/install.sh" --profile dev-fullstack --dry-run \
   --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Flatpak, Discover e Flathub' <<< "$out"
-grep -q 'Presets opcionais KDE' <<< "$out"
-grep -q 'somente registra, nao aplica' <<< "$out"
-if bash "$ROOT/install.sh" --profile dev --with-visual-presets --dry-run \
-  --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null 2>&1; then
-  echo '[ERRO] Presets visuais foram aceitos no perfil dev.' >&2; exit 1
+if bash "$ROOT/install.sh" --with-visual-presets --dry-run >/dev/null 2>&1; then
+  echo '[ERRO] Presets visuais aceitos no instalador.' >&2; exit 1
 fi
-echo '[OK] presets visuais disponiveis apenas via opt-in Premium/Full'
+echo '[OK] presets visuais independentes do instalador'
 
 DISTRO_BACKEND=cachyos
 setup_flatpak_discover
@@ -133,10 +130,10 @@ DESKTOP_KIND=other
 count="$(wc -l < "$TEST_LOG")"
 setup_whatsie
 [[ "$(wc -l < "$TEST_LOG")" == "$count" ]]
-for profile in premium dev-fullstack full; do
+for profile in dev-fullstack; do
   out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-whatsie --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -q 'Whatsie (com.ktechpit.whatsie, Flathub)' <<< "$out"
 done
-out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --profile full --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --profile dev-fullstack --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
 ! grep -q 'Whatsie' <<< "$out"
 echo '[OK] Whatsie: escopos, idempotencia, falhas, desktop e dry-run'

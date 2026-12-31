@@ -13,19 +13,17 @@ for fixture in mint-22.3 lmde-7 debian-13 ubuntu-26.04 fedora-45 cachyos arch op
   for desktop in XFCE Cinnamon KDE; do
     export XDG_CURRENT_DESKTOP="$desktop"
     args=(--dry-run --os-release "$ROOT/tests/fixtures/$fixture.os-release")
-    out="$(bash "$ROOT/install.sh" --profile full "${args[@]}")"
+    out="$(bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
     grep -Fq 'Mise no HOME' <<< "$out"
     grep -Fq 'SDK .NET 10 LTS no HOME' <<< "$out"
     if grep -Eiq 'distrobox|Catalogo Developer:.*podman' <<< "$out"; then exit 1; fi
     if grep -Eq 'VirtualBox:|Docker Engine \+|Nix: instalador|SDK 10, .NET Runtime|PHP CLI, Composer|Ferramentas de sistema:|Ferramentas: Claude Code|Whatsie \(' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
     if grep -Eq 'Catalogo Developer:.*(distrobox|podman|openjdk|maven|pipx|build-essential)' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
-    out="$(bash "$ROOT/install.sh" --profile full --with-all-tools --with-nix "${args[@]}")"
+    out="$(bash "$ROOT/install.sh" --profile dev-fullstack --with-all-tools --with-nix "${args[@]}")"
     if grep -Eiq 'distrobox|Catalogo Developer:.*podman' <<< "$out"; then exit 1; fi
     for expected in 'Mise no HOME' 'Docker Engine + Docker CLI' 'Nix: instalador' 'VirtualBox:' '.NET SDK 10' 'PHP CLI, Composer' 'Ferramentas de sistema:' 'Ferramentas: Claude Code' 'Whatsie ('; do
       grep -Fq "$expected" <<< "$out"
     done
-    out="$(bash "$ROOT/install.sh" --profile premium "${args[@]}")"
-    if grep -Eq 'Mise no HOME|SDK .NET 10 LTS no HOME|SDK 10, .NET Runtime|PHP CLI, Composer|Nix: instalador' <<< "$out"; then echo "[ERRO] operação indevida"; exit 1; fi
   done
 done
 for mode in --status --detect --tools-only --docker-only --lean-startup --virtualbox-only; do

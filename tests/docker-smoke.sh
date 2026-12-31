@@ -22,11 +22,11 @@ for fixture in mint-27 lmde-7 debian-13 ubuntu-26.04 fedora-45 cachyos arch open
   out="$(bash "$ROOT/install.sh" --docker-only --with-docker-desktop "${args[@]}" 2>&1)"
   grep -Fq 'Docker Engine + Docker CLI + Compose' <<< "$out"
   case "$fixture" in opensuse) grep -Fq 'nao suportada' <<< "$out" ;; *) grep -Fq 'checksum oficial' <<< "$out" ;; esac
-  out="$(bash "$ROOT/install.sh" --profile premium "${args[@]}")"
+  out="$(bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
   ! grep -Fq 'Docker Engine + Docker CLI + Compose' <<< "$out"
 done
 ! bash "$ROOT/install.sh" --profile premium --with-docker-desktop --dry-run >/dev/null 2>&1
-! bash "$ROOT/install.sh" --docker-only --profile full --dry-run >/dev/null 2>&1
+! bash "$ROOT/install.sh" --docker-only --profile dev-fullstack --dry-run >/dev/null 2>&1
 ! bash "$ROOT/install.sh" --browsers-only --with-chrome --with-docker-desktop --dry-run >/dev/null 2>&1
 # Motor existente nunca reinstalado; Compose/Buildx verificados, Podman bloqueado.
 (

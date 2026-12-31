@@ -3,6 +3,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/lib/profile-policy.sh"
 source "$ROOT/lib/windows-compat.sh"
+source "$ROOT/lib/downloader-studio.sh"
 source "$ROOT/lib/install-status.sh"
 source "$ROOT/lib/core.sh"
 TMP="$(mktemp -d)"
@@ -12,28 +13,28 @@ mkdir -p "$HOME"
 if [[ "$(uname -m)" == x86_64 ]]; then
   for fixture in mint-22.3 mint-27 lmde-7 debian-13 ubuntu-26.04 fedora-45 cachyos arch opensuse; do
     args=(--dry-run --os-release "$ROOT/tests/fixtures/$fixture.os-release")
-    for profile in premium dev-fullstack full; do
+    for profile in dev-fullstack; do
       out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-windows-apps "${args[@]}")"
       grep -Fq 'Windows apps: Wine e Winetricks' <<< "$out"
       grep -Fq 'com.usebottles.bottles' <<< "$out"
       if grep -Fq 'Windows games:' <<< "$out"; then exit 1; fi
     done
-    out="$(XDG_CURRENT_DESKTOP=XFCE bash "$ROOT/install.sh" --profile full --with-windows-games "${args[@]}")"
+    out="$(XDG_CURRENT_DESKTOP=XFCE bash "$ROOT/install.sh" --profile dev-fullstack --with-windows-games "${args[@]}")"
     grep -Fq 'net.lutris.Lutris' <<< "$out"
     grep -Fq 'com.heroicgameslauncher.hgl' <<< "$out"
     if grep -Fq 'Windows apps:' <<< "$out"; then exit 1; fi
-    out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --profile full --with-all-tools "${args[@]}")"
+    out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --profile dev-fullstack --with-all-tools "${args[@]}")"
     grep -Fq 'Windows apps:' <<< "$out"
     if grep -Fq 'Windows games:' <<< "$out"; then exit 1; fi
-    out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --profile full "${args[@]}")"
+    out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
     if grep -Eq 'Windows (apps|games):' <<< "$out"; then exit 1; fi
   done
-  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile full --with-warp --with-windows-apps --with-windows-games --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+  out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile dev-fullstack --with-warp --with-windows-apps --with-windows-games --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -Fq "Cloudflare WARP:" <<< "$out"
   grep -Fq "Windows apps:" <<< "$out"
   grep -Fq "Windows games:" <<< "$out"
 fi
-if XDG_CURRENT_DESKTOP= bash "$ROOT/install.sh" --profile full --with-windows-apps --dry-run >/dev/null 2>&1; then exit 1; fi
+if XDG_CURRENT_DESKTOP= bash "$ROOT/install.sh" --profile dev-fullstack --with-windows-apps --dry-run >/dev/null 2>&1; then exit 1; fi
 for mode in --status --detect --tools-only --docker-only --lean-startup --warp-only; do
   if bash "$ROOT/install.sh" "$mode" --with-windows-apps --dry-run >/dev/null 2>&1; then exit 1; fi
   if bash "$ROOT/install.sh" "$mode" --with-windows-games --dry-run >/dev/null 2>&1; then exit 1; fi

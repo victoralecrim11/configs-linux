@@ -3,27 +3,27 @@
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for fixture in mint-27 ubuntu-future debian-12 fedora-45 arch opensuse; do
-  for profile in premium dev-fullstack full; do
+  for profile in dev-fullstack; do
     out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     grep -q 'Desktop: cinnamon' <<< "$out"
     grep -q 'SIMULACAO' <<< "$out"
     if grep -qE 'PPA isac322/krema|OBS Debian_13|Krema: AUR' <<< "$out"; then exit 1; fi
   done
 done
-out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/mint-27.os-release")"
+out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/mint-27.os-release")"
 grep -q 'Backend: mint' <<< "$out"
-grep -q 'Premium Cinnamon: Plank' <<< "$out"
+! grep -q 'Premium Cinnamon: Plank' <<< "$out"
 grep -q 'Mint Software Manager' <<< "$out"
-out="$(XDG_CURRENT_DESKTOP=GNOME bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/fedora-45.os-release")"
+out="$(XDG_CURRENT_DESKTOP=GNOME bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/fedora-45.os-release")"
 grep -q 'Backend: fedora' <<< "$out"
 grep -q 'GNOME Software' <<< "$out"
-grep -q 'Premium visual indisponivel' <<< "$out"
-out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/ubuntu-future.os-release")"
+grep -q 'Dev Fullstack:' <<< "$out"
+out="$(XDG_CURRENT_DESKTOP=KDE bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/ubuntu-future.os-release")"
 if grep -q 'PPA isac322/krema' <<< "$out"; then exit 1; fi
-out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/arch.os-release")"
+out="$(env -u XDG_CURRENT_DESKTOP bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/arch.os-release")"
 grep -q 'Desktop: other' <<< "$out"
-grep -q 'Premium visual indisponivel' <<< "$out"
-if bash "$ROOT/install.sh" --dry-run --profile full --os-release "$ROOT/tests/fixtures/unknown.os-release" >/dev/null 2>&1; then exit 1; fi
+grep -q 'Dev Fullstack:' <<< "$out"
+if bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/unknown.os-release" >/dev/null 2>&1; then exit 1; fi
 echo '[OK] Deteccao independente de versao e desktop; distro desconhecida bloqueada'
 
 source "$ROOT/lib/core.sh"

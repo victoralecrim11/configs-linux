@@ -51,7 +51,7 @@ printf 'preservar\n' > "$HOME/.local/opt/configs-linux-rider/user.txt"
 if setup_rider; then exit 1; fi
 grep -qx preservar "$HOME/.local/opt/configs-linux-rider/user.txt"
 # Plano real, rejeição em Premium/consulta e base clean sem Rider.
-for profile in dev-fullstack full; do
+for profile in dev-fullstack; do
   out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-rider --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -Fq 'JetBrains Rider: tarball oficial' <<< "$out"
   grep -Fq 'Modulos solicitados: rider' <<< "$out"

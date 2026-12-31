@@ -84,4 +84,4 @@ assert (r/"gtk-4.0/gtk.css").is_symlink()
 print("[OK] Cinnamon/GTK: reparo, contraste, tema e portal escuros, backup, idempotencia e restore")
 PY
 bash "$ROOT/install.sh" --fix-window-buttons --dry-run | grep -q 'tema escuro'
-! bash "$ROOT/install.sh" --fix-window-buttons --profile full --dry-run >/dev/null 2>&1
+! bash "$ROOT/install.sh" --fix-window-buttons --profile dev-fullstack --dry-run >/dev/null 2>&1

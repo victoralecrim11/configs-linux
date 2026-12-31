@@ -10,7 +10,7 @@ O ponto de entrada é `install.sh`. Os arquivos em `lib/` são módulos carregad
 4. Normalizar perfil e extras; aplicar a mesma política ao plano, à instalação e à verificação.
 5. Se `--dry-run`, exibir o plano e retornar sem usar sudo ou alterar a máquina.
 6. Validar pré-requisitos, solicitar sudo somente para operações privilegiadas, gravar log e backup.
-7. Executar Dev/Premium, recursos comuns e extras selecionados.
+7. Executar Dev Fullstack, recursos comuns e extras selecionados.
 8. Aplicar a política de início manual dos opcionais (preservar dock gerenciada Cinnamon, CopyQ, Touchégg e essenciais) e conferir componentes instalados. Registrar falhas, resultados parciais ou sucesso.
 
 ## Onde alterar cada funcionalidade
@@ -22,7 +22,7 @@ O ponto de entrada é `install.sh`. Os arquivos em `lib/` são módulos carregad
 | Política clean, extras e auditoria | `lib/profile-policy.sh`, `lib/install-status.sh`, `lib/isolated-dev.sh` |
 | Desenvolvimento e SDKs | `lib/dev.sh`, `lib/php-dev.sh`, `lib/google-dev.sh`, `lib/dev-ai-tools.sh` |
 | Apps e contêineres | `lib/browsers.sh`, `lib/docker.sh`, `lib/virtualbox.sh`, `lib/lm-studio.sh`, `lib/flatpak-discover.sh` |
-| Desktop comum e visual | `lib/common-desktop.sh`, `lib/premium.sh`, `lib/full-visual.sh`, `lib/kde-*.sh`, `lib/cinnamon-*.sh` |
+| Desktop comum e visual | `lib/common-desktop.sh`, `lib/full-visual.sh`, `lib/kde-*.sh`, `lib/cinnamon-*.sh` |
 | Perfis, dock e restauração | `scripts/perfis-kde.sh`, `scripts/perfis-cinnamon.sh`, `scripts/xfce-taskbar.sh`, `scripts/catalogo-visual-kde.sh` |
 | Gestos, botões e efeitos | `scripts/atalhos-windows-*.sh`, `scripts/gestos-touchpad-cinnamon.sh`, `scripts/botoes-cinnamon.py`, `scripts/*magic-lamp.py` |
 | Recursos do sistema e RAM | `lib/system-tools.sh`, `scripts/diagnostico-ram.sh`, `scripts/lean-startup.py` |

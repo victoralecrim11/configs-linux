@@ -14,17 +14,17 @@ detect_platform "$ROOT/tests/fixtures/ubuntu-future.os-release"
 ! virtualbox_apt_suite
 for fixture in lmde-7 debian-13 mint-27 ubuntu-26.04 fedora-45 cachyos arch opensuse; do
   args=(--dry-run --os-release "$ROOT/tests/fixtures/$fixture.os-release")
-  for profile in dev-fullstack full; do
+  for profile in dev-fullstack; do
     out="$(bash "$ROOT/install.sh" --profile "$profile" --with-virtualbox "${args[@]}")"
     grep -Fq 'VirtualBox: virtualizacao' <<< "$out"
   done
   out="$(bash "$ROOT/install.sh" --virtualbox-only "${args[@]}")"
   grep -Fq 'VirtualBox: virtualizacao' <<< "$out"
   case "$fixture" in lmde-7) grep -Fq 'suite trixie' <<< "$out" ;; cachyos|arch) grep -Fq 'virtualbox-host-dkms' <<< "$out" ;; esac
-  out="$(bash "$ROOT/install.sh" --profile premium "${args[@]}")"
+  out="$(bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}")"
   ! grep -Fq 'VirtualBox: virtualizacao' <<< "$out"
 done
-for conflict in '--profile full' '--docker-only' '--tools-only' '--browsers-only --with-chrome' '--detect' '--status' '--diagnose-ram'; do
+for conflict in '--profile dev-fullstack' '--docker-only' '--tools-only' '--browsers-only --with-chrome' '--detect' '--status' '--diagnose-ram'; do
   read -ra args <<< "$conflict"
   ! bash "$ROOT/install.sh" --virtualbox-only --dry-run "${args[@]}" >/dev/null 2>&1
 done

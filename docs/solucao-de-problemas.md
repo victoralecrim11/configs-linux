@@ -9,7 +9,7 @@ Essa mensagem pertencia ao instalador v3, que bloqueava versões fora de uma lis
 cd ~/configs-linux
 git pull --ff-only
 bash install.sh --detect
-bash install.sh --profile full --dry-run
+bash install.sh --profile dev-fullstack --dry-run
 ```
 
 O backend deve ser reconhecido pela família (APT/Pacman/DNF/Zypper). O número da versão não bloqueia o perfil. Pacotes ausentes, feeds específicos ou sessão gráfica incompatível ainda podem deixar recursos parciais: consulte `bash install.sh --status` e o caminho do log informado pelo instalador. Não force repositórios de versões antigas nem falsifique `/etc/os-release`.
@@ -28,7 +28,7 @@ Estes procedimentos são para Debian 13 e Ubuntu/Kubuntu com `sudo`. O instalado
 | `groups victor` mostra `sudo`, mas `groups` não | Associação ao grupo atualizada no sistema, porém processos antigos mantêm a lista anterior | Compare `id -nG` e `id victor` |
 | `su -` funciona, mas `sudo su` falha | `su -` autentica como root; `sudo` exige autorização do usuário atual | `sudo whoami` |
 | `sudo` pede senha e retorna `Sorry, try again` | Senha do usuário incorreta, diferente da senha do root | Digite a senha de login do próprio usuário |
-| `sudo whoami` funciona, mas o Premium acusa Wayland | Contexto gráfico não disponível naquele terminal, por exemplo após `su - victor` | `bash install.sh --check-session` |
+| `sudo whoami` funciona, mas a personalização acusa Wayland | Contexto gráfico não disponível naquele terminal, por exemplo após `su - victor` | `bash install.sh --check-session` |
 
 Primeiro, **sem usar root**, execute no Konsole:
 
@@ -108,20 +108,19 @@ Se a regra está correta e o problema persiste, verifique se há outras regras o
 
 ### Caso 4 — sudo funciona, mas o instalador diz que falta Wayland
 
-Um shell criado por `su - victor` pode ter o grupo `sudo` correto, porém perder as variáveis da sessão gráfica. Para o Premium/Full, use um **Konsole aberto diretamente pelo KDE**; nunca execute a instalação visual como root ou defina `XDG_SESSION_TYPE=wayland` manualmente.
+Um shell criado por `su - victor` pode ter o grupo `sudo` correto, porém perder as variáveis da sessão gráfica. Para ajustes visuais, use um **Konsole aberto diretamente pelo KDE**; nunca execute a instalação visual como root ou defina `XDG_SESSION_TYPE=wayland` manualmente.
 
 ```bash
 cd ~/configs-linux
 bash install.sh --check-session
 sudo whoami
-bash install.sh --profile premium --dry-run
+bash install.sh --profile dev-fullstack --dry-run
 ```
 
 Se o diagnóstico reconhecer KDE/Wayland e `sudo whoami` retornar `root`, execute o perfil desejado normalmente:
 
 ```bash
-bash install.sh --profile premium
-# ou: bash install.sh --profile full
+bash install.sh --profile dev-fullstack
 ```
 
 **Os dois diagnósticos são independentes:** autorização administrativa do processo e acesso real à sessão KDE Wayland. Para outras causas, consulte as seções seguintes.
@@ -129,7 +128,7 @@ bash install.sh --profile premium
 
 ### Verificar sessão gráfica e permissões antes de instalar
 
-O perfil Premium precisa rodar **diretamente no Konsole aberto pela sessão KDE Plasma/Wayland**, como usuário comum. Abrir `su - victor` dentro do terminal pode atualizar os grupos (inclusive `sudo`), mas não cria uma sessão gráfica e pode eliminar variáveis como `XDG_SESSION_TYPE` e `WAYLAND_DISPLAY`.
+A personalização KDE precisa rodar **diretamente no Konsole aberto pela sessão KDE Plasma/Wayland**, como usuário comum. Abrir `su - victor` dentro do terminal pode atualizar os grupos (inclusive `sudo`), mas não cria uma sessão gráfica e pode eliminar variáveis como `XDG_SESSION_TYPE` e `WAYLAND_DISPLAY`.
 
 ```bash
 cd ~/configs-linux
@@ -152,9 +151,9 @@ Não contorne a checagem com `export XDG_SESSION_TYPE=wayland`: definir a variá
 
 ### Solução para Krema ausente no Debian 13 (OBS)
 
-O instalador Premium adiciona um repositório de terceiros (openSUSE Build Service) para instalar o Krema. Em versões anteriores, a fonte `/etc/apt/sources.list.d/krema-obs.list` podia ser criada com permissão `0600` devido ao `umask 077` do instalador. Isso impedia que o APT consultado pelo usuário normal encontrasse o pacote, embora o índice já tivesse sido baixado.
+O antigo instalador Premium adicionava um repositório de terceiros (openSUSE Build Service) para instalar o Krema. Em versões anteriores, a fonte `/etc/apt/sources.list.d/krema-obs.list` podia ser criada com permissão `0600` devido ao `umask 077` do instalador. Isso impedia que o APT consultado pelo usuário normal encontrasse o pacote, embora o índice já tivesse sido baixado.
 
-O instalador atualizado **corrige automaticamente a permissão para `0644` ao detectar a fonte existente** e cria novas fontes usando `install -m 0644`.
+O módulo legado da Krema corrige a permissão, mas o Dev Fullstack não instala a dock.
 
 Para reparar sem repetir toda a instalação visual, em um Konsole aberto como usuário normal, após atualizar o clone:
 
@@ -174,7 +173,7 @@ sudo apt-get install krema
 command -v krema
 ```
 
-Confirme que `apt-cache policy krema` mostra uma versão candidata antes de instalar. Se a fonte ainda não existir ou o APT relatar erro de assinatura/chave, **não crie outra fonte manualmente**: use `bash ./install.sh --profile premium` ou consulte os logs em `~/.local/state/linux-hybrid-v2/install-*.log`. Para aplicar também as configurações do Premium, rode novamente o instalador depois que a Krema estiver instalada; ele preserva backups, mas **pode alterar painel, tema e wallpaper**.
+Confirme que `apt-cache policy krema` mostra uma versão candidata. Se o repositório não existir, consulte as instruções oficiais da Krema e configure-o separadamente; Dev Fullstack não o adiciona. Use os [presets visuais](perfis-visuais.md) para personalizar o painel.
 
 
 ### Correção da sobreposição no Sweet: barra inferior + dock animada

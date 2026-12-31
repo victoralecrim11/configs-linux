@@ -1,6 +1,6 @@
 # Linux Mint Debian Edition 7 (LMDE 7 Gigi) — VirtualBox e script
 
-O **LMDE 7 Gigi** usa **Debian 13 Trixie** e Cinnamon. Dev Fullstack preserva o layout e ativa o tema escuro; Premium/Full possuem suporte experimental Plank em X11. Mint 22.3 (Ubuntu 24.04) também possui backend próprio. Veja [perfis Cinnamon](perfis-cinnamon.md).
+O **LMDE 7 Gigi** usa **Debian 13 Trixie** e Cinnamon. Dev Fullstack preserva o layout e ativa o tema escuro; Plank é uma personalização independente em X11. Mint 22.3 (Ubuntu 24.04) também possui backend próprio. Veja [perfis Cinnamon](perfis-cinnamon.md).
 
 ## 1. Instalar LMDE 7 numa máquina virtual VirtualBox
 
@@ -75,7 +75,7 @@ Se `nvm` não for encontrado, feche e reabra o Terminal. O Mint Software Manager
 
 ## Limitações explícitas
 
-- Premium/Full são experimentais, exigem Cinnamon X11 e usam Plank em vez de Krema.
+- Os presets Cinnamon com Plank são independentes e exigem X11.
 - O catálogo `scripts/perfis-kde.sh` é **somente KDE**, não um gerenciador de temas Cinnamon.
 - `--check-session` diagnostica Cinnamon X11 no Mint/LMDE.
 - A base de pacotes é APT/Debian 13, mas uma instalação real dos pacotes e extras precisa ser validada na VM; os testes automatizados de detecção não substituem esse teste.

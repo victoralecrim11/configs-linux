@@ -16,7 +16,7 @@ for DISTRO_BACKEND in debian ubuntu lmde mint cachyos pacman fedora dnf zypper; 
     zypper) grep -Fxq php8-mysql <<< "$packages"; grep -Fxq php8-sqlite <<< "$packages" ;;
     *) grep -Fxq php-mysql <<< "$packages"; grep -Fxq php-sqlite3 <<< "$packages" ;;
   esac
-  for profile in premium dev full; do
+  for profile in dev; do
     grep -Fxq composer <<< "$(install_status_packages "$profile" native-stack)"
   done
 done

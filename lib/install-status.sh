@@ -21,15 +21,7 @@ install_status_packages() {
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" system-tools; then system_tools_packages; fi
   if profile_has "$extras" windows-apps; then windows_compat_packages; fi
-  if [[ "$profile" == dev || "$profile" == full ]]; then developer_packages "$extras"; fi
-  if [[ "$profile" == premium || "$profile" == full ]]; then
-    # Seleciona a implementação aplicável ao valor de "${DESKTOP_KIND:-other}"; os demais casos
-    # seguem os seus próprios caminhos.
-    case "${DESKTOP_KIND:-other}" in
-      cinnamon) printf '%s\n' plank papirus-icon-theme dconf-cli python3 curl ca-certificates ;;
-      kde) printf '%s\n' papirus-icon-theme fonts-firacode btop fastfetch librsvg2-bin curl ca-certificates krema ;;
-    esac
-  fi
+  developer_packages "$extras"
 }
 # Resolve os grupos extras presentes no perfil observado.
 install_status_extras() {
@@ -54,19 +46,23 @@ install_status_extras() {
 install_status_requested_extras() {
   local extras=() item
   # Percorre os itens disponíveis, usando item como o elemento corrente de cada iteração.
-  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools windows-apps windows-games whatsie warp all-tools; do
+  for item in node docker vscode rider theia chrome edge dotnet dotnet11 nix native-stack ai virtualbox system-tools windows-apps windows-games whatsie warp downloader-studio all-tools; do
     local name="WITH_${item^^}"
     name="${name//-/_}"
     if [[ "${!name:-0}" == 1 ]]; then extras+=("$item"); fi
   done
   if (( ${WITH_DOCKER_DESKTOP:-0} )); then extras+=(docker-desktop); fi
   # Materializa o novo extra nos registros atuais sem mudar o inventário de all-tools antigo.
-  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 && "${PROFILE:-}" != premium ]]; then
+  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 ]]; then
     extras+=(theia)
   fi
   # Materializa apenas no novo registro; all-tools e legacy-v1 antigos não exigem Bottles.
   if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_WINDOWS_APPS:-0} )) && windows_compat_supported; then
     extras+=(windows-apps)
+  fi
+  # So materializa Studio em novas execucoes, sem alterar registros antigos.
+  if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_DOWNLOADER_STUDIO:-0} )) && studio_backend >/dev/null; then
+    extras+=(downloader-studio)
   fi
   if (( ${#extras[@]} )); then
     local IFS=,
@@ -77,6 +73,7 @@ install_status_requested_extras() {
 install_status_check() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local profile="$1" extras="${2:-none}" pkg raw
+  [[ "$profile" == dev ]] || return 2
   local -A seen=()
   INSTALL_STATUS_TOTAL=0
   INSTALL_STATUS_PRESENT=0
@@ -98,14 +95,18 @@ install_status_check() {
     fi
   done < <(
     install_status_packages "$profile" "$extras"
-    if [[ "$profile" != premium ]]; then install_status_extras "$extras"; fi
+    install_status_extras "$extras"
   )
+  if profile_has "$extras" downloader-studio; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if studio_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}video-downloader-studio"; fi
+  fi
   if profile_has "$extras" warp; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if warp_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}cloudflare-warp"; fi
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-  if [[ "$profile" != premium ]] && profile_has "$extras" virtualbox; then
+  if profile_has "$extras" virtualbox; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if virtualbox_installed && virtualbox_driver_available; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -114,7 +115,7 @@ install_status_check() {
     fi
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-  if [[ "$profile" != premium ]] && profile_has "$extras" docker; then
+  if profile_has "$extras" docker; then
     local docker_check
     # Percorre os itens disponíveis, usando docker_check como o elemento corrente de cada iteração.
     for docker_check in engine compose buildx; do
@@ -134,62 +135,58 @@ install_status_check() {
       fi
     fi
   fi
-  if [[ "$profile" != premium ]]; then
-    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-    if (
-      set +u
-      # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
-      # login.
-      export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
-      # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
-      # login.
-      export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-      [[ -s "$NVM_DIR/nvm.sh" ]] &&
-        # Carrega funções/variáveis do módulo indicado no Bash desta execução.
-        source "$NVM_DIR/nvm.sh" --no-use &&
-        nvm use default >/dev/null 2>&1 &&
-        [[ "$(command -v node)" == "$NVM_DIR/"* ]] &&
-        node --version >/dev/null && npm --version >/dev/null
-    ); then
-      INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
-    else
-      INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
-    fi
+  INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+  if (
+    set +u
+    # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
+    # login.
+    export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+    # Define o ambiente desta execução para localizar as ferramentas sem depender do shell de
+    # login.
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    [[ -s "$NVM_DIR/nvm.sh" ]] &&
+      # Carrega funções/variáveis do módulo indicado no Bash desta execução.
+      source "$NVM_DIR/nvm.sh" --no-use &&
+      nvm use default >/dev/null 2>&1 &&
+      [[ "$(command -v node)" == "$NVM_DIR/"* ]] &&
+      node --version >/dev/null && npm --version >/dev/null
+  ); then
+    INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
+  else
+    INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
   fi
-  if [[ "$profile" != premium ]]; then
-    # Version 1 records predate Mise; checking them must not invent a new requirement.
-    if [[ ",$extras," != *,legacy-v1,* ]]; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if mise_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}mise"; fi
-    fi
-    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-    if ! profile_has "$extras" dotnet; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if dotnet_user_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-10"; fi
-    fi
-    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-    if profile_has "$extras" dotnet11; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if dotnet_user_installed 11; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-11"; fi
-    fi
-    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-    if profile_has "$extras" nix; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if nix_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nix"; fi
-    fi
-    # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-    if profile_has "$extras" rider; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if rider_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}rider"; fi
-    fi
-    if profile_has "$extras" theia; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if theia_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}theia"; fi
-    fi
-    if profile_has "$extras" vscode; then
-      INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-      if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
-    fi
+  # Version 1 records predate Mise; checking them must not invent a new requirement.
+  if [[ ",$extras," != *,legacy-v1,* ]]; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if mise_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}mise"; fi
+  fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+  if ! profile_has "$extras" dotnet; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if dotnet_user_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-10"; fi
+  fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+  if profile_has "$extras" dotnet11; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if dotnet_user_installed 11; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}dotnet-sdk-user-11"; fi
+  fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+  if profile_has "$extras" nix; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if nix_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nix"; fi
+  fi
+  # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
+  if profile_has "$extras" rider; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if rider_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}rider"; fi
+  fi
+  if profile_has "$extras" theia; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if theia_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}theia"; fi
+  fi
+  if profile_has "$extras" vscode; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if vscode_installed; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}code"; fi
   fi
   # Verifica apps Flatpak explicitamente solicitados, em qualquer escopo, sem executá-los.
   if profile_has "$extras" windows-apps || profile_has "$extras" windows-games; then
@@ -213,7 +210,7 @@ install_status_check() {
     fi
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-  if [[ "$profile" != premium && "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" ai; then
+  if [[ "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if obsidian_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -228,7 +225,7 @@ install_status_check() {
     fi
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-  if [[ "$profile" != premium ]] && profile_has "$extras" ai; then
+  if profile_has "$extras" ai; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
     if desktop_commander_installed; then
       INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1))
@@ -309,17 +306,6 @@ install_status_check() {
   fi
   INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
   fi
-  # Presenca do pacote sem executavel pode indicar instalacao danificada.
-  if [[ "$profile" != dev && "${DESKTOP_KIND:-other}" == kde ]] && ! command -v krema >/dev/null 2>&1; then
-    if [[ ",$INSTALL_STATUS_MISSING," != *",krema,"* ]]; then
-      INSTALL_STATUS_MISSING+=",krema-executavel"
-    fi
-  fi
-  # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
-  if [[ "$profile" != dev ]] && { [[ "${DESKTOP_KIND:-other}" != kde && "${DESKTOP_KIND:-other}" != cinnamon ]] || [[ "${VISUAL_SKIPPED:-0}" == 1 ]]; }; then
-    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
-    INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}perfil-visual-incompativel"
-  fi
   [[ -z "$INSTALL_STATUS_MISSING" ]]
 }
 # Lê uma chave do registro sem executar seu conteúdo como código.
@@ -338,7 +324,7 @@ install_status_write() {
   local root file temp
   # Seleciona a implementação aplicável ao valor de "$profile"; os demais casos seguem os seus
   # próprios caminhos.
-  case "$profile" in premium|dev|full) ;; *) return 2 ;; esac
+  [[ "$profile" == dev ]] || return 2
   # Seleciona a implementação aplicável ao valor de "$state"; os demais casos seguem os seus
   # próprios caminhos.
   case "$state" in concluido|parcial|falhou) ;; *) return 2 ;; esac
@@ -372,7 +358,7 @@ install_status_display() {
   local root="$(install_status_root)"
   printf '%-15s %-16s %-14s %-16s %s\n' 'PERFIL' 'REGISTRO' 'PACOTES' 'ORIGEM' 'DETALHES'
   # Percorre os itens disponíveis, usando name como o elemento corrente de cada iteração.
-  for name in premium dev full; do
+  for name in dev; do
     display_name="$name"
     [[ "$name" != dev ]] || display_name=dev-fullstack
     file="$root/$name.state"
@@ -408,7 +394,7 @@ install_status_verify() {
   [[ "$display_name" != dev ]] || display_name=dev-fullstack
   # Seleciona a implementação aplicável ao valor de "$profile"; os demais casos seguem os seus
   # próprios caminhos.
-  case "$profile" in premium|dev|full) ;; *) return 2 ;; esac
+  [[ "$profile" == dev ]] || return 2
   if install_status_check "$profile" "$extras"; then
     printf '[OK] %s: %s/%s pacotes presentes; executaveis basicos verificados.\n' \
       "$display_name" "$INSTALL_STATUS_PRESENT" "$INSTALL_STATUS_TOTAL"
