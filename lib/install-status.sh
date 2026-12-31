@@ -69,6 +69,10 @@ install_status_requested_extras() {
   fi
   # Registros antigos continuam verificando CPU-X nativo.
   if (( ${WITH_SYSTEM_TOOLS:-0} || ${WITH_ALL_TOOLS:-0} )); then extras+=(system-tools-flatpak); fi
+  # DBeaver entra em novas execucoes all-tools com desktop, nunca nos registros legados.
+  if (( ${WITH_DBEAVER:-0} )) || { (( ${WITH_ALL_TOOLS:-0} )) && [[ "${DESKTOP_KIND:-other}" != other ]]; }; then
+    extras+=(dbeaver)
+  fi
   if (( ${#extras[@]} )); then
     local IFS=,
     printf '%s\n' "${extras[*]}"
