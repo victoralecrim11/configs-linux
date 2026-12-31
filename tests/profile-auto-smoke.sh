@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$ROOT/tests/fixtures/lmde-7.os-release"
 args=(--dry-run --os-release "$fixture")
-for profile in premium dev-fullstack full visual dev; do
+for profile in dev-fullstack dev; do
   for extra in '' --yes --interactive; do
     flags=()
     [[ -z "$extra" ]] || flags+=("$extra")
@@ -17,6 +17,17 @@ for profile in premium dev-fullstack full visual dev; do
     grep -Fq 'SIMULACAO: nenhuma alteracao sera aplicada.' <<< "$out"
   done
 done
+# Default is identical to explicit selection; retired names are rejected.
+out="$(bash "$ROOT/install.sh" "${args[@]}" </dev/null)"
+grep -Fq 'Perfil: dev-fullstack' <<< "$out"
+for retired in premium full visual; do
+  if bash "$ROOT/install.sh" --profile "$retired" "${args[@]}" >/dev/null 2>&1; then
+    echo "[ERRO] Perfil aposentado aceito: $retired"; exit 1
+  fi
+  if bash "$ROOT/install.sh" --verify-profile "$retired" >/dev/null 2>&1; then
+    echo "[ERRO] Verificacao de perfil aposentado aceita: $retired"; exit 1
+  fi
+done
 for mode in --tools-only --virtualbox-only --docker-only '--browsers-only --with-chrome'; do
   read -ra flags <<< "$mode"
   out="$(bash "$ROOT/install.sh" "${flags[@]}" "${args[@]}")"
@@ -25,7 +36,7 @@ for mode in --tools-only --virtualbox-only --docker-only '--browsers-only --with
     echo '[ERRO] --interactive aceito em modo isolado.'; exit 1
   fi
 done
-if bash "$ROOT/install.sh" --profile full "${args[@]}" --yes --interactive >/dev/null 2>&1; then
+if bash "$ROOT/install.sh" --profile dev-fullstack "${args[@]}" --yes --interactive >/dev/null 2>&1; then
   echo '[ERRO] flags conflitantes aceitas.'; exit 1
 fi
 source "$ROOT/lib/core.sh"

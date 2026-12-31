@@ -2,25 +2,21 @@
 
 Suporte experimental a Cinnamon **X11** (Plank não funciona no Wayland). KDE continua usando seus próprios scripts. Faça snapshot da VM.
 
-## Instalação
+## Preparar a personalização separadamente
+
+O Dev Fullstack não instala dock nem muda wallpaper ou ícones. Para perfis visuais com dock, instale Plank e Papirus pelo gerenciador nativo quando disponíveis (exemplo LMDE/Mint):
 
 ```bash
-bash install.sh --detect
-bash install.sh --check-session
-bash install.sh --profile premium --dry-run
-bash install.sh --profile premium
-# Alternativa: desenvolvimento + visual
-bash install.sh --profile full --dry-run
-bash install.sh --profile full
+sudo apt install plank papirus-icon-theme dconf-cli
+bash scripts/perfis-cinnamon.sh aplicar cinnamon-macos --dry-run
+bash scripts/perfis-cinnamon.sh aplicar cinnamon-macos
 ```
-
-Premium instala Plank (ou Plank Reloaded dos repositórios já configurados), Papirus, dconf-cli, curl, certificados, fontes e Flatpak com mintinstall. Aplica cinnamon-macos: dock inferior centralizada, 48 px, zoom 150%, ocultação inteligente, efeitos Cinnamon e painel único movido para a borda superior, sempre visível. Layouts complexos são preservados. Full acrescenta Dev Fullstack. Dev preserva o layout e ativa o tema escuro. Todos os presets ativam a preferência escura. Mint 22.3 usa Ubuntu 24.04; não recebe feed Debian. Extras dependem da disponibilidade APT.
 
 ## Gerenciamento
 
 Copie **uma linha completa por vez** em um terminal vazio. Nao repita `bash scripts/perfis-cinnamon.sh aplicar` antes de colar o comando. O gerenciador reconhece a duplicacao exata por copiar/colar, informa o aviso e valida o perfil; outros argumentos indevidos mostram a sintaxe correta. Use `bash scripts/perfis-cinnamon.sh --help` para consultar os nomes. Para atualizar um clone na main: `git pull --ff-only`.
 
-Se Plank estiver ausente, instale `premium` antes dos perfis com dock. Sweet e Catppuccin são baixados automaticamente se estiverem ausentes, sem sudo. O script não aplica silenciosamente um tema diferente. `cinnamon-classic` salva o visual atual se ainda nao houver backup.
+Se Plank estiver ausente, instale Plank pelo gerenciador nativo antes dos perfis com dock. Sweet e Catppuccin são baixados automaticamente se estiverem ausentes, sem sudo. O script não aplica silenciosamente um tema diferente. `cinnamon-classic` salva o visual atual se ainda nao houver backup.
 
 ```bash
 bash scripts/perfis-cinnamon.sh listar
@@ -56,9 +52,9 @@ O ZIP do Catppuccin pode conter pastas com sufixos `-dark` e `-light`. O instala
 
 Os arquivos ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/themes`. O script valida CSS Cinnamon e GTK3 antes de mover os arquivos baixados e aplica o tema do desktop, dos aplicativos GTK3 e das bordas quando disponíveis. Não executa instaladores externos, não usa sudo e não sobrescreve temas existentes. Se a pasta existente estiver incompleta, informa o problema. Variáveis CINNAMON_SWEET_THEME e CINNAMON_CATPPUCCIN_THEME continuam aceitas para temas personalizados já instalados, inclusive o nome legado Catppuccin-Mocha.
 
-Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). O perfil Premium instala a dock; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à direita e aplica um SVG urbano original. GTK4/libadwaita recebe preferência escura e, em LMDE 7, ajuste restrito de contraste do botão fechar; não se substituem temas completos. A validação automatizada usa arquivos simulados; teste a aparência em VM.
+Requisitos: internet, git (Sweet), curl e Python 3 (Catppuccin). Para a dock, instale Plank separadamente; se necessário instale as ferramentas de download com `sudo apt install git curl python3`. O dry-run não baixa nada. O Catppuccin seleciona ícones roxos Mint-Y ou Papirus-Dark quando disponíveis, configura botões à direita e aplica um SVG urbano original. GTK4/libadwaita recebe preferência escura e, em LMDE 7, ajuste restrito de contraste do botão fechar; não se substituem temas completos. A validação automatizada usa arquivos simulados; teste a aparência em VM.
 
-Magic Lamp: Premium/Full e os perfis macOS, Sweet e Catppuccin instalam e habilitam automaticamente [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) (Cinnamon >= 5.6.8), via ZIP HTTPS oficial do Cinnamon Spices, no diretório de extensões do usuário. A instalação valida o UUID e o conteúdo do arquivo ZIP, preserva outras extensões e cópias existentes, habilita os efeitos Cinnamon e verifica o carregamento pelo D-Bus. Se houver falha, o script informa o erro em vez de declarar sucesso; saia e entre na sessão caso o Cinnamon ainda não tenha carregado a extensão. Burn My Windows e Flipper são opcionais; não configure efeitos concorrentes de minimizar. O Magic Lamp usa a geometria da lista de janelas do Cinnamon; o destino da animação pode ser o painel superior, não o ícone do Plank.
+Magic Lamp: os perfis macOS, Sweet e Catppuccin instalam e habilitam automaticamente [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) (Cinnamon >= 5.6.8), via ZIP HTTPS oficial do Cinnamon Spices, no diretório de extensões do usuário. A instalação valida o UUID e o conteúdo do arquivo ZIP, preserva outras extensões e cópias existentes, habilita os efeitos Cinnamon e verifica o carregamento pelo D-Bus. Se houver falha, o script informa o erro em vez de declarar sucesso; saia e entre na sessão caso o Cinnamon ainda não tenha carregado a extensão. Burn My Windows e Flipper são opcionais; não configure efeitos concorrentes de minimizar. O Magic Lamp usa a geometria da lista de janelas do Cinnamon; o destino da animação pode ser o painel superior, não o ícone do Plank.
 
 Backups em ~/.local/state/linux-hybrid-v2/cinnamon (ou XDG_STATE_HOME); restaurar recupera último snapshot; restaurar-original (ou bash install.sh --restore-desktop) recupera o primeiro snapshot existente, incluindo dconf Cinnamon, Plank e autostart gerenciado. Ambos guardam o estado atual antes de restaurar e tentam recuperá-lo em caso de falha. Não reaplicam atalhos e temas, mas não revertem alterações de pacotes e outras configurações que não fazem parte do snapshot. Logout/login pode ser necessário. A restauração sobrescreve alterações Cinnamon feitas depois do snapshot. Não use sudo nos comandos de perfil. Os testes de simulação não validam a animação real na VM.
 

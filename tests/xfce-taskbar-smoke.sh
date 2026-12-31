@@ -122,14 +122,14 @@ PY
 # Guard alternate desktops, missing graphical environment and profile mixing.
 if XDG_CURRENT_DESKTOP=KDE run icons >/dev/null 2>&1; then exit 1; fi
 if DISPLAY= DBUS_SESSION_BUS_ADDRESS= run icons >/dev/null 2>&1; then exit 1; fi
-if bash "$ROOT/install.sh" --restore-desktop --profile full --dry-run >/dev/null 2>&1; then exit 1; fi
-if run icons --profile full --dry-run >/dev/null 2>&1; then exit 1; fi
+if bash "$ROOT/install.sh" --restore-desktop --profile dev-fullstack --dry-run >/dev/null 2>&1; then exit 1; fi
+if run icons --profile dev-fullstack --dry-run >/dev/null 2>&1; then exit 1; fi
 if run icons --xfce-magic-lamp on --dry-run >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$XFCONF_LOG" ]]
 printf '{"%s":"launcher"}\n' '/plugins/plugin-2' > "$XFCONF_FIXTURE"
 if run icons >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$XFCONF_LOG" ]]
-for profile in premium dev-fullstack full; do
+for profile in dev-fullstack; do
   out="$(bash "$ROOT/install.sh" --profile "$profile" --dry-run --os-release "$ROOT/tests/fixtures/mint-22.3.os-release")"
   grep -q 'Comum XFCE: barra nativa com somente icones' <<< "$out"
 done

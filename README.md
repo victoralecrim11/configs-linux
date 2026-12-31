@@ -24,20 +24,16 @@ bash install.sh --detect
 
 Se já possui o clone, confira alterações locais antes de atualizar: `git status --short --branch` e `git pull --ff-only`. Não descarte alterações pessoais.
 
-**3.** Escolha um perfil, simule e instale como usuário normal:
-
-| Perfil | Conteúdo | Comando |
-| --- | --- | --- |
-| **Premium** | Visual, fontes, Flatpak e recursos comuns | `bash install.sh --profile premium` |
-| **Dev Fullstack** | Git/gh, Python 3, NVM/Node LTS, Mise, .NET 10 no HOME; Docker opcional | `bash install.sh --profile dev-fullstack` |
-| **Full** | Premium + Dev Fullstack | `bash install.sh --profile full` |
+**3.** Simule e instale o único perfil, Dev Fullstack, como usuário normal:
 
 ```bash
-bash install.sh --profile full --dry-run
-bash install.sh --profile full
+bash install.sh --dry-run
+bash install.sh
 ```
 
-Faça backup/snapshot antes da instalação. **Não use `sudo bash install.sh`.** A seleção do perfil confirma as etapas automaticamente; `--interactive` permite revisar cada etapa. Senha sudo, revisão AUR e diálogos externos continuam independentes.
+O perfil padrão instala Git/gh, Python 3, NVM/Node LTS, Mise e .NET 10 no HOME, fontes e Flatpak. `--profile dev-fullstack` e o alias histórico `--profile dev` continuam aceitos. Os antigos Premium e Full foram retirados; temas e docks são independentes e os backups existentes continuam intactos.
+
+Faça backup/snapshot antes da instalação. **Não use `sudo bash install.sh`.** A execução do perfil confirma as etapas automaticamente; `--interactive` permite revisar cada etapa. Senha sudo, revisão AUR e diálogos externos continuam independentes.
 
 ## Extras opcionais
 
@@ -52,15 +48,16 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-docker` / `--with-docker-desktop` | Engine, Compose, Buildx ou também Desktop |
 | `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-theia` | Eclipse Theia IDE (x86_64), JDK 21 e Maven |
+| `--with-downloader-studio` | Video Downloader Studio via repo assinado em desktop x86_64 compatível |
 | `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
 | `--with-system-tools` / `--with-whatsie` | Diagnóstico, hardware, Wine ou Whatsie |
 | `--with-windows-apps` | Wine, Winetricks e Bottles |
 | `--with-windows-games` | Lutris e Heroic (jogos Windows, opcional) |
 | `--with-chrome` / `--with-edge` / `--with-node` | Navegadores ou Node nativo |
-| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
+| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia, Studio e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
-Exemplo: `bash install.sh --profile full --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
+Exemplo: `bash install.sh --profile dev-fullstack --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
 
 ## Compatibilidade visual
 
@@ -78,7 +75,7 @@ Os backends e desktops têm disponibilidade variável de pacotes. Teste em VM; s
 ```bash
 bash install.sh --help
 bash install.sh --status
-bash install.sh --verify-profile full
+bash install.sh --verify-profile dev-fullstack
 bash install.sh --check-session
 bash install.sh --diagnose-ram
 bash install.sh --lean-startup --dry-run

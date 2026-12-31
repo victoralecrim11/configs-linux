@@ -4,7 +4,7 @@ Guias técnicos do `configs-linux`.
 
 | Documento | Conteúdo |
 | --- | --- |
-| [Instalação](instalacao.md) | Distribuições, perfis Premium/Dev/Full e opções |
+| [Instalação](instalacao.md) | Distribuições, perfil Dev Fullstack e opções |
 | [Status de instalação](status-instalacao.md) | Registro, inventário e consulta de perfis instalados |
 | [Perfis visuais KDE](perfis-visuais.md) | Criar, editar, alternar e recuperar estilos de aparência |
 | [Barra e Magic Lamp no XFCE](xfce-magic-lamp.md) | Ícones sem rótulos no painel, extra Compiz no Mint X11 e recuperação |

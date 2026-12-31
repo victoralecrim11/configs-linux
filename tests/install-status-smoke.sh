@@ -115,28 +115,32 @@ DISTRO_VERSION=13
 
 # Consulta nao grava nenhum registro sem conclusao.
 output="$(bash "$PROJECT_ROOT/install.sh" --status)"
-grep -q 'premium.*sem registro' <<< "$output"
+! grep -q '^premium ' <<< "$output"
 grep -q 'dev-fullstack.*sem registro' <<< "$output"
-grep -q 'full.*sem registro' <<< "$output"
+! grep -q '^full ' <<< "$output"
 [[ ! -e "$XDG_STATE_HOME/linux-hybrid-v2/perfis-instalacao" ]]
-bash "$PROJECT_ROOT/install.sh" --profile full --dry-run >/dev/null
+bash "$PROJECT_ROOT/install.sh" --profile dev-fullstack --dry-run >/dev/null
 [[ ! -e "$XDG_STATE_HOME/linux-hybrid-v2/perfis-instalacao" ]]
 echo '[OK] status/dry-run nao geram conclusao falsa'
 
 # Inventario real do mock: todos presentes, inclusive extras.
-install_status_check full "all-tools,node,docker,dotnet,vscode"
+install_status_check dev "all-tools,node,docker,dotnet,vscode"
 [[ "$INSTALL_STATUS_MISSING" == "" ]]
 [[ "$INSTALL_STATUS_PRESENT" == "$INSTALL_STATUS_TOTAL" ]]
 install_status_write dev concluido "all-tools,node" instalador ""
-install_status_write premium concluido all-tools instalador ""
-install_status_write full concluido all-tools,node instalador ""
-[[ "$(stat -c '%a' "$(install_status_root)/full.state")" == 600 ]]
-[[ "$(install_status_read "$(install_status_root)/full.state" status)" == concluido ]]
+root="$(install_status_root)"
+printf 'version=2\nprofile=premium\nstatus=concluido\n' > "$root/premium.state"
+printf 'version=2\nprofile=full\nstatus=concluido\n' > "$root/full.state"
+legacy_hash="$(sha256sum "$root/premium.state" "$root/full.state")"
+! install_status_write premium concluido none
+! install_status_write full concluido none
+[[ "$(stat -c '%a' "$(install_status_root)/dev.state")" == 600 ]]
+[[ "$(install_status_read "$(install_status_root)/dev.state" status)" == concluido ]]
 output="$(bash "$PROJECT_ROOT/install.sh" --list-profiles)"
-grep -qE '^premium +concluido ' <<< "$output"
 grep -qE '^dev-fullstack +concluido ' <<< "$output"
-grep -qE '^full +concluido ' <<< "$output"
-echo '[OK] premium/dev-fullstack/full registrados com estado verificavel'
+! grep -qE '^(premium|full) ' <<< "$output"
+[[ "$(sha256sum "$root/premium.state" "$root/full.state")" == "$legacy_hash" ]]
+echo '[OK] apenas Dev Fullstack listado; registros anteriores intactos'
 
 # Comando canonico usa o registro historico dev.state sem migrar/sobrescrever.
 output="$(bash "$PROJECT_ROOT/install.sh" --verify-profile dev-fullstack)"
@@ -151,17 +155,15 @@ echo '[OK] perfil dev-fullstack e alias dev consultam o mesmo registro legado'
 export TEST_MISSING_PACKAGE=openjdk-21-jdk
 output="$(bash "$PROJECT_ROOT/install.sh" --status)"
 grep -qE '^dev-fullstack +desatualizado ' <<< "$output"
-grep -qE '^full +desatualizado ' <<< "$output"
-grep -qE '^premium +concluido ' <<< "$output"
-if bash "$PROJECT_ROOT/install.sh" --verify-profile full >/dev/null 2>&1; then
-  echo '[ERRO] Full ausente passou na verificacao.' >&2; exit 1
+if bash "$PROJECT_ROOT/install.sh" --verify-profile dev-fullstack >/dev/null 2>&1; then
+  echo '[ERRO] Dev Fullstack ausente passou na verificacao.' >&2; exit 1
 fi
 echo '[OK] dependencia ausente invalida resultado anterior'
 
 # Distrobox e Podman ausentes nao invalidam nenhum perfil, inclusive all-tools.
 for missing in distrobox podman; do
   export TEST_MISSING_PACKAGE="$missing" TEST_MISSING_TOOL="$missing"
-  for profile in dev full premium; do
+  for profile in dev; do
     install_status_check "$profile" all-tools
     [[ ",$INSTALL_STATUS_MISSING," != *",$missing,"* ]]
   done
@@ -171,12 +173,12 @@ echo '[OK] Distrobox e Podman fora do inventario'
 
 # .NET exigido quando conjunto amplo selecionado; flag explicita nao duplica pacote.
 export TEST_MISSING_PACKAGE=dotnet-sdk-10.0
-for profile in premium dev full; do
+for profile in dev; do
   if install_status_check "$profile" all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *dotnet-sdk-10.0* ]]
 done
 export TEST_MISSING_PACKAGE=''
-echo '[OK] .NET no conjunto amplo Premium/Dev/Full'
+echo '[OK] .NET no conjunto amplo Dev Fullstack'
 
 # Arquivo de registro nunca eh executado; manipula-se como dados.
 export TEST_MISSING_PACKAGE=''
@@ -194,27 +196,24 @@ fi
 mv "$NVM_DIR/nvm.sh.disabled" "$NVM_DIR/nvm.sh"
 echo '[OK] NVM ausente invalida inventario Dev'
 
-# Ferramentas adicionais invalidam Dev e Full, preservando Premium.
+# Ferramentas adicionais invalidam Dev Fullstack.
 export TEST_MISSING_TOOL=obsidian
 if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *obsidian-flatpak* ]]
-install_status_check premium all-tools
 export TEST_MISSING_TOOL=lm-studio
 if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *lm-studio* ]]
-install_status_check premium all-tools
 export TEST_MISSING_TOOL=code-half-configured
 if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *code* ]]
-install_status_check premium all-tools
 unset TEST_MISSING_TOOL
 (
   # Simula ausencia mesmo se o runner tiver Codex instalado globalmente.
   dev_ai_command_exists() { [[ "$1" != codex ]]; }
-  if install_status_check full all-tools; then exit 1; fi
+  if install_status_check dev all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *codex* ]]
 )
-echo '[OK] ferramentas IA e Obsidian verificadas em Dev/Full'
+echo '[OK] ferramentas IA e Obsidian verificadas em Dev Fullstack'
 
 # Apenas nomes conhecidos podem ser gravados.
 if install_status_write '../unsafe' concluido all-tools instalador '' >/dev/null; then
@@ -228,20 +227,17 @@ echo 'Testes de status de instalacao passaram.'
   claude_desktop_installed() { return 1; }
   if install_status_check dev all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *claude-desktop* ]]
-  install_status_check premium all-tools
 )
 mv "$HOME/.local/bin/desktop-commander-remote" "$HOME/.local/bin/desktop-commander-remote.disabled"
-if install_status_check full all-tools; then exit 1; fi
+if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *desktop-commander* ]]
-install_status_check premium all-tools
 mv "$HOME/.local/bin/desktop-commander-remote.disabled" "$HOME/.local/bin/desktop-commander-remote"
-echo '[OK] Claude Desktop e Desktop Commander verificados no Dev/Full'
+echo '[OK] Claude Desktop e Desktop Commander verificados no Dev Fullstack'
 
-# Docker Engine, Compose e Buildx no conjunto amplo Dev/Full; Desktop somente solicitado.
+# Docker Engine, Compose e Buildx no conjunto amplo Dev Fullstack; Desktop somente solicitado.
 export TEST_MISSING_TOOL=docker-compose
 if install_status_check dev all-tools; then exit 1; fi
 [[ "$INSTALL_STATUS_MISSING" == *docker-compose* ]]
-install_status_check premium all-tools
 unset TEST_MISSING_TOOL
 docker_desktop_installed() { return 1; }
 if install_status_check dev all-tools,docker-desktop; then exit 1; fi
@@ -253,21 +249,20 @@ for missing in virtualbox virtualbox-driver; do
   export TEST_MISSING_TOOL="$missing"
   if install_status_check dev all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *virtualbox* ]]
-  install_status_check premium all-tools
 done
 unset TEST_MISSING_TOOL
 
 # Whatsie e app de uso geral: inventario de todos os perfis desktop.
 export TEST_MISSING_TOOL=whatsie
-for profile in premium dev full; do
+for profile in dev; do
   if install_status_check "$profile" all-tools; then exit 1; fi
   [[ "$INSTALL_STATUS_MISSING" == *whatsie-flatpak* ]]
 done
 unset TEST_MISSING_TOOL
-for profile in premium dev full; do
+for profile in dev; do
   install_status_check "$profile" all-tools
 done
-echo '[OK] Whatsie no inventario dos tres perfis desktop'
+echo '[OK] Whatsie no inventario dos perfil desktop'
 
 # Clean inventory must not require missing optional modules, but detect Mise,
 # explicit Nix, and preserve legacy v1 semantics without pretending Mise existed.
@@ -295,8 +290,7 @@ mise_installed() { return 0; }
 if install_status_check dev none; then exit 1; fi
 [[ ",$INSTALL_STATUS_MISSING," == *,dotnet-sdk-user-10,* ]]
 install_status_check dev dotnet
-install_status_check premium none
-echo '[OK] SDK .NET isolado em Dev/Full e alternativa nativa'
+echo '[OK] SDK .NET isolado em Dev Fullstack e alternativa nativa'
 
 dotnet_user_installed() { [[ "${1:-10}" != 11 ]]; }
 if install_status_check dev dotnet11; then exit 1; fi
@@ -304,15 +298,14 @@ if install_status_check dev dotnet11; then exit 1; fi
 install_status_check dev none
 echo '[OK] SDK .NET 11 somente quando solicitado'
 
-# Rider e extra Dev/Full; nao retroage a perfis legados.
+# Rider e extra Dev Fullstack; nao retroage a perfis legados.
 mv "$HOME/.local/bin/rider" "$HOME/.local/bin/rider.disabled"
-for profile in dev full; do
+for profile in dev; do
   if install_status_check "$profile" rider; then exit 1; fi
   [[ ",$INSTALL_STATUS_MISSING," == *",rider,"* ]]
 done
 install_status_check dev none
 install_status_check dev legacy-v1
-install_status_check premium rider
 mv "$HOME/.local/bin/rider.disabled" "$HOME/.local/bin/rider"
 install_status_check dev rider
 echo "[OK] Rider no inventario opcional"
@@ -320,14 +313,13 @@ echo "[OK] Rider no inventario opcional"
 # Theia novo: somente extras explicitamente gravados; registros antigos preservados.
 theia_installed() { [[ "${TEST_MISSING_TOOL:-}" != theia ]]; }
 export TEST_MISSING_TOOL=theia
-for profile in dev full; do
+for profile in dev; do
   if install_status_check "$profile" theia; then exit 1; fi
   [[ ",$INSTALL_STATUS_MISSING," == *",theia,"* ]]
 done
 install_status_check dev none
 install_status_check dev legacy-v1
 install_status_check dev all-tools
-install_status_check premium theia
 unset TEST_MISSING_TOOL
 install_status_check dev theia
 export TEST_MISSING_PACKAGE=openjdk-21-jdk
@@ -339,7 +331,7 @@ echo '[OK] Theia e JDK no inventario opcional'
 
 # Extras Windows independentes; registros antigos continuam sem requisitos novos.
 export TEST_MISSING_TOOL=com.usebottles.bottles
-for profile in premium dev full; do
+for profile in dev; do
   if install_status_check "$profile" windows-apps; then exit 1; fi
   [[ ",$INSTALL_STATUS_MISSING," == *",com.usebottles.bottles,"* ]]
   install_status_check "$profile" all-tools
@@ -350,8 +342,17 @@ if install_status_check dev windows-apps; then exit 1; fi
 [[ ",$INSTALL_STATUS_MISSING," == *",winetricks,"* ]]
 unset TEST_MISSING_PACKAGE
 export TEST_MISSING_TOOL=net.lutris.Lutris
-if install_status_check full windows-games; then exit 1; fi
+if install_status_check dev windows-games; then exit 1; fi
 [[ ",$INSTALL_STATUS_MISSING," == *",net.lutris.Lutris,"* ]]
 unset TEST_MISSING_TOOL
-install_status_check full windows-apps,windows-games
+install_status_check dev windows-apps,windows-games
 echo '[OK] inventario Windows, componentes ausentes e all-tools legado'
+
+source "$PROJECT_ROOT/lib/downloader-studio.sh"
+studio_installed() { return 1; }
+install_status_check dev all-tools
+if install_status_check dev downloader-studio; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,video-downloader-studio,* ]]
+studio_installed() { return 0; }
+install_status_check dev downloader-studio
+echo '[OK] Studio: inventario apenas quando registrado'

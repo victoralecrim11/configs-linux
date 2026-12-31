@@ -1,16 +1,28 @@
 # Linux clean: desenvolvimento isolado por projeto
 
-A partir desta revisão, **Premium** é visual; **Dev Fullstack** instala Git/gh, Python 3, curl, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME; Docker é opcional; **Full** combina os dois. Fontes, integração Flatpak, atalhos/gestos e a dock visual escolhida continuam. A dock gerenciada Cinnamon inicia no login X11; outros opcionais continuam manuais. Os SDKs e apps pesados saem da base. NVM continua para os projetos e CLIs que dependem dele; não instalamos mais uma versão nativa de Node sem solicitação. Runtimes Mise são instalados apenas quando você os pede.
+**Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. Temas, ícones, wallpaper e docks permanecem separados. A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
 
 ## Instalação
 
 ```bash
-bash install.sh --profile full --with-nix --with-vscode --dry-run
-bash install.sh --profile full --with-nix --with-vscode
-bash install.sh --verify-profile full
+bash install.sh --profile dev-fullstack --with-nix --with-vscode --dry-run
+bash install.sh --profile dev-fullstack --with-nix --with-vscode
+bash install.sh --verify-profile dev-fullstack
 ```
 
-`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev/Full também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-rider` instala JetBrains Rider nativo no HOME, sem Toolbox, daemon ou autostart; `--with-theia` instala Eclipse Theia IDE via AppImage oficial x86_64 e acrescenta JDK 21/Maven, sem ativar toda a stack nativa; consulte [uso e extensões Java](instalacao.md#eclipse-theia-para-java). `--with-windows-apps` instala Wine, Winetricks e Bottles em desktop x86_64; `--with-windows-games` adiciona Lutris e Heroic separadamente. [Detalhes](instalacao.md#aplicativos-e-jogos-windows). `--with-all-tools` inclui Rider, Theia e o módulo de aplicativos Windows em desktop conforme arquitetura e recupera o conjunto amplo anterior (sem jogos, Nix, Node da distro, navegadores ou Docker Desktop não solicitados). `--with-warp` instala a VPN Cloudflare WARP apenas quando solicitado; `--warp-only` instala somente o cliente. Não integra `--with-all-tools` nem registra/conecta automaticamente. Todos os demais comandos isolados continuam disponíveis.
+`--with-native-stack` instala PHP/Composer e .NET nativos; em Dev Fullstack também compiladores, Java 21, Maven e ferramentas Python. `--with-dotnet` seleciona o SDK/runtime .NET nativo (em vez de instalar uma cópia no HOME). `--with-ai` inclui as CLIs, apps de IA/notas, SDKs Google em venvs e IDEs Antigravity/Eclipse. `--with-docker`, `--with-virtualbox`, `--with-system-tools`, `--with-whatsie` e `--with-vscode` são independentes. `--with-rider` instala JetBrains Rider nativo no HOME, sem Toolbox, daemon ou autostart; `--with-theia` instala Eclipse Theia IDE via AppImage oficial x86_64 e acrescenta JDK 21/Maven, sem ativar toda a stack nativa; consulte [uso e extensões Java](instalacao.md#eclipse-theia-para-java). `--with-windows-apps` instala Wine, Winetricks e Bottles em desktop x86_64; `--with-windows-games` adiciona Lutris e Heroic separadamente. [Detalhes](instalacao.md#aplicativos-e-jogos-windows). `--with-all-tools` inclui Rider, Theia e o módulo de aplicativos Windows em desktop conforme arquitetura e recupera o conjunto amplo anterior (sem jogos, Nix, Node da distro, navegadores ou Docker Desktop não solicitados). `--with-warp` instala a VPN Cloudflare WARP apenas quando solicitado; `--warp-only` instala somente o cliente. Não integra `--with-all-tools` nem registra/conecta automaticamente. Todos os demais comandos isolados continuam disponíveis.
+
+### Video Downloader Studio
+
+O módulo `--with-downloader-studio` instala o pacote nativo do [Video Downloader Studio](https://github.com/victoralecrim11/video-downloader-studio) pelo repositório assinado do projeto (fingerprint `A082E68B63055EDF5AAA062957FFA837E15AB2FA`). É incluído em novas execuções de `--with-all-tools` em desktop x86_64 compatível. Não faz parte da base clean.
+
+```bash
+bash install.sh --with-downloader-studio --dry-run
+bash install.sh --with-downloader-studio
+bash install.sh --verify-profile dev-fullstack
+```
+
+Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS, Fedora 44 (somente x86_64, sessão gráfica detectada). Outras combinações recebem aviso; nenhum pacote de outra distro é forçado. APT usa Signed-By, Pacman exige assinatura e atualização completa, DNF usa gpgcheck e repo_gpgcheck. O instalador preserva instalações e fontes existentes; se já houver uma fonte mas o app estiver ausente, revise-a e instale pelo gerenciador nativo. Não abre o programa, instala extensão, autentica contas nem configura autostart. Os motores externos podem ser instalados pela aba Configurações do Studio. Use somente conteúdo autorizado. [Documentação do repositório assinado](https://github.com/victoralecrim11/video-downloader-studio/blob/main/docs/LINUX-REPOSITORIES.md).
 
 ## Mise (sem daemon nem sudo)
 
@@ -27,7 +39,7 @@ Para projetos reproduzíveis, grave versões no `mise.toml` do projeto e revise/
 
 ## SDK .NET 10 (C# / ASP.NET, sem repositório adicional)
 
-Dev/Full reutilizam SDK 10 funcional com os runtimes .NET/ASP.NET Core se já existir. Caso contrário, baixam o SDK LTS oficial para `~/.dotnet` sem sudo; o SDK inclui os dois runtimes. Não instalamos SDKs sem suporte ou versões duplicadas por padrão. Com `--with-dotnet11`, também instalamos o SDK .NET 11 STS e seus runtimes lado a lado no HOME; 10 LTS continua a base. .NET 8 e 9 estão fora do suporte oficial desde novembro de 2026. O instalador não sobrescreve links do usuário; se preciso, adicione o diretório apenas à sessão:
+Dev Fullstack reutiliza SDK 10 funcional com os runtimes .NET/ASP.NET Core se já existir. Caso contrário, baixam o SDK LTS oficial para `~/.dotnet` sem sudo; o SDK inclui os dois runtimes. Não instalamos SDKs sem suporte ou versões duplicadas por padrão. Com `--with-dotnet11`, também instalamos o SDK .NET 11 STS e seus runtimes lado a lado no HOME; 10 LTS continua a base. .NET 8 e 9 estão fora do suporte oficial desde novembro de 2026. O instalador não sobrescreve links do usuário; se preciso, adicione o diretório apenas à sessão:
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"

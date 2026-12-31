@@ -68,7 +68,7 @@ if out="$(env -u XDG_SESSION_TYPE -u XDG_CURRENT_DESKTOP \
 fi
 grep -q 'XDG_SESSION_TYPE=<ausente>' <<< "$out"
 grep -q 'Socket Wayland: ausente ou inacessivel' <<< "$out"
-grep -q 'A instalacao Premium nao deve continuar' <<< "$out"
+grep -q 'A personalizacao grafica nao deve continuar' <<< "$out"
 echo "[OK] diagnostico sem sessao Wayland e sem sudo"
 # Caminho positivo: um socket Unix simulado representa um Wayland disponivel
 # para o teste. Nenhuma aplicacao grafica e iniciada.
@@ -92,25 +92,25 @@ with tempfile.TemporaryDirectory() as d:
         sock.close()
 PY
 echo "[OK] sessao KDE Wayland com socket valido reconhecida"
-out="$(bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/ubuntu-26.04.os-release")"
+out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/ubuntu-26.04.os-release")"
 grep -q 'Backend: ubuntu' <<< "$out"
-grep -q 'PPA isac322/krema' <<< "$out"
-echo "[OK] Ubuntu 26.04 + Premium"
-out="$(bash "$ROOT/install.sh" --dry-run --profile full --with-dotnet --with-vscode --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
+! grep -q 'PPA isac322/krema' <<< "$out"
+echo "[OK] Ubuntu 26.04 + Dev Fullstack"
+out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --with-dotnet --with-vscode --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Backend: debian' <<< "$out"
-grep -q 'OBS Debian_13' <<< "$out"
+! grep -q 'OBS Debian_13' <<< "$out"
 grep -q 'packages-microsoft-prod.deb' <<< "$out"
-echo "[OK] Debian 13 + Full"
-out="$(bash "$ROOT/install.sh" --dry-run --profile visual --os-release "$ROOT/tests/fixtures/ubuntu-26.04.os-release")"
-grep -q 'Perfil: premium' <<< "$out"
-echo "[OK] alias visual"
+echo "[OK] Debian 13 + Dev Fullstack"
+out="$(bash "$ROOT/install.sh" --dry-run --os-release "$ROOT/tests/fixtures/ubuntu-26.04.os-release")"
+grep -q 'Perfil: dev-fullstack' <<< "$out"
+echo "[OK] perfil unico por padrao"
 out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --with-node --with-docker --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Modulos solicitados: node,docker' <<< "$out"
 grep -q 'Perfil: dev-fullstack' <<< "$out"
 alias_out="$(bash "$ROOT/install.sh" --dry-run --profile dev --os-release "$ROOT/tests/fixtures/debian-13.os-release")"
 grep -q 'Perfil: dev-fullstack' <<< "$alias_out"
 echo "[OK] dev-fullstack com alias dev e extras"
-out="$(bash "$ROOT/install.sh" --dry-run --profile premium --os-release "$ROOT/tests/fixtures/fedora-45.os-release")"
+out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/fedora-45.os-release")"
 grep -q 'Backend: fedora' <<< "$out"
 out="$(bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --os-release "$ROOT/tests/fixtures/debian-12.os-release")"
 grep -q 'Backend: debian' <<< "$out"
@@ -121,11 +121,10 @@ fi
 echo "[OK] override de distro permitido somente em simulacao"
 # LMDE e Mint usam Cinnamon sem Krema/Discover.
 for fixture in lmde-7 mint-22.3; do
-  for profile in dev-fullstack premium full; do
+  for profile in dev-fullstack; do
     out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     grep -q 'Mint Software Manager' <<< "$out"
     if grep -qE 'Krema|Discover' <<< "$out"; then echo "[ERRO] backend Cinnamon usou KDE" >&2; exit 1; fi
-    if [[ "$profile" != dev-fullstack ]]; then grep -q 'Premium Cinnamon: Plank' <<< "$out"; fi
   done
 done
 for name in cinnamon-macos cinnamon-sweet cinnamon-catppuccin cinnamon-minimalist cinnamon-windows11 cinnamon-classic; do
@@ -142,13 +141,13 @@ if bash "$ROOT/scripts/perfis-cinnamon.sh" aplicar bash scripts/perfis-cinnamon.
 bash "$ROOT/scripts/perfis-cinnamon.sh" --dry-run aplicar cinnamon-minimalist
 bash "$ROOT/scripts/perfis-cinnamon.sh" --help | grep -q "cinnamon-classic"
 for fixture in ubuntu-26.04 debian-13 lmde-7 mint-22.3 cachyos; do
-  for profile in premium dev-fullstack full; do
+  for profile in dev-fullstack; do
     out="$(bash "$ROOT/install.sh" --dry-run --profile "$profile" --os-release "$ROOT/tests/fixtures/$fixture.os-release")"
     ! grep -Fq '.NET SDK 10, .NET Runtime 10 e ASP.NET Core Runtime 10' <<< "$out"
     if grep -Eiq 'distrobox|Catalogo Developer:.*podman' <<< "$out"; then exit 1; fi
   done
 done
-bash "$ROOT/install.sh" --dry-run --profile premium --with-dotnet --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null
+bash "$ROOT/install.sh" --dry-run --profile dev-fullstack --with-dotnet --os-release "$ROOT/tests/fixtures/debian-13.os-release" >/dev/null
 bash "$ROOT/scripts/catalogo-visual-kde.sh" instalar windows11-modern --dry-run | grep -q 'dock=off'
 echo "[OK] .NET opcional e Windows 11 KDE"
 echo "[OK] Cinnamon: perfis, dry-run, argumentos duplicados e isolamento KDE"
@@ -184,3 +183,5 @@ bash "$ROOT/tests/desktop-restore-smoke.sh"
 bash "$ROOT/tests/clean-profile-smoke.sh"
 echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."
 
+
+bash "$ROOT/tests/downloader-studio-smoke.sh"

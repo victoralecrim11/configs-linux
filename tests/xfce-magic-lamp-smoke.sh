@@ -14,7 +14,7 @@ for mode in on off status; do
   grep -q 'SIMULACAO' <<< "$out"
 done
 [[ ! -e "$tmp/state" && ! -e "$tmp/config" ]]
-if run --xfce-magic-lamp on --profile full >/dev/null 2>&1; then exit 1; fi
+if run --xfce-magic-lamp on --profile dev-fullstack >/dev/null 2>&1; then exit 1; fi
 for desktop in Cinnamon KDE GNOME; do
   if XDG_CURRENT_DESKTOP="$desktop" XDG_SESSION_TYPE=x11 DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS=fixture \
     bash "$ROOT/install.sh" --os-release "$fixture" --dry-run --xfce-magic-lamp on >/dev/null 2>&1; then exit 1; fi
@@ -23,7 +23,7 @@ if XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_TYPE=wayland DISPLAY=:99 DBUS_SESSION_BU
   bash "$ROOT/install.sh" --os-release "$fixture" --dry-run --xfce-magic-lamp on >/dev/null 2>&1; then exit 1; fi
 if XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_TYPE=x11 DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS=fixture \
   bash "$ROOT/install.sh" --os-release "$ROOT/tests/fixtures/lmde-7.os-release" --dry-run --xfce-magic-lamp on >/dev/null 2>&1; then exit 1; fi
-grep -q 'Magic Lamp opcional' <<< "$(run --profile full)"
+! grep -q 'Magic Lamp opcional' <<< "$(run --profile dev-fullstack)"
 echo '[OK] XFCE: dry-run sem escrita; bloqueios de desktop, Wayland, LMDE e perfil combinado'
 # Schemas isolados exercitam Gio real sem tocar no dconf do usuario.
 mkdir -p "$tmp/schemas"

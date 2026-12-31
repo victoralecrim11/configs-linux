@@ -68,7 +68,7 @@ MESH=0 FAIL_REPO=1
 fixture="$ROOT/tests/fixtures/lmde-7.os-release"
 out="$(bash "$ROOT/install.sh" --warp-only --dry-run --os-release "$fixture")"
 grep -q 'APT GA (trixie)' <<< "$out"
-for profile in premium dev-fullstack full; do
+for profile in dev-fullstack; do
   out="$(bash "$ROOT/install.sh" --profile "$profile" --with-warp --dry-run --os-release "$fixture")"
   grep -q 'APT GA (trixie)' <<< "$out"
   out="$(bash "$ROOT/install.sh" --profile "$profile" --dry-run --os-release "$fixture")"
@@ -76,6 +76,6 @@ for profile in premium dev-fullstack full; do
 done
 out="$(bash "$ROOT/install.sh" --warp-only --dry-run --os-release "$ROOT/tests/fixtures/cachyos.os-release" 2>&1)"
 grep -q 'sem repositorio oficial' <<< "$out"
-! bash "$ROOT/install.sh" --warp-only --profile full --dry-run >/dev/null 2>&1
+! bash "$ROOT/install.sh" --warp-only --profile dev-fullstack --dry-run >/dev/null 2>&1
 ! bash "$ROOT/install.sh" --with-warp --detect --dry-run >/dev/null 2>&1
 echo "[OK] WARP: suporte, opt-in, dry-run, instalacao simulada e preservacao"

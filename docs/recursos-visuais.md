@@ -2,21 +2,13 @@
 
 Este guia descreve os recursos **efetivamente integrados** ao instalador atual do `configs-linux`. Consulte também [Perfis visuais](perfis-visuais.md), [Instalação](instalacao.md) e [Soluções de problemas](solucao-de-problemas.md).
 
-## Premium e Full
+## Personalização independente
 
-O perfil `premium` configura o KDE Plasma com **Breeze Dark**, ícones **Papirus Dark**, wallpaper gerado pelo instalador, painel configurado e dock Krema. O perfil `full` executa o Premium e inclui as ferramentas do perfil de desenvolvimento.
+Dev Fullstack preserva layout, wallpaper e ícones, aplicando preferência escura nas sessões suportadas. Para temas e docks use os [presets visuais](perfis-visuais.md); nenhum preset é instalado pelo perfil.
 
-```bash
-cd ~/configs-linux
-bash install.sh --profile premium --dry-run
-bash install.sh --profile premium
-```
+## Ajustes KDE opcionais
 
-O instalador Premium também chama `scripts/efeito-lampada-magica.sh` para tentar ativar o efeito nativo de minimização do KWin. A ativação visual depende da versão do KWin e deve ser testada na sessão.
-
-## Ajustes exclusivos do Full
-
-Além do Premium, `full` chama `lib/full-visual.sh`: decoração **Plastik**, wallpaper original **Nuvole** (identificado pelos metadados em `/usr/share/wallpapers/Next/`, quando disponível) e ocultação automática do painel KDE.
+O script independente de ajustes KDE configura decoração Plastik, wallpaper Nuvole quando disponível e ocultação automática do painel KDE.
 
 Para reaplicar somente esses ajustes:
 

@@ -5,9 +5,9 @@ export XDG_CURRENT_DESKTOP=KDE
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ROOT/tests/fixtures/cachyos.os-release"
 
-result="$(bash "$ROOT/install.sh" --profile full --dry-run --os-release "$FIXTURE")"
+result="$(bash "$ROOT/install.sh" --profile dev-fullstack --dry-run --os-release "$FIXTURE")"
 grep -q 'Backend: cachyos' <<< "$result"
-grep -q 'Krema: AUR' <<< "$result"
+! grep -q 'Krema: AUR' <<< "$result"
 grep -q 'Pacman -Syu completo' <<< "$result"
 echo "[OK] CachyOS reconhecido; dry-run sem alteracoes"
 
@@ -57,6 +57,6 @@ fi
 [[ ! -f "$tmp/indisponivel" || "$(grep -c '^sudo ' "$tmp/indisponivel" || true)" == 0 ]]
 echo "[OK] bloqueio de pacote indisponivel antes de sudo"
 
-out="$(bash "$ROOT/install.sh" --profile full --dry-run --os-release "$ROOT/tests/fixtures/arch.os-release")"
+out="$(bash "$ROOT/install.sh" --profile dev-fullstack --dry-run --os-release "$ROOT/tests/fixtures/arch.os-release")"
 grep -q 'Backend: pacman' <<< "$out"
 echo "[OK] Arch generico usa backend Pacman"

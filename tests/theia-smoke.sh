@@ -52,7 +52,7 @@ if (MOCK_ARCH=aarch64; setup_theia); then exit 1; fi
 [[ "$(developer_packages theia,native-stack | grep -Ec '^openjdk-21-jdk$|^maven$')" == 2 ]]
 if developer_packages none | grep -Eq '^openjdk|^maven$'; then exit 1; fi
 if developer_packages theia | grep -Eq '^pipx$|^build-essential$'; then exit 1; fi
-for profile in dev-fullstack full; do
+for profile in dev-fullstack; do
   out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-theia --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -Fq 'Eclipse Theia: AppImage oficial' <<< "$out"
   grep -Fq 'Modulos solicitados: theia' <<< "$out"
@@ -61,7 +61,7 @@ done
 out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --profile dev-fullstack --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
 if grep -Fq 'Eclipse Theia: AppImage oficial' <<< "$out"; then exit 1; fi
 if [[ "$(command uname -m)" == x86_64 ]]; then
-  out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --profile full --with-all-tools --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
+  out="$(XDG_CURRENT_DESKTOP=X-Cinnamon bash "$ROOT/install.sh" --profile dev-fullstack --with-all-tools --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
   grep -Fq 'Modulos solicitados: all-tools,theia' <<< "$out"
   grep -Fq 'Eclipse Theia: AppImage oficial' <<< "$out"
 fi
