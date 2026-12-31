@@ -104,6 +104,23 @@ Navegadores, CPU-X e demais apps compatíveis usam Flathub, sem adicionar feeds 
 
 Os backends e desktops têm disponibilidade variável de pacotes. Teste em VM; suporte adaptativo não garante homologação de todas as combinações.
 
+### Wallpaper e centralização da barra
+
+O perfil Dev Fullstack aplica por padrão a imagem escura com faixas vermelha e azul, incluída em `assets/dev-fullstack-wallpaper.png` (extraída do print do Victor, sem a barra). A imagem é copiada para o diretório de dados do usuário; não depende do clone, download, pacote ou daemon. O ajuste tenta Cinnamon X11, KDE Plasma Wayland e XFCE, somente com sessão gráfica e comandos nativos disponíveis. Os modos de instalação isolada não alteram o wallpaper.
+
+Para aplicar somente o wallpaper ou centralizar o painel nativo do Cinnamon (sem instalar dock), execute no terminal gráfico, sem sudo:
+
+```bash
+bash scripts/wallpaper-dev.sh --dry-run
+bash scripts/wallpaper-dev.sh --apply
+bash scripts/wallpaper-dev.sh --restore # Cinnamon: fundo anterior
+bash scripts/centralizar-barra-cinnamon.sh --dry-run
+bash scripts/centralizar-barra-cinnamon.sh --apply
+bash scripts/centralizar-barra-cinnamon.sh --restore
+```
+
+A centralização é opcional: move menu, lançadores e lista de janelas para o centro, preserva os demais applets, tamanho, posição e IDs. Requer painel horizontal único, menu e lista de janelas nativos. O backup específico permite desfazer a centralização sem restaurar temas; layouts multipainel são preservados. Use `--status` para ver applets. Não altera a dock nem instala serviços. No KDE Plasma, o script existente `bash scripts/centralizar-barra-kde.sh --aplicar` continua disponível.
+
 ## Comandos úteis
 
 ```bash

@@ -4,7 +4,7 @@ Este guia descreve os recursos **efetivamente integrados** ao instalador atual d
 
 ## Personalização independente
 
-Dev Fullstack preserva layout, wallpaper e ícones, aplicando preferência escura nas sessões suportadas. Para temas e docks use os [presets visuais](perfis-visuais.md); nenhum preset é instalado pelo perfil.
+Dev Fullstack preserva layout e ícones, aplica o wallpaper padrão local e a preferência escura nas sessões suportadas. Para aplicar só o fundo ou centralizar a barra Cinnamon com backup, veja o [README](../README.md#wallpaper-e-centralização-da-barra). Para temas e docks use os [presets visuais](perfis-visuais.md); nenhum preset é instalado pelo perfil.
 
 ## Ajustes KDE opcionais
 
