@@ -22,6 +22,8 @@ bash install.sh --profile dev-fullstack --dry-run
 
 A verificação mostra quantos pacotes básicos estão instalados e quais faltam. Os extras são verificados quando foram solicitados e registrados em uma instalação. Os pacotes Flatpak/Discover são comuns a todos os perfis; em desktop, quando selecionado, o inventário também verifica Whatsie (`whatsie-flatpak`) nos escopos de usuário e sistema, mas `--status` e `--verify-profile` não verificam a existência do remoto Flathub nem a disponibilidade efetiva da fonte no Discover. Para isso, execute `flatpak remotes --show-details` e confira a seção **Fontes** do Discover.
 
+Novos registros usam `chrome-flatpak`, `edge-flatpak`, `firefox-flatpak`, `vscode-flatpak` e `system-tools-flatpak` para verificar os IDs exatos em ambos os escopos. Registros anteriores com `chrome`, `edge` ou `system-tools` continuam auditando os respectivos pacotes nativos. A instalação isolada de navegadores não grava estado de perfil; use `flatpak list --app`.
+
 Os presets visuais Sweet, Layan e Breeze **não entram na contagem de pacotes**; são snapshots independentes. Por padrão não são registrados pelo `install.sh`: use `bash scripts/catalogo-visual-kde.sh instalar-todos`. Para saber quais existem, rode `bash scripts/catalogo-visual-kde.sh listar` e `bash scripts/perfis-kde.sh listar`.
 
 ## Registro automático de cada etapa

@@ -128,7 +128,9 @@ bash install.sh --profile dev-fullstack --with-node --with-docker --with-vscode
 - `--with-dotnet11`: inclui também o SDK .NET 11 STS no HOME em Dev Fullstack.
 - `--with-dotnet`: seleciona .NET 10 nativo no perfil, como alternativa à instalação no HOME.
 - `--with-rider`: instala a versão estável do JetBrains Rider pelo tarball oficial (x86_64/ARM64), valida SHA-256 e extrai em `~/.local/opt/configs-linux-rider`. Cria atalhos de menu/CLI no usuário, preserva instalações existentes e não inicia a IDE. Também incluído em `--with-all-tools` em desktop; não altera registros legados. Gratuito para uso não comercial; use a licença apropriada no trabalho. Se o SDK .NET isolado não for detectado, selecione o executável .NET nas configurações de Toolset do Rider. [Requisitos oficiais](https://www.jetbrains.com/help/rider/Installation_guide.html).
-- `--with-vscode`: instala VS Code em Dev Fullstack (inclusive headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
+- `--with-vscode`: instala VS Code nativo em Dev Fullstack (inclusive headless). No APT, usa feed Microsoft após confirmação; no CachyOS, usa pacote nativo ou AUR com consentimento.
+- `--with-vscode-flatpak`: alternativa comunitária, sem instalar VS Code nativo, inclusive com `--with-all-tools`. Não use junto de `--with-vscode`.
+- `--with-chrome`, `--with-edge`, `--with-firefox`: navegadores somente via Flathub, sem remover cópias nativas. Veja [Flatpak-first](clean-dev.md#aplicativos-isolados-flatpak-first).
 
 Os extras **não** são instalados implicitamente no perfil Dev Fullstack. Isso evita adicionar serviços e repositórios que você talvez não queira. Pacotes indisponíveis são informados e instalações APT com remoção de dependências são bloqueadas.
 
@@ -140,7 +142,7 @@ Dev Fullstack instala Flatpak e a loja da distribuição. No Debian/Kubuntu: `fl
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 ```
 
-A configuração é idempotente e não instala apps Flatpak automaticamente. Reabra a loja. No CachyOS, use Package Installer 2.0 ou posterior e habilite o suporte Flatpak nas configurações, se necessário; para atualizar, execute `sudo pacman -Syu`. faça logout/login para atualizar integrações de sessão.
+A configuração é idempotente e instala apps Flatpak somente quando os extras correspondentes são selecionados. Reabra a loja. No CachyOS, use Package Installer 2.0 ou posterior e habilite o suporte Flatpak nas configurações, se necessário; para atualizar, execute `sudo pacman -Syu`. faça logout/login para atualizar integrações de sessão.
 
 ```bash
 flatpak remotes --show-details

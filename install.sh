@@ -120,6 +120,10 @@ WITH_THEIA=0
 WITH_CHROME=0
 # Solicita Microsoft Edge.
 WITH_EDGE=0
+# Firefox em Flatpak, opcional, sem substituir a copia nativa.
+WITH_FIREFOX=0
+# Alternativa comunitaria VS Code via Flathub.
+WITH_VSCODE_FLATPAK=0
 # Instala somente os navegadores solicitados.
 BROWSERS_ONLY=0
 # Mostra a plataforma detectada e encerra sem instalar.
@@ -174,11 +178,13 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --optimize-ram      Revisar RAM e desabilitar grupo opcional no boot, com confirmacao
   --with-dotnet11     SDK .NET 11 STS no HOME (adicional)
   --with-dotnet       Usar .NET 10 nativo em vez do SDK no HOME
-  --with-vscode       Incluir VS Code
+  --with-vscode       Incluir VS Code nativo
+  --with-vscode-flatpak  VS Code via Flathub comunitario (sandbox; alternativa ao nativo)
   --with-rider        Incluir JetBrains Rider no HOME
   --with-theia        Incluir Eclipse Theia (x86_64), JDK 21 e Maven
-  --with-chrome       Google Chrome (opcional)
-  --with-edge         Microsoft Edge (opcional)
+  --with-chrome       Google Chrome via Flatpak (opcional)
+  --with-edge         Microsoft Edge via Flatpak (opcional)
+  --with-firefox      Mozilla Firefox via Flatpak (opcional)
   --browsers-only    Instalar somente os navegadores escolhidos, sem aplicar perfil
   --os-release FILE   Apenas com --dry-run: testar a deteccao com fixture
   -h, --help          Ajuda
@@ -256,6 +262,8 @@ while (($#)); do
     --with-theia) WITH_THEIA=1; shift ;;
     --with-chrome) WITH_CHROME=1; shift ;;
     --with-edge) WITH_EDGE=1; shift ;;
+    --with-firefox) WITH_FIREFOX=1; shift ;;
+    --with-vscode-flatpak) WITH_VSCODE_FLATPAK=1; shift ;;
     --browsers-only) BROWSERS_ONLY=1; shift ;;
     --with-visual-presets) die "Presets visuais sao independentes: use scripts/perfis-kde.sh ou scripts/perfis-cinnamon.sh." ;;
     --os-release) (($#>=2)) || die "Falta caminho."; OS_RELEASE_FILE="$2"; shift 2 ;;
@@ -268,17 +276,26 @@ done
 case "$PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido: $PROFILE. Use dev-fullstack." ;; esac
 case "$VERIFY_PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido em --verify-profile: use dev-fullstack." ;; esac
 
+(( !WITH_VSCODE || !WITH_VSCODE_FLATPAK )) || die "Escolha --with-vscode ou --with-vscode-flatpak, nao ambos."
+
 if (( WARP_ONLY )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
-    (( !WITH_WARP && !WITH_DOWNLOADER_STUDIO && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
+    (( !WITH_WARP && !WITH_DOWNLOADER_STUDIO && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
 fi
 
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WARP || WITH_DOWNLOADER_STUDIO || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
+if (( WITH_VSCODE_FLATPAK || WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_WARP || WITH_DOWNLOADER_STUDIO || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
+  fi
+fi
+# O modo de navegadores nao aceita consultas de estado, e flags de navegadores
+# nao devem ser ignoradas silenciosamente por consultas somente leitura.
+if (( BROWSERS_ONLY || WITH_CHROME || WITH_EDGE || WITH_FIREFOX )); then
+  if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES )) || [[ -n "$VERIFY_PROFILE" ]]; then
+    die "Selecao de navegadores exige uma instalacao, nao uma consulta."
   fi
 fi
 if (( INTERACTIVE && YES )); then die "--interactive e --yes sao mutuamente exclusivos."; fi
@@ -305,7 +322,7 @@ if (( RESTORE_DESKTOP )); then
     (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
        !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
        !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
-       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE )) ||
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) ||
     die "--restore-desktop deve ser usado isoladamente (aceita --dry-run)."
   restore_args=()
   # Se a simulação estiver ativa, mantém a operação sem escrita; não avance para a instalação real.
@@ -340,7 +357,7 @@ if [[ -n "$XFCE_TASKBAR" ]]; then
     (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
        !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
        !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
-       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE )) ||
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) ||
     die "--xfce-taskbar deve ser usado isoladamente (aceita --dry-run)."
   taskbar_args=("$XFCE_TASKBAR")
   # Se a simulação estiver ativa, mantém a operação sem escrita; não avance para a instalação real.
@@ -354,7 +371,7 @@ if [[ -n "$XFCE_MAGIC_LAMP" ]]; then
     (( !YES && !INTERACTIVE && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
        !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY &&
        !FIX_WINDOW_BUTTONS && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
-       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE )) ||
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) ||
     die "--xfce-magic-lamp deve ser usado isoladamente (aceita --dry-run)."
   detect_platform "$OS_RELEASE_FILE" || die "Plataforma nao reconhecida."
   DESKTOP_KIND="$(detect_desktop)"
@@ -366,7 +383,7 @@ if (( FIX_WINDOW_BUTTONS )); then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
        !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !WITH_NODE && !WITH_DOCKER &&
-       !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE )) ||
+       !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) ||
     die "--fix-window-buttons deve ser usado isoladamente (aceita --dry-run)."
   # Se a simulação estiver ativa, mantém a operação sem escrita; não avance para a instalação real.
   if (( DRY_RUN )); then
@@ -381,7 +398,7 @@ if (( LEAN_STARTUP_ONLY )); then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" && -z "$RAM_MODE" ]] &&
     (( !YES && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY &&
        !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP &&
-       !WITH_DOTNET && !WITH_VSCODE && !WITH_CHROME && !WITH_EDGE )) ||
+       !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) ||
     die "--lean-startup deve ser usado isoladamente (aceita --dry-run)."
   # Valida a dependência executável antes de prosseguir; o status da consulta decide a ação
   # seguinte.
@@ -413,8 +430,8 @@ info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
 if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" ]] &&
     (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY &&
-       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE &&
-       !WITH_CHROME && !WITH_EDGE )) || die "Modo de ferramentas/RAM deve ser usado isoladamente."
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK &&
+       !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) || die "Modo de ferramentas/RAM deve ser usado isoladamente."
   if [[ -n "$RAM_MODE" ]]; then
     # Verifica a expressão numérica antes de entrar nas próximas etapas.
     (( !TOOLS_ONLY && !YES )) || die "Modo RAM nao aceita --tools-only nem --yes."
@@ -431,7 +448,7 @@ if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
   fi
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
-  system_tools_plan
+  system_tools_plan system-tools-flatpak
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( !DRY_RUN )) || exit 0
   # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
@@ -443,12 +460,15 @@ if (( TOOLS_ONLY )) || [[ -n "$RAM_MODE" ]]; then
   confirm "Instalar somente ferramentas de sistema?" || die "Instalacao cancelada."
   # Solicita/renova a autenticação sudo antes das ações administrativas necessárias.
   sudo -v || die "Autenticacao administrativa falhou."
-  setup_system_tools
+  setup_system_tools system-tools-flatpak || die "Ferramentas de sistema incompletas."
   missing_tools=()
   # Percorre registros linha por linha sem dividir caminhos ou valores por espaços.
   while IFS= read -r pkg; do
     has_package "$pkg" || missing_tools+=("$pkg")
-  done < <(system_tools_packages)
+  done < <(system_tools_packages system-tools-flatpak)
+  while IFS= read -r app_id; do
+    flatpak_app_installed "$app_id" || missing_tools+=("$app_id")
+  done < <(profile_flatpak_ids system-tools-flatpak)
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( ${#missing_tools[@]} == 0 )) || die "Ferramentas ausentes: ${missing_tools[*]}"
   exit 0
@@ -458,8 +478,8 @@ fi
 if (( VIRTUALBOX_ONLY )); then
   [[ -z "$PROFILE" && -z "$VERIFY_PROFILE" ]] &&
     (( !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !DOCKER_ONLY && !BROWSERS_ONLY &&
-       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE &&
-       !WITH_CHROME && !WITH_EDGE )) || die "--virtualbox-only deve ser usado isoladamente."
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK &&
+       !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) || die "--virtualbox-only deve ser usado isoladamente."
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
   virtualbox_plan
@@ -527,7 +547,7 @@ fi
 # Seleciona exclusivamente o módulo Docker, com plano e confirmação.
 if (( DOCKER_ONLY )); then
   # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
-  [[ -z "$PROFILE" ]] && (( !BROWSERS_ONLY && !WITH_NODE && !WITH_VSCODE && !WITH_DOTNET && !WITH_CHROME && !WITH_EDGE )) || die "--docker-only nao aceita perfil nem outros extras."
+  [[ -z "$PROFILE" ]] && (( !BROWSERS_ONLY && !WITH_NODE && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_DOTNET && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX )) || die "--docker-only nao aceita perfil nem outros extras."
   docker_plan
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( !DRY_RUN )) || exit 0
@@ -545,12 +565,12 @@ if (( DOCKER_ONLY )); then
   exit $?
 fi
 
-# Instala só os navegadores selecionados e aplica a política de início manual.
+# Instala so os navegadores selecionados, sem alterar preferencias ou startup.
 if (( BROWSERS_ONLY )); then
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
-  (( WITH_CHROME || WITH_EDGE )) || die "--browsers-only exige --with-chrome e/ou --with-edge."
+  (( WITH_CHROME || WITH_EDGE || WITH_FIREFOX )) || die "--browsers-only exige --with-chrome, --with-edge ou --with-firefox."
   # Barreira de segurança: condições inválidas encerram a operação antes das próximas alterações.
-  [[ -z "$PROFILE" ]] && (( !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_VSCODE && !WITH_DOTNET )) || die "--browsers-only nao aceita perfil nem outros extras."
+  [[ -z "$PROFILE" ]] && (( !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_DOTNET )) || die "--browsers-only nao aceita perfil nem outros extras."
   browser_plan
   # Verifica a expressão numérica antes de entrar nas próximas etapas.
   (( !DRY_RUN )) || exit 0
@@ -561,10 +581,8 @@ if (( BROWSERS_ONLY )); then
   require_cmd sudo
   # Solicita autorização no modo apropriado antes de prosseguir com a alteração.
   confirm "Instalar somente os navegadores selecionados?" || die "Instalacao cancelada."
-  # Solicita/renova a autenticação sudo antes das ações administrativas necessárias.
-  sudo -v || die "Autenticacao administrativa falhou."
+  # O helper solicita sudo apenas quando o motor ou escopo sistema exigir.
   setup_requested_browsers
-  apply_lean_startup
   exit $?
 fi
 
@@ -617,7 +635,8 @@ if (( DRY_RUN )); then
     info "Nix: instalador oficial multiusuario, /nix, daemon systemd e flakes; sem instalar pacotes globais."
   fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-  if profile_has "$REQUESTED_EXTRAS" vscode; then info "VS Code (opcional)."; fi
+  if profile_has "$REQUESTED_EXTRAS" vscode; then info "VS Code nativo (opcional)."; fi
+  if profile_has "$REQUESTED_EXTRAS" vscode-flatpak; then info "VS Code via Flathub comunitario (com.visualstudio.code); SDKs, terminal e extensoes no sandbox."; fi
   if profile_has "$REQUESTED_EXTRAS" rider; then info "JetBrains Rider: tarball oficial no HOME, SHA-256, sem autostart."; fi
   if profile_has "$REQUESTED_EXTRAS" theia; then info "Eclipse Theia: AppImage oficial x86_64 no HOME, SHA-512, JDK 21 e Maven, sem autostart."; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
@@ -629,7 +648,7 @@ if (( DRY_RUN )); then
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$REQUESTED_EXTRAS" warp; then warp_plan; fi
   if profile_has "$REQUESTED_EXTRAS" downloader-studio; then studio_plan; fi
-  if profile_has "$REQUESTED_EXTRAS" system-tools; then system_tools_plan; fi
+  if profile_has "$REQUESTED_EXTRAS" system-tools; then system_tools_plan "$REQUESTED_EXTRAS"; fi
   windows_compat_plan "$REQUESTED_EXTRAS"
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$REQUESTED_EXTRAS" native-stack; then info "PHP CLI, Composer e extensoes Laravel (stack nativa opcional)."; fi
@@ -717,13 +736,14 @@ install_failure_record() {
 trap 'install_failure_record "$?"' EXIT
 
 setup_developer "$REQUESTED_EXTRAS"
-(setup_requested_browsers) || warn "Navegadores opcionais incompletos; consulte --verify-profile."
-# Executa recursos comuns antes de validar o resultado final.
+# Prepara Flathub antes dos aplicativos graficos.
 setup_common_desktop "$REQUESTED_EXTRAS"
+(setup_requested_browsers) || warn "Navegadores opcionais incompletos; consulte --verify-profile."
+if profile_has "$REQUESTED_EXTRAS" vscode-flatpak; then flatpak_install_app com.visualstudio.code || warn "VS Code Flatpak incompleto; consulte --verify-profile."; fi
 if profile_has "$REQUESTED_EXTRAS" downloader-studio; then setup_downloader_studio || warn "Video Downloader Studio incompleto; consulte --verify-profile."; fi
 if profile_has "$REQUESTED_EXTRAS" warp; then setup_warp || warn "Cloudflare WARP incompleto; consulte --verify-profile."; fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
-if profile_has "$REQUESTED_EXTRAS" system-tools; then setup_system_tools; fi
+if profile_has "$REQUESTED_EXTRAS" system-tools; then setup_system_tools "$REQUESTED_EXTRAS" || warn "Ferramentas de sistema incompletas; consulte --verify-profile."; fi
 # Flatpak/Flathub já foi preparado pelo módulo comum. Falhas são auditadas no inventário.
 if profile_has "$REQUESTED_EXTRAS" windows-apps || profile_has "$REQUESTED_EXTRAS" windows-games; then
   setup_windows_compat "$REQUESTED_EXTRAS" || warn "Compatibilidade Windows incompleta; confira --verify-profile e o log."

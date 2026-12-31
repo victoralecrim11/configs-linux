@@ -44,20 +44,31 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-nix` | Nix multiusuário (daemon e store) |
 | `--with-native-stack` / `--with-dotnet` | Ferramentas nativas ou .NET 10 nativo |
 | `--with-dotnet11` | SDK .NET 11 adicional no HOME |
-| `--with-ai` / `--with-vscode` | CLIs IA, SDKs, apps Dev/IA ou VS Code |
+| `--with-ai` / `--with-vscode` | CLIs IA, SDKs, apps Dev/IA ou VS Code nativo |
+| `--with-vscode-flatpak` | VS Code via Flathub comunitário (alternativa ao nativo) |
 | `--with-docker` / `--with-docker-desktop` | Engine, Compose, Buildx ou também Desktop |
 | `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-theia` | Eclipse Theia IDE (x86_64), JDK 21 e Maven |
 | `--with-downloader-studio` | Video Downloader Studio via repo assinado em desktop x86_64 compatível |
 | `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
-| `--with-system-tools` / `--with-whatsie` | Diagnóstico, hardware, Wine ou Whatsie |
+| `--with-system-tools` / `--with-whatsie` | Diagnóstico, CPU-X via Flatpak, Wine ou Whatsie |
 | `--with-windows-apps` | Wine, Winetricks e Bottles |
 | `--with-windows-games` | Lutris e Heroic (jogos Windows, opcional) |
-| `--with-chrome` / `--with-edge` / `--with-node` | Navegadores ou Node nativo |
+| `--with-chrome` / `--with-edge` / `--with-firefox` | Navegadores via Flatpak |
+| `--with-node` | Node/npm nativos (NVM já incluído na base) |
 | `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia, Studio e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
 Exemplo: `bash install.sh --profile dev-fullstack --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
+
+## Aplicativos isolados (Flatpak)
+
+```bash
+bash install.sh --browsers-only --with-chrome --with-edge --with-firefox --dry-run
+bash install.sh --browsers-only --with-chrome --with-edge --with-firefox
+```
+
+Navegadores, CPU-X e demais apps compatíveis usam Flathub, sem adicionar feeds APT dos navegadores. VS Code Flatpak é opt-in; o nativo continua recomendado para integração com SDKs e MCP. Nenhum navegador ou perfil existente é removido. Veja a [política Flatpak-first](docs/clean-dev.md#aplicativos-isolados-flatpak-first).
 
 ## Compatibilidade visual
 

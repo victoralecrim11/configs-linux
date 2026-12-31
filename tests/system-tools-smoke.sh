@@ -10,6 +10,7 @@ for backend in lmde mint debian ubuntu cachyos pacman fedora zypper; do
   for pkg in plocate ripgrep wine cpu-x gsmartcontrol fio smem; do
     grep -Fxq "$pkg" <<< "$packages"
   done
+  ! grep -Fxq cpu-x <<< "$(system_tools_packages system-tools-flatpak)"
 done
 DISTRO_BACKEND=cachyos
 [[ "$(package_resolve lm-sensors)" == lm_sensors ]]
@@ -21,11 +22,15 @@ for distro in lmde-7 mint-27 debian-13 cachyos fedora-45 opensuse; do
   for profile in dev-fullstack; do
     out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --profile "$profile" --with-system-tools --dry-run --os-release "$ROOT/tests/fixtures/$distro.os-release")"
     grep -q 'plocate ripgrep' <<< "$out"
-    grep -q 'wine cpu-x gsmartcontrol' <<< "$out"
+    grep -q 'wine gsmartcontrol' <<< "$out"
+    grep -q 'CPU-X via Flatpak' <<< "$out"
+    ! grep -E 'Ferramentas de sistema:.* cpu-x' <<< "$out"
   done
 done
 out="$(XDG_CURRENT_DESKTOP=Cinnamon bash "$ROOT/install.sh" --tools-only --dry-run --os-release "$ROOT/tests/fixtures/lmde-7.os-release")"
 grep -q 'plocate ripgrep' <<< "$out"
+grep -q 'CPU-X via Flatpak' <<< "$out"
+! grep -E 'Ferramentas de sistema:.* cpu-x' <<< "$out"
 ! bash "$ROOT/install.sh" --profile dev-fullstack --tools-only --dry-run >/dev/null 2>&1
 ! bash "$ROOT/install.sh" --optimize-ram --yes >/dev/null 2>&1
 echo '[OK] catalogo, perfis e modo isolado'
