@@ -55,8 +55,6 @@ install_status_requested_extras() {
   if (( ${WITH_CHROME:-0} )); then extras+=(chrome-flatpak); fi
   if (( ${WITH_EDGE:-0} )); then extras+=(edge-flatpak); fi
   if (( ${WITH_FIREFOX:-0} )); then extras+=(firefox-flatpak); fi
-  # Registros antigos continuam verificando CPU-X nativo.
-  if (( ${WITH_SYSTEM_TOOLS:-0} || ${WITH_ALL_TOOLS:-0} )); then extras+=(system-tools-flatpak); fi
   # Materializa o novo extra nos registros atuais sem mudar o inventário de all-tools antigo.
   if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_THEIA:-0} )) && [[ "${DESKTOP_KIND:-other}" != other && "$(uname -m)" == x86_64 ]]; then
     extras+=(theia)
@@ -69,6 +67,8 @@ install_status_requested_extras() {
   if (( ${WITH_ALL_TOOLS:-0} && ! ${WITH_DOWNLOADER_STUDIO:-0} )) && studio_backend >/dev/null; then
     extras+=(downloader-studio)
   fi
+  # Registros antigos continuam verificando CPU-X nativo.
+  if (( ${WITH_SYSTEM_TOOLS:-0} || ${WITH_ALL_TOOLS:-0} )); then extras+=(system-tools-flatpak); fi
   if (( ${#extras[@]} )); then
     local IFS=,
     printf '%s\n' "${extras[*]}"
