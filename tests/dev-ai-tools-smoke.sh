@@ -205,3 +205,11 @@ grep -Fxq 'npm install -g @twigpine/openclaude@latest' "$TEST_LOG"
 [[ ! -f "$NVM_DIR/lib/node_modules/@gitlawb/openclaude/package.json" ]]
 grep -qx keep "$HOME/.openclaude/session"
 echo '[OK] OpenClaude: migração de escopo, Node compatível e sessões preservadas'
+
+# Selecao individual nao migra OpenClaude nem instala as outras CLIs.
+rm -f "$NVM_DIR/bin/codex" "$NVM_DIR/bin/opencode" "$NVM_DIR/bin/gemini"
+: > "$TEST_LOG"
+setup_npm_ai_tools codex
+[[ -x "$NVM_DIR/bin/codex" && ! -e "$NVM_DIR/bin/opencode" && ! -e "$NVM_DIR/bin/gemini" ]]
+[[ "$(cat "$TEST_LOG")" == 'npm install -g @openai/codex' ]]
+echo '[OK] npm AI: somente CLI selecionada'

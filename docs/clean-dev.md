@@ -1,5 +1,7 @@
 # Linux clean: desenvolvimento isolado por projeto
 
+**Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha `--NOME-only` ou `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
+
 **Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. Temas, ícones, wallpaper e docks permanecem separados. A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
 
 ## Instalação

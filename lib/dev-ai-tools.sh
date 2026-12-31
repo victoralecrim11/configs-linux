@@ -158,10 +158,18 @@ setup_npm_ai_tools() (
   # Carrega funções/variáveis do módulo indicado no Bash desta execução.
   source "$NVM_DIR/nvm.sh" --no-use
   nvm use default >/dev/null || die "Node padrao indisponivel."
-  local executable package prefix failed=0
+  local executable package prefix failed=0 selected="${1:-all}"
+  case "$selected" in all|openclaude|codex|opencode|gemini) ;; *) return 2 ;; esac
   prefix="$(npm prefix -g)" || die "Prefixo npm global indisponivel."
-  if ! setup_openclaude_npm "$prefix"; then warn "OpenClaude incompleto; perfil parcial."; failed=1; fi
+  # Nao escrever pacotes globais fora do NVM no modo de uma unica CLI.
+  if [[ "$selected" != all && "$prefix" != "$NVM_DIR" && "$prefix" != "$NVM_DIR/"* ]]; then
+    warn "Prefixo npm fora do NVM; preservado."; return 1
+  fi
+  if [[ "$selected" == all || "$selected" == openclaude ]]; then
+    if ! setup_openclaude_npm "$prefix"; then warn "OpenClaude incompleto; perfil parcial."; failed=1; fi
+  fi
   while read -r executable package; do
+    [[ "$selected" == all || "$selected" == "$executable" ]] || continue
     if [[ -x "$prefix/bin/$executable" ]]; then
       info "$executable ja disponivel; instalacao preservada."
       continue

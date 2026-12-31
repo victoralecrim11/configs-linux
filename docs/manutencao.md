@@ -21,6 +21,7 @@ O ponto de entrada é `install.sh`. Os arquivos em `lib/` são módulos carregad
 | Detecção e gerenciadores | `lib/platform.sh`, `lib/pacman.sh` |
 | Política clean, extras e auditoria | `lib/profile-policy.sh`, `lib/install-status.sh`, `lib/isolated-dev.sh` |
 | Desenvolvimento e SDKs | `lib/dev.sh`, `lib/php-dev.sh`, `lib/google-dev.sh`, `lib/dev-ai-tools.sh` |
+| Instalações isoladas | `lib/only-tools.sh` (catálogo, plano e despacho); `tests/only-tools-smoke.sh` |
 | Apps e contêineres | `lib/browsers.sh`, `lib/docker.sh`, `lib/virtualbox.sh`, `lib/lm-studio.sh`, `lib/flatpak-discover.sh` |
 | Desktop comum e visual | `lib/common-desktop.sh`, `lib/full-visual.sh`, `lib/kde-*.sh`, `lib/cinnamon-*.sh` |
 | Perfis, dock e restauração | `scripts/perfis-kde.sh`, `scripts/perfis-cinnamon.sh`, `scripts/xfce-taskbar.sh`, `scripts/catalogo-visual-kde.sh` |

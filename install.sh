@@ -50,6 +50,8 @@ source "$PROJECT_ROOT/lib/system-tools.sh"
 source "$PROJECT_ROOT/lib/windows-compat.sh"
 # Carrega funções/variáveis do módulo indicado no Bash desta execução.
 source "$PROJECT_ROOT/lib/xfce-magic-lamp.sh"
+# Catalogo de instalacoes isoladas.
+source "$PROJECT_ROOT/lib/only-tools.sh"
 
 # Simulação: se 1, não faz instalações ou escritas.
 DRY_RUN=0
@@ -85,6 +87,8 @@ WITH_WARP=0
 WITH_DOWNLOADER_STUDIO=0
 # Modo isolado: instala somente o Studio, sem aplicar perfil.
 DOWNLOADER_STUDIO_ONLY=0
+ONLY_TOOL=""
+ONLY_LIST=0
 WARP_ONLY=0
 # Ativa o conjunto amplo de extras legados; Nix continua opt-in.
 WITH_ALL_TOOLS=0
@@ -165,6 +169,9 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --with-whatsie      Whatsie via Flatpak
   --with-downloader-studio  Video Downloader Studio (desktop x86_64, repositorio assinado)
   --downloader-studio-only  Instalar somente o Studio e dependencias obrigatorias, sem aplicar perfil
+  --install-only NOME  Instalar uma ferramenta do catalogo, sem aplicar perfil
+  --NOME-only        Atalho equivalente (ex.: --vscode-only, --obsidian-only)
+  --list-tools       Listar ferramentas e grupos disponiveis no modo isolado
   --with-warp         Cloudflare WARP oficial (opt-in)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
   --with-all-tools    Conjunto amplo anterior + Rider/Theia, Studio e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
@@ -271,6 +278,16 @@ while (($#)); do
     --browsers-only) BROWSERS_ONLY=1; shift ;;
     --with-visual-presets) die "Presets visuais sao independentes: use scripts/perfis-kde.sh ou scripts/perfis-cinnamon.sh." ;;
     --os-release) (($#>=2)) || die "Falta caminho."; OS_RELEASE_FILE="$2"; shift 2 ;;
+    --install-only)
+      (($#>=2)) || die "Falta ferramenta para --install-only."
+      [[ -z "$ONLY_TOOL" ]] || die "Escolha apenas uma ferramenta isolada."
+      ONLY_TOOL="$2"
+      [[ -n "$ONLY_TOOL" ]] || die "Falta ferramenta para --install-only."
+      shift 2 ;;
+    --list-tools) ONLY_LIST=1; shift ;;
+    --*-only)
+      [[ -z "$ONLY_TOOL" ]] || die "Escolha apenas uma ferramenta isolada."
+      ONLY_TOOL="${1#--}"; ONLY_TOOL="${ONLY_TOOL%-only}"; shift ;;
     -h|--help) help_text; exit 0 ;;
     *) die "Argumento desconhecido: $1. Execute --help." ;;
   esac
@@ -281,6 +298,29 @@ case "$PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido: $PROFILE. U
 case "$VERIFY_PROFILE" in ""|dev|dev-fullstack) ;; *) die "Perfil invalido em --verify-profile: use dev-fullstack." ;; esac
 
 (( !WITH_VSCODE || !WITH_VSCODE_FLATPAK )) || die "Escolha --with-vscode ou --with-vscode-flatpak, nao ambos."
+
+# A selecao generica e a listagem sao mutuamente exclusivas com qualquer
+# perfil, extra ou outro modo. Validar antes de qualquer operacao.
+if [[ -n "$ONLY_TOOL" ]] || (( ONLY_LIST )); then
+  [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
+    (( !DOWNLOADER_STUDIO_ONLY && !WARP_ONLY && !WITH_DOWNLOADER_STUDIO && !WITH_WARP &&
+       !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES &&
+       !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY &&
+       !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET &&
+       !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX &&
+       !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI &&
+       !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS &&
+       !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
+       !INTERACTIVE )) || die "Modo isolado nao aceita perfil, outros extras ou modos."
+  if (( ONLY_LIST )); then
+    [[ -z "$ONLY_TOOL" ]] || die "--list-tools e uma consulta isolada."
+    only_list
+    exit 0
+  fi
+  ONLY_TOOL="$(only_canonical "$ONLY_TOOL")"
+  only_lookup "$ONLY_TOOL" >/dev/null || die "Ferramenta desconhecida: $ONLY_TOOL. Use --list-tools."
+fi
 
 # O modo Studio isolado aceita apenas --dry-run, --yes e a fixture de simulacao.
 # Rejeita combinacoes antes de qualquer comando de manutencao ou instalacao.
@@ -301,6 +341,19 @@ fi
 if (( WARP_ONLY )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
     (( !WITH_WARP && !WITH_DOWNLOADER_STUDIO && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
+fi
+
+# Docker, VirtualBox, tools e navegadores legados tambem devem ser exclusivos.
+# As unicas combinacoes aceitas sao escolha de navegadores ou Docker Desktop.
+if (( DOCKER_ONLY || VIRTUALBOX_ONLY || TOOLS_ONLY || BROWSERS_ONLY )); then
+  [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
+    (( DOCKER_ONLY + VIRTUALBOX_ONLY + TOOLS_ONLY + BROWSERS_ONLY == 1 &&
+       !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !LEAN_STARTUP_ONLY &&
+       !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !INTERACTIVE &&
+       !WITH_NODE && !WITH_DOCKER && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_DOTNET &&
+       (!WITH_DOCKER_DESKTOP || DOCKER_ONLY) &&
+       (!(WITH_CHROME || WITH_EDGE || WITH_FIREFOX) || BROWSERS_ONLY) )) ||
+    die "Modo isolado nao aceita perfil, outros extras ou modos."
 fi
 
 # New modular flags only apply to installation profiles, never silently to
@@ -446,6 +499,17 @@ DESKTOP_KIND="$(detect_desktop)"
 info "Desktop: $DESKTOP_KIND"
 info "Sessao: ${XDG_SESSION_TYPE:-ausente}"
 
+# Despacho do catalogo isolado, antes de qualquer caminho de perfil.
+if [[ -n "$ONLY_TOOL" ]]; then
+  (( PLATFORM_OK )) || die "Gerenciador de pacotes nao reconhecido."
+  only_plan "$ONLY_TOOL"
+  (( !DRY_RUN )) || exit 0
+  [[ "$EUID" -ne 0 ]] || die "Nao execute com sudo bash."
+  confirm "Instalar somente $ONLY_TOOL e suas dependencias necessarias?" || die "Instalacao cancelada."
+  only_run "$ONLY_TOOL"
+  exit $?
+fi
+
 # Reutiliza o instalador assinado do Studio antes de qualquer etapa do perfil.
 # Nenhum registro Dev, backup visual, autostart ou outro extra e aplicado.
 if (( DOWNLOADER_STUDIO_ONLY )); then
@@ -531,7 +595,6 @@ if (( VIRTUALBOX_ONLY )); then
   # Solicita/renova a autenticação sudo antes das ações administrativas necessárias.
   sudo -v || die "Autenticacao administrativa falhou."
   setup_virtualbox
-  apply_lean_startup
   exit $?
 fi
 
@@ -597,7 +660,6 @@ if (( DOCKER_ONLY )); then
   # Solicita/renova a autenticação sudo antes das ações administrativas necessárias.
   sudo -v || die "Autenticacao administrativa falhou."
   setup_docker
-  apply_lean_startup
   exit $?
 fi
 
