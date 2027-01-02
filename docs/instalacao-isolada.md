@@ -39,6 +39,7 @@ Use cada nome com `--NOME-only` ou `--install-only NOME`. Consulte `--list-tools
 | Linguagens e runtimes | git, gh, python, pip, pipx, node (nativo), nvm (NVM + Node LTS no HOME), mise, nix, java, maven, php (PHP + Composer/extensões), composer, dotnet (.NET 10 nativo), dotnet10 (HOME), dotnet11 (HOME) |
 | IA e MCP | claude-code, claude-desktop, chatgpt-desktop, codex, openclaude, opencode, gemini, desktop-commander, agy, google-sdks, lm-studio |
 | Banco de dados | dbeaver (DBeaver Community via Flathub, sem servidor) |
+| Produtividade | onlyoffice (ONLYOFFICE Desktop Editors via Flathub) |
 | Apps | downloader-studio, obsidian, whatsie |
 | Contêineres, VMs e rede | docker, docker-desktop, virtualbox, warp |
 | Windows / jogos | wine, winetricks, bottles, lutris, heroic |
@@ -49,12 +50,15 @@ Use cada nome com `--NOME-only` ou `--install-only NOME`. Consulte `--list-tools
 bash install.sh --chrome-only --yes
 bash install.sh --obsidian-only --yes
 bash install.sh --dbeaver-only --yes
+bash install.sh --onlyoffice-only --yes
 bash install.sh --codex-only --yes
 bash install.sh --docker-desktop-only --yes
 bash install.sh --downloader-studio-only --yes
 ```
 
 O DBeaver Community usa o ID `io.dbeaver.DBeaverCommunity` no [Flathub](https://flathub.org/apps/io.dbeaver.DBeaverCommunity), pacote comunitário não verificado. O [site do DBeaver](https://dbeaver.io/download/) documenta essa opção. É apenas um cliente gráfico: nenhum servidor SQL, JDK nativo, credencial ou conexão é configurado pelo script. Execute `flatpak run io.dbeaver.DBeaverCommunity` ou abra pelo menu.
+
+O ONLYOFFICE Desktop Editors usa o ID verificado `org.onlyoffice.desktopeditors` no [Flathub](https://flathub.org/apps/org.onlyoffice.desktopeditors). Edita documentos, planilhas, apresentações e PDFs. O script não remove suítes existentes, não altera associações e não configura nuvem, servidor ou autostart. Abra pelo menu ou execute `flatpak run org.onlyoffice.desktopeditors`.
 
 ## Grupos opcionais
 

@@ -54,6 +54,7 @@ profile_flatpak_ids() {
   if profile_has "$extras" firefox-flatpak; then echo org.mozilla.firefox; fi
   if profile_has "$extras" vscode-flatpak; then echo com.visualstudio.code; fi
   if profile_has "$extras" dbeaver; then echo io.dbeaver.DBeaverCommunity; fi
+  if profile_has "$extras" onlyoffice; then echo org.onlyoffice.desktopeditors; fi
   if [[ "${DESKTOP_KIND:-other}" != other ]] && profile_has "$extras" system-tools-flatpak; then
     echo io.github.thetumultuousunicornofdarkness.cpu-x
   fi

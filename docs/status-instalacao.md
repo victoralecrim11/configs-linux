@@ -64,3 +64,5 @@ Registros novos (`version=2`) guardam os módulos realmente solicitados; o inven
 O extra Video Downloader Studio verifica o pacote e o executável quando registrado. Registros anteriores não passam a exigir o Studio automaticamente. Os modos do [catálogo isolado](instalacao-isolada.md), incluindo `--downloader-studio-only`, não gravam nem alteram o registro Dev Fullstack; para o Studio, confira o executável com `command -v video-downloader-studio` e o pacote pelo gerenciador da distribuição.
 
 DBeaver Community é verificado pelo ID Flatpak `io.dbeaver.DBeaverCommunity` quando o extra `dbeaver` foi registrado. Novas instalações `--with-all-tools` em desktop registram esse extra; registros antigos não passam a exigir o aplicativo. A instalação isolada `--dbeaver-only` não altera registros do perfil.
+
+ONLYOFFICE Desktop Editors é verificado pelo ID Flatpak `org.onlyoffice.desktopeditors` quando o extra `onlyoffice` foi registrado. Novas instalações `--with-all-tools` em desktop registram o extra; as antigas não passam a exigir o aplicativo. `--onlyoffice-only` não altera o registro do perfil.

@@ -23,14 +23,14 @@ while IFS='|' read -r name kind target; do
   esac
   count=$((count+1))
 done < <(only_catalog)
-[[ "$count" -ge 82 ]]
+[[ "$count" -ge 84 ]]
 for pair in 'github-cli gh' 'python3 python' 'nodejs node' 'dotnet-home dotnet10' 'antigravity-ide antigravity'; do
   read -r alias name <<< "$pair"
   out="$(bash "$ROOT/install.sh" "--$alias-only" --dry-run --os-release "$fixture")"
   grep -Fq "Modo isolado: $name" <<< "$out"
 done
 for conflict in '--profile dev-fullstack' --status --detect --list-tools --interactive --restore-desktop \
-    --browsers-only --with-all-tools --with-ai --with-chrome --with-vscode --with-docker-desktop --with-dbeaver; do
+    --browsers-only --with-all-tools --with-ai --with-chrome --with-vscode --with-docker-desktop --with-dbeaver --with-onlyoffice; do
   read -ra args <<< "$conflict"
   if bash "$ROOT/install.sh" --vscode-only "${args[@]}" --dry-run >/dev/null 2>&1; then exit 1; fi
   if bash "$ROOT/install.sh" "${args[@]}" --vscode-only --dry-run >/dev/null 2>&1; then exit 1; fi
@@ -50,6 +50,9 @@ if grep -Eq 'Perfil:|Catalogo Developer:|Modulos solicitados:|Inicializacao manu
 out="$(plan --dbeaver-only --obsidian-only)"
 grep -Fxq '[INFO] Ferramentas selecionadas (2): dbeaver obsidian' <<< "$out"
 grep -Fq 'io.dbeaver.DBeaverCommunity' <<< "$out"
+out="$(plan --onlyoffice-only --install-only onlyoffice --dbeaver-only)"
+grep -Fxq '[INFO] Ferramentas selecionadas (2): onlyoffice dbeaver' <<< "$out"
+grep -Fq 'org.onlyoffice.desktopeditors' <<< "$out"
 out="$(plan --install-only github-cli --gh-only --install-only obsidian --obsidian-only --rider-only)"
 grep -Fxq '[INFO] Ferramentas selecionadas (3): gh obsidian rider' <<< "$out"
 out="$(plan --docker-only --virtualbox-only --tools-only --warp-only --obsidian-only)"
@@ -83,6 +86,9 @@ only_run chrome
 : > "$calls"
 only_run dbeaver
 [[ "$(cat "$calls")" == 'flatpak io.dbeaver.DBeaverCommunity' ]]
+: > "$calls"
+only_run onlyoffice
+[[ "$(cat "$calls")" == 'flatpak org.onlyoffice.desktopeditors' ]]
 : > "$calls"
 only_run wine
 only_run wine

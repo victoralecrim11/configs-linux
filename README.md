@@ -50,6 +50,7 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-rider` | JetBrains Rider (.NET/C#), instalação nativa no HOME |
 | `--with-theia` | Eclipse Theia IDE (x86_64), JDK 21 e Maven |
 | `--with-dbeaver` / `--dbeaver-only` | DBeaver Community (cliente SQL) via Flathub, junto ao perfil ou isoladamente |
+| `--with-onlyoffice` / `--onlyoffice-only` | ONLYOFFICE Desktop Editors via Flathub, junto ao perfil ou isoladamente |
 | `--with-downloader-studio` / `--downloader-studio-only` | Video Downloader Studio via repo assinado, junto ao perfil ou isoladamente (desktop x86_64 compatível) |
 | `--with-warp` / `--warp-only` | Cloudflare WARP oficial (VPN opt-in, início manual) |
 | `--with-virtualbox` | VirtualBox |
@@ -58,7 +59,7 @@ A base clean evita instalar SDKs pesados, apps e serviços sem solicitação.
 | `--with-windows-games` | Lutris e Heroic (jogos Windows, opcional) |
 | `--with-chrome` / `--with-edge` / `--with-firefox` | Navegadores via Flatpak |
 | `--with-node` | Node/npm nativos (NVM já incluído na base) |
-| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia, DBeaver, Studio e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
+| `--with-all-tools` | Módulos do conjunto amplo anterior + Rider, Theia, DBeaver, ONLYOFFICE, Studio e compatibilidade Windows em desktop (conforme arquitetura); jogos, WARP, Nix, Docker Desktop, navegadores e Node nativo continuam opt-in |
 
 Exemplo: `bash install.sh --profile dev-fullstack --with-ai --with-vscode --dry-run`. Veja o [guia clean](docs/clean-dev.md) e [compatibilidade Windows](docs/instalacao.md#aplicativos-e-jogos-windows) e `bash install.sh --help` para a lista completa, regras e requisitos.
 
@@ -69,6 +70,7 @@ bash install.sh --list-tools
 bash install.sh --vscode-only --dry-run
 bash install.sh --vscode-only --yes
 bash install.sh --dbeaver-only --yes
+bash install.sh --onlyoffice-only --yes
 # Várias ferramentas (simule antes):
 bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --dry-run
 bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --yes
@@ -93,7 +95,7 @@ bash install.sh --browsers-only --with-chrome --with-edge --with-firefox --dry-r
 bash install.sh --browsers-only --with-chrome --with-edge --with-firefox
 ```
 
-Navegadores, DBeaver Community, CPU-X e demais apps compatíveis usam Flathub, sem adicionar feeds APT dos navegadores. VS Code Flatpak é opt-in; o nativo continua recomendado para integração com SDKs e MCP. Nenhum navegador ou perfil existente é removido. Veja a [política Flatpak-first](docs/clean-dev.md#aplicativos-isolados-flatpak-first).
+Navegadores, DBeaver Community, ONLYOFFICE, CPU-X e demais apps compatíveis usam Flathub, sem adicionar feeds APT dos navegadores. VS Code Flatpak é opt-in; o nativo continua recomendado para integração com SDKs e MCP. Nenhum navegador ou perfil existente é removido. Veja a [política Flatpak-first](docs/clean-dev.md#aplicativos-isolados-flatpak-first).
 
 ## Compatibilidade visual
 

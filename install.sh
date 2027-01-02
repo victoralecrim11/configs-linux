@@ -123,6 +123,8 @@ WITH_VSCODE=0
 WITH_RIDER=0
 # Cliente de banco de dados DBeaver Community via Flathub, sem servidor local.
 WITH_DBEAVER=0
+# Suite de escritorio ONLYOFFICE Desktop Editors via Flathub.
+WITH_ONLYOFFICE=0
 # IDE Eclipse Theia e toolchain Java opcionais.
 WITH_THEIA=0
 # Solicita Google Chrome.
@@ -178,7 +180,7 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --list-tools       Listar ferramentas e grupos disponiveis no modo isolado
   --with-warp         Cloudflare WARP oficial (opt-in)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
-  --with-all-tools    Conjunto amplo anterior + Rider/Theia, DBeaver, Studio e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
+  --with-all-tools    Conjunto amplo anterior + Rider/Theia, DBeaver, ONLYOFFICE, Studio e compatibilidade Windows em desktop (jogos, WARP e Nix opt-in)
   --with-docker-desktop  Incluir Docker Desktop (opcional, exige KVM/x86_64)
   --docker-only       Instalar Docker; combine com --with-docker-desktop ou --docker-desktop-only
   --virtualbox-only   Instalar somente VirtualBox
@@ -197,6 +199,8 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --with-rider        Incluir JetBrains Rider no HOME
   --with-dbeaver      DBeaver Community via Flathub (cliente SQL; sem servidor)
   --dbeaver-only      Instalar apenas DBeaver, sem aplicar perfil
+  --with-onlyoffice   ONLYOFFICE Desktop Editors via Flathub
+  --onlyoffice-only   Instalar apenas ONLYOFFICE, sem aplicar perfil
   --with-theia        Incluir Eclipse Theia (x86_64), JDK 21 e Maven
   --with-chrome       Google Chrome via Flatpak (opcional)
   --with-edge         Microsoft Edge via Flatpak (opcional)
@@ -287,6 +291,7 @@ while (($#)); do
     --with-vscode) WITH_VSCODE=1; shift ;;
     --with-rider) WITH_RIDER=1; shift ;;
     --with-dbeaver) WITH_DBEAVER=1; shift ;;
+    --with-onlyoffice) WITH_ONLYOFFICE=1; shift ;;
     --with-theia) WITH_THEIA=1; shift ;;
     --with-chrome) WITH_CHROME=1; shift ;;
     --with-edge) WITH_EDGE=1; shift ;;
@@ -334,7 +339,7 @@ if (( ${#ONLY_TOOLS[@]} || ONLY_LIST )); then
        (!(WITH_CHROME || WITH_EDGE || WITH_FIREFOX) || BROWSERS_ONLY) &&
        !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI &&
        !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS &&
-       !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
+       !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_ONLYOFFICE && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
        !INTERACTIVE )) || die "Modo isolado nao aceita perfil, outros extras ou modos."
   if (( ONLY_LIST )); then
     (( ${#ONLY_TOOLS[@]} == 0 )) || die "--list-tools e uma consulta isolada."
@@ -387,13 +392,13 @@ if (( DOWNLOADER_STUDIO_ONLY )); then
        !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX &&
        !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI &&
        !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS &&
-       !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
+       !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_ONLYOFFICE && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES &&
        !INTERACTIVE )) || die "--downloader-studio-only deve ser usado isoladamente."
 fi
 
 if (( WARP_ONLY )); then
   [[ -z "$PROFILE$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]] &&
-    (( !WITH_WARP && !WITH_DOWNLOADER_STUDIO && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
+    (( !WITH_WARP && !WITH_DOWNLOADER_STUDIO && !DETECT_ONLY && !CHECK_SESSION && !LIST_PROFILES && !TOOLS_ONLY && !DOCKER_ONLY && !VIRTUALBOX_ONLY && !BROWSERS_ONLY && !LEAN_STARTUP_ONLY && !FIX_WINDOW_BUTTONS && !RESTORE_DESKTOP && !WITH_NODE && !WITH_DOCKER && !WITH_DOCKER_DESKTOP && !WITH_DOTNET && !WITH_VSCODE && !WITH_VSCODE_FLATPAK && !WITH_CHROME && !WITH_EDGE && !WITH_FIREFOX && !WITH_NIX && !WITH_DOTNET11 && !WITH_NATIVE_STACK && !WITH_AI && !WITH_VIRTUALBOX && !WITH_SYSTEM_TOOLS && !WITH_WHATSIE && !WITH_ALL_TOOLS && !WITH_RIDER && !WITH_THEIA && !WITH_DBEAVER && !WITH_ONLYOFFICE && !WITH_WINDOWS_APPS && !WITH_WINDOWS_GAMES && !INTERACTIVE )) || die "--warp-only deve ser usado isoladamente."
 fi
 
 # Docker, VirtualBox, tools e navegadores legados tambem devem ser exclusivos.
@@ -411,7 +416,7 @@ fi
 
 # New modular flags only apply to installation profiles, never silently to
 # isolated modes or read-only commands.
-if (( WITH_VSCODE_FLATPAK || WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_DBEAVER || WITH_WARP || WITH_DOWNLOADER_STUDIO || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
+if (( WITH_VSCODE_FLATPAK || WITH_NIX || WITH_DOTNET11 || WITH_NATIVE_STACK || WITH_AI || WITH_VIRTUALBOX || WITH_SYSTEM_TOOLS || WITH_WHATSIE || WITH_ALL_TOOLS || WITH_RIDER || WITH_THEIA || WITH_DBEAVER || WITH_ONLYOFFICE || WITH_WARP || WITH_DOWNLOADER_STUDIO || WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )); then
   if (( DETECT_ONLY || CHECK_SESSION || LIST_PROFILES || TOOLS_ONLY || DOCKER_ONLY || VIRTUALBOX_ONLY || BROWSERS_ONLY || LEAN_STARTUP_ONLY || FIX_WINDOW_BUTTONS || RESTORE_DESKTOP )) ||
      [[ -n "$VERIFY_PROFILE$RAM_MODE$XFCE_MAGIC_LAMP$XFCE_TASKBAR" ]]; then
     die "Extras modulares exigem instalacao por perfil."
@@ -806,6 +811,7 @@ if (( DRY_RUN )); then
   if profile_has "$REQUESTED_EXTRAS" vscode; then info "VS Code nativo (opcional)."; fi
   if profile_has "$REQUESTED_EXTRAS" vscode-flatpak; then info "VS Code via Flathub comunitario (com.visualstudio.code); SDKs, terminal e extensoes no sandbox."; fi
   if profile_has "$REQUESTED_EXTRAS" dbeaver; then info "DBeaver Community (io.dbeaver.DBeaverCommunity, Flathub comunitario); cliente SQL sem instalar servidor de banco."; fi
+  if profile_has "$REQUESTED_EXTRAS" onlyoffice; then info "ONLYOFFICE Desktop Editors (org.onlyoffice.desktopeditors, Flathub); documentos, planilhas, apresentacoes e PDFs."; fi
   if profile_has "$REQUESTED_EXTRAS" rider; then info "JetBrains Rider: tarball oficial no HOME, SHA-256, sem autostart."; fi
   if profile_has "$REQUESTED_EXTRAS" theia; then info "Eclipse Theia: AppImage oficial x86_64 no HOME, SHA-512, JDK 21 e Maven, sem autostart."; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
@@ -915,6 +921,7 @@ fi
 if profile_has "$REQUESTED_EXTRAS" vscode-flatpak; then flatpak_install_app com.visualstudio.code || warn "VS Code Flatpak incompleto; consulte --verify-profile."; fi
 # Mesmo ID e helper do modo isolado; falha sera auditada no inventario Flatpak.
 if profile_has "$REQUESTED_EXTRAS" dbeaver; then flatpak_install_app io.dbeaver.DBeaverCommunity || warn "DBeaver Community incompleto; consulte --verify-profile."; fi
+if profile_has "$REQUESTED_EXTRAS" onlyoffice; then flatpak_install_app org.onlyoffice.desktopeditors || warn "ONLYOFFICE incompleto; consulte --verify-profile."; fi
 if profile_has "$REQUESTED_EXTRAS" downloader-studio; then setup_downloader_studio || warn "Video Downloader Studio incompleto; consulte --verify-profile."; fi
 if profile_has "$REQUESTED_EXTRAS" warp; then setup_warp || warn "Cloudflare WARP incompleto; consulte --verify-profile."; fi
 # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
