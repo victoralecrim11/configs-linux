@@ -23,7 +23,7 @@ while IFS='|' read -r name kind target; do
   esac
   count=$((count+1))
 done < <(only_catalog)
-[[ "$count" -ge 84 ]]
+[[ "$count" -ge 85 ]]
 for pair in 'github-cli gh' 'python3 python' 'nodejs node' 'dotnet-home dotnet10' 'antigravity-ide antigravity'; do
   read -r alias name <<< "$pair"
   out="$(bash "$ROOT/install.sh" "--$alias-only" --dry-run --os-release "$fixture")"

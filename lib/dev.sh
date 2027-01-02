@@ -212,7 +212,7 @@ setup_nvm() (
   [[ "${1:-}" != --no-shell-config ]] || return 0
   local rc
   # Percorre os itens disponíveis, usando rc como o elemento corrente de cada iteração.
-  for rc in "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do
+  for rc in "$HOME/.bashrc"; do
     if ! grep -Fqs 'nvm.sh' "$rc"; then
       printf '\n# NVM (linux-hybrid)\nexport NVM_DIR=%q\n[ ! -s "$NVM_DIR/nvm.sh" ] || . "$NVM_DIR/nvm.sh"\n' "$NVM_DIR" >> "$rc"
     fi
@@ -373,6 +373,7 @@ developer_packages() {
   # Declara parâmetros e variáveis locais da etapa para não sobrescrever o estado do chamador.
   local extras="${1:-none}"
   printf '%s\n' git curl wget ca-certificates unzip jq python3 gh
+  if profile_has "$extras" zsh; then printf '%s\n' zsh; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" native-stack; then
     # Seleciona a implementação aplicável ao valor de "${DISTRO_BACKEND:-}"; os demais casos seguem
@@ -413,6 +414,9 @@ setup_developer() {
     # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
     if profile_has "$extras" nix; then setup_nix || warn "Nix incompleto; consulte --verify-profile."; fi
   else warn "Curl indisponivel: NVM/Mise/Nix nao instalados."; fi
+  if profile_has "$extras" zsh; then
+    setup_zsh_config || warn "PATH do Zsh incompleto; consulte --verify-profile."
+  fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if profile_has "$extras" node; then package_install_optional "Node.js (pacotes da distribuicao)" nodejs npm; fi
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.

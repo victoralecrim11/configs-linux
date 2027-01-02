@@ -55,6 +55,7 @@ wget|native|wget
 jq|native|jq
 unzip|native|unzip
 flatpak|module|Motor Flatpak + remoto Flathub, sem loja grafica
+zsh|module|Zsh nativo e PATH de desenvolvimento no zshrc (com backup)
 nvm|module|NVM e Node LTS no HOME, sem editar arquivos do shell
 mise|module|Mise no HOME, sem runtimes globais
 nix|module|Nix multiusuario: /nix, daemon e configuracao do fornecedor
@@ -180,6 +181,7 @@ only_run() {
   esac
   case "$name" in
     flatpak) flatpak_ensure_flathub ;;
+    zsh) only_native zsh && setup_zsh_config && zsh_configured ;;
     nvm) only_nvm ;;
     mise) if mise_installed; then return 0; fi; only_curl && setup_mise && mise_installed ;;
     nix) if nix_installed; then return 0; fi; only_curl && setup_nix && nix_installed ;;

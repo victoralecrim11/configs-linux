@@ -12,6 +12,8 @@ source "$PROJECT_ROOT/lib/platform.sh"
 source "$PROJECT_ROOT/lib/profile-policy.sh"
 # Carrega funções/variáveis do módulo indicado no Bash desta execução.
 source "$PROJECT_ROOT/lib/isolated-dev.sh"
+# Configuracao de PATH gerenciada para Zsh.
+source "$PROJECT_ROOT/lib/zsh.sh"
 # shellcheck source=lib/core.sh
 source "$PROJECT_ROOT/lib/core.sh"
 # shellcheck source=lib/pacman.sh
@@ -153,7 +155,7 @@ help_text() {
   cat <<'HELP'
 Linux Hybrid Setup 4.0
 Uso: bash install.sh [--profile dev-fullstack] [opcoes]
-  --profile dev-fullstack  NVM, Mise, SDK .NET 10 no HOME, Git e Python 3 (alias: dev)
+  --profile dev-fullstack  Zsh, NVM, Mise, SDK .NET 10 no HOME, Git e Python 3 (alias: dev)
   --dry-run           Mostrar plano SEM modificar arquivos ou usar sudo
   --detect            Detectar a distro sem instalar
   --check-session     Diagnosticar acesso a KDE Wayland e sudo sem instalar
@@ -177,6 +179,7 @@ Uso: bash install.sh [--profile dev-fullstack] [opcoes]
   --install-only NOME  Instalar ferramenta do catalogo; pode repetir, sem aplicar perfil
   --NOME-only        Atalho equivalente; combine varios (ex.: --obsidian-only --rider-only)
                      Lote em ordem, sem repetir nomes; pare na primeira falha
+  --zsh-only         Instalar Zsh e configurar PATH no zshrc, sem aplicar perfil
   --list-tools       Listar ferramentas e grupos disponiveis no modo isolado
   --with-warp         Cloudflare WARP oficial (opt-in)
   --warp-only         Instalar apenas WARP, sem aplicar perfil
@@ -770,6 +773,9 @@ if (( WITH_WINDOWS_APPS || WITH_WINDOWS_GAMES )) && ! windows_compat_supported; 
   die "Compatibilidade Windows: requer desktop reconhecido e arquitetura x86_64."
 fi
 REQUESTED_EXTRAS="$(install_status_requested_extras)"
+DISPLAY_EXTRAS="$REQUESTED_EXTRAS"
+# Zsh faz parte da base nova; registros antigos nao passam a exigi-lo.
+if [[ "$REQUESTED_EXTRAS" == none ]]; then REQUESTED_EXTRAS=zsh; else REQUESTED_EXTRAS+=,zsh; fi
 # Executar a instalacao autoriza apenas as etapas Dev Fullstack
 # e os extras selecionados. Modos isolados ja retornaram acima e ficam inalterados.
 if (( ! INTERACTIVE )); then
@@ -792,7 +798,7 @@ if (( DRY_RUN )); then
   # Só entra neste ramo quando o backend ou a sessão satisfaz os requisitos.
   if [[ "$DESKTOP_KIND" == kde || "$DESKTOP_KIND" == cinnamon ]]; then info "Tema escuro padrao em todos os perfis graficos suportados."; fi
   info "Inicializacao manual: aplicativos opcionais, Docker/containerd, Nix e servicos dev conhecidos; dock gerenciada Cinnamon, CopyQ, Touchegg e servicos essenciais preservados."
-  info "Dev Fullstack: Git, Python 3, NVM/Node.js LTS e Mise no HOME (sem runtimes Mise globais)."
+  info "Dev Fullstack: Git, Python 3, NVM/Node.js LTS e Mise no HOME (sem runtimes Mise globais). Zsh nativo com PATH de desenvolvimento, backup e sem troca de shell de login."
   # Restringe a etapa ao perfil ou módulo explicitamente selecionado.
   if ! profile_has "$REQUESTED_EXTRAS" dotnet; then
     info "SDK .NET 10 LTS no HOME (inclui runtimes .NET e ASP.NET Core); reutiliza SDK existente; sem feed Microsoft."
@@ -835,7 +841,7 @@ if (( DRY_RUN )); then
       info "Dotnet: pacote oficial packages-microsoft-prod.deb se necessario, conforme modo de confirmacao."
     fi
   fi
-  info "Modulos solicitados: $REQUESTED_EXTRAS. Nenhum pacote existente sera removido."
+  info "Modulos solicitados: $DISPLAY_EXTRAS. Nenhum pacote existente sera removido."
   # Seleciona a implementação aplicável ao valor de "$DESKTOP_KIND:$DISTRO_BACKEND"; os demais casos
   # seguem os seus próprios caminhos.
   case "$DESKTOP_KIND:$DISTRO_BACKEND" in
