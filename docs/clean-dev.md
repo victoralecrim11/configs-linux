@@ -2,7 +2,7 @@
 
 **Instalação sem perfil:** execute `bash install.sh --list-tools` e escolha uma ou várias ferramentas com `--NOME-only` ou repita `--install-only NOME`, com `--dry-run`/`--yes`. Consulte [instalação isolada](instalacao-isolada.md) para o catálogo e as dependências.
 
-**Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. O wallpaper Dev Fullstack é aplicado por padrão em Cinnamon X11, KDE Plasma Wayland e XFCE compatíveis; temas, ícones, docks e centralização do painel permanecem independentes. Consulte o [README](../README.md#wallpaper-e-centralização-da-barra). A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
+**Dev Fullstack** é o único perfil e instala Git/gh, Python 3, ferramentas básicas, Zsh com PATH gerenciado, NVM/Node LTS, Mise, SDK .NET 10 no HOME, fontes e Flatpak. Os SDKs e apps pesados são extras. O wallpaper Dev Fullstack é aplicado por padrão em Cinnamon X11, KDE Plasma Wayland e XFCE compatíveis; temas, ícones, docks e centralização do painel permanecem independentes. Consulte o [README](../README.md#wallpaper-e-centralização-da-barra). A dock Cinnamon existente, CopyQ, Touchégg e essenciais são preservados; outros opcionais ficam manuais.
 
 ## Instalação
 
@@ -65,7 +65,7 @@ Suporte inicial: Debian 13/LMDE 7, Mint 22/27, Ubuntu 24.04/26.04, Arch/CachyOS,
 
 ## Mise (sem daemon nem sudo)
 
-Instalador oficial via HTTPS, no HOME, preservando cópias existentes. Não ativa hooks globais nem modifica Bash/Zsh/Fish para evitar conflito com NVM. Use o executável já disponível ou `~/.local/bin/mise` se não estiver no PATH.
+Instalador oficial via HTTPS, no HOME, preservando cópias existentes. O módulo Mise isolado não ativa hooks nem modifica Bash/Zsh/Fish. No Dev Fullstack e em `--zsh-only`, o bloco do Zsh ativa Mise existente e depois NVM, preservando configurações anteriores. Use o executável já disponível ou `~/.local/bin/mise` se não estiver no PATH.
 
 ```bash
 mise exec python@3.12 -- python --version
@@ -74,7 +74,7 @@ mise exec java@21 -- java -version
 mise exec node@22 -- node --version
 ```
 
-Para projetos reproduzíveis, grave versões no `mise.toml` do projeto e revise/trust apenas configurações conhecidas. Não instale as mesmas versões em NVM e Mise sem necessidade. Ativação automática é uma escolha pessoal; veja [documentação oficial](https://mise.jdx.dev/shell-setup.html).
+Para projetos reproduzíveis, grave versões no `mise.toml` do projeto e revise/trust apenas configurações conhecidas. Não instale as mesmas versões em NVM e Mise sem necessidade. Para configurar uma sessão de Zsh sem aplicar o perfil, use `--zsh-only`; veja [documentação oficial](https://mise.jdx.dev/shell-setup.html).
 
 ## SDK .NET 10 (C# / ASP.NET, sem repositório adicional)
 

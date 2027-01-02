@@ -24,6 +24,8 @@ A verificação mostra quantos pacotes básicos estão instalados e quais faltam
 
 Novos registros usam `chrome-flatpak`, `edge-flatpak`, `firefox-flatpak`, `vscode-flatpak` e `system-tools-flatpak` para verificar os IDs exatos em ambos os escopos. Registros anteriores com `chrome`, `edge` ou `system-tools` continuam auditando os respectivos pacotes nativos. A instalação isolada de navegadores não grava estado de perfil; use `flatpak list --app`.
 
+Novas execuções Dev Fullstack registram também `zsh`: o pacote nativo e a presença/sintaxe do bloco de PATH gerenciado são verificados (ausência do bloco: `zsh-path`). Registros anteriores não passam a exigi-lo; `--zsh-only` não altera registros do perfil. A verificação não executa as configurações do usuário nem garante que todos os programas estejam disponíveis em cada projeto.
+
 Os presets visuais Sweet, Layan e Breeze **não entram na contagem de pacotes**; são snapshots independentes. Por padrão não são registrados pelo `install.sh`: use `bash scripts/catalogo-visual-kde.sh instalar-todos`. Para saber quais existem, rode `bash scripts/catalogo-visual-kde.sh listar` e `bash scripts/perfis-kde.sh listar`.
 
 ## Registro automático de cada etapa

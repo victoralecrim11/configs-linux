@@ -31,7 +31,7 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-O perfil padrão instala Git/gh, Python 3, NVM/Node LTS, Mise e .NET 10 no HOME, fontes e Flatpak. `--profile dev-fullstack` e o alias histórico `--profile dev` continuam aceitos. Os antigos Premium e Full foram retirados; temas e docks são independentes e os backups existentes continuam intactos.
+O perfil padrão instala Git/gh, Python 3, Zsh com PATH de desenvolvimento, NVM/Node LTS, Mise e .NET 10 no HOME, fontes e Flatpak. `--profile dev-fullstack` e o alias histórico `--profile dev` continuam aceitos. Os antigos Premium e Full foram retirados; temas e docks são independentes e os backups existentes continuam intactos.
 
 Faça backup/snapshot antes da instalação. **Não use `sudo bash install.sh`.** A execução do perfil confirma as etapas automaticamente; `--interactive` permite revisar cada etapa. Senha sudo, revisão AUR e diálogos externos continuam independentes.
 
@@ -71,6 +71,7 @@ bash install.sh --vscode-only --dry-run
 bash install.sh --vscode-only --yes
 bash install.sh --dbeaver-only --yes
 bash install.sh --onlyoffice-only --yes
+bash install.sh --zsh-only --yes
 # Várias ferramentas (simule antes):
 bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --dry-run
 bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --yes
@@ -78,6 +79,20 @@ bash install.sh --obsidian-only --ai-only --dotnet-only --rider-only --yes
 ```
 
 Os modos isolados instalam apenas as ferramentas escolhidas e suas dependências necessárias, em sequência. Duplicatas explícitas são ignoradas; na primeira falha, o lote para e preserva as instalações já concluídas. Ex.: `--chrome-only`, `--codex-only`, `--docker-desktop-only`, `--obsidian-only`, `--wine-only`. Consulte o [catálogo e limites](docs/instalacao-isolada.md). O perfil, visual, política global de startup e registro Dev permanecem intactos.
+
+## Zsh e PATH de desenvolvimento
+
+O Dev Fullstack instala o Zsh pelo gerenciador nativo e configura um bloco em `~/.zshrc` (ou `$ZDOTDIR/.zshrc`). Para aplicar somente essa configuração, sem mexer no desktop:
+
+```bash
+bash install.sh --zsh-only --dry-run
+bash install.sh --zsh-only --yes
+# Pode combinar com outras ferramentas:
+bash install.sh --zsh-only --ai-only --yes
+zsh
+```
+
+O PATH inclui binários locais, .NET e suas ferramentas, perfis Nix, exportações Flatpak, shims Mise e diretórios do sistema. Carrega NVM/Node padrão e ativa Mise quando existentes, sem fixar versões nem duplicar caminhos. O .NET do HOME precede o nativo quando existe. O bloco preserva o restante do arquivo (backup `.zshrc.bak-configs-linux.*`); não instala NVM/Mise ou outros runtimes no modo `--zsh-only`, não troca o shell de login e não instala frameworks/temas de terminal. Para abrir Zsh por padrão, altere o shell de login manualmente, se desejar. [Detalhes e restauração](docs/instalacao-isolada.md#zsh-e-path-de-desenvolvimento).
 
 ## Instalar somente o Video Downloader Studio
 

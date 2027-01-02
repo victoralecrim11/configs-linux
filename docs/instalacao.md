@@ -255,6 +255,10 @@ tests/
 - Guarde backups fora do Git antes de experimentar novas alterações.
 
 
+### Zsh e PATH de desenvolvimento
+
+O Dev Fullstack instala Zsh nativo e configura o bloco de PATH no `~/.zshrc`, preservando configurações existentes com backup, sem trocar o shell de login. Para instalar/configurar isoladamente: `bash install.sh --zsh-only --yes`. Combine com `--ai-only` para disponibilizar OpenClaude, Codex e outras CLIs NVM ao abrir Zsh. Veja [detalhes, caminhos e restauração](instalacao-isolada.md#zsh-e-path-de-desenvolvimento).
+
 ### NVM e Node.js
 
 O perfil `dev-fullstack` instala o NVM oficial v0.40.3 e Node.js LTS no usuário, sem sudo. Instalações existentes e aliases padrão válidos são preservados. A opção `--with-node` continua instalando adicionalmente os pacotes da distribuição, mas não é necessária para usar Node.js.

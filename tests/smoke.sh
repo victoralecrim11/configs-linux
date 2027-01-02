@@ -189,4 +189,5 @@ bash "$ROOT/tests/clean-profile-smoke.sh"
 bash "$ROOT/tests/downloader-studio-smoke.sh"
 
 bash "$ROOT/tests/only-tools-smoke.sh"
+bash "$ROOT/tests/zsh-smoke.sh"
 echo "Todos os testes de smoke passaram. Nenhuma instalacao foi executada."

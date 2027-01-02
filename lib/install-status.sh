@@ -177,6 +177,11 @@ install_status_check() {
   else
     INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}nvm-node-npm"
   fi
+  # O marcador Zsh so existe em novos registros Dev; nao exige configuracao de registros legados.
+  if profile_has "$extras" zsh; then
+    INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))
+    if zsh_configured; then INSTALL_STATUS_PRESENT=$((INSTALL_STATUS_PRESENT+1)); else INSTALL_STATUS_MISSING+="${INSTALL_STATUS_MISSING:+,}zsh-path"; fi
+  fi
   # Version 1 records predate Mise; checking them must not invent a new requirement.
   if [[ ",$extras," != *,legacy-v1,* ]]; then
     INSTALL_STATUS_TOTAL=$((INSTALL_STATUS_TOTAL+1))

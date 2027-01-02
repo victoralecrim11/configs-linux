@@ -88,6 +88,7 @@ chmod +x "$TMP/mock/docker" "$TMP/mock/dockerd"
 source "$PROJECT_ROOT/lib/core.sh"
 source "$PROJECT_ROOT/lib/profile-policy.sh"
 source "$PROJECT_ROOT/lib/isolated-dev.sh"
+source "$PROJECT_ROOT/lib/zsh.sh"
 source "$PROJECT_ROOT/lib/pacman.sh"
 source "$PROJECT_ROOT/lib/php-dev.sh"
 cat > "$TMP/mock/VBoxManage" <<'SH'
@@ -374,3 +375,14 @@ TEST_MISSING_TOOL=org.onlyoffice.desktopeditors install_status_check dev none
 TEST_MISSING_TOOL=org.onlyoffice.desktopeditors install_status_check dev all-tools
 TEST_MISSING_TOOL=org.onlyoffice.desktopeditors install_status_check dev legacy-v1
 echo '[OK] inventario Flatpak novo e compatibilidade nativa legada'
+
+# Novos registros base incluem Zsh; antigos nao exigem o pacote ou bloco.
+TEST_MISSING_PACKAGE=zsh install_status_check dev none
+zsh_configured() { return 1; }
+if install_status_check dev zsh; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,zsh-path,* ]]
+zsh_configured() { return 0; }
+install_status_check dev zsh
+if TEST_MISSING_PACKAGE=zsh install_status_check dev zsh; then exit 1; fi
+[[ ",$INSTALL_STATUS_MISSING," == *,zsh,* ]]
+echo '[OK] inventario Zsh novo, legado preservado'
